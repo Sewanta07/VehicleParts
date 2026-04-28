@@ -1,12 +1,25 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Layout from '../../components/Layout'
-
-const results = [
-  { id:1, name:'Ram Sharma', phone:'9841234567', email:'ram@email.com', vehicle:'Toyota Corolla - BA 1 PA 2345', purchases:8 },
-  { id:2, name:'Sita Devi', phone:'9856789012', email:'sita@email.com', vehicle:'Suzuki Swift - BA 2 CH 5678', purchases:3 },
-  { id:3, name:'Hari Prasad', phone:'9867890123', email:'hari@email.com', vehicle:'Honda City - LU 1 JA 9012', purchases:12 },
-]
+import { searchCustomers } from '../../services/api'
 
 export default function SearchCustomer() {
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState([])
+  const [loading, setLoading] = useState(false)
+
+  const onSearch = async () => {
+    if (!query.trim()) return
+    setLoading(true)
+    try {
+      const res = await searchCustomers(query)
+      setResults(res.data)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <Layout title="Search Customer" subtitle="Find customer records and history.">
       {/* Search */}
@@ -16,14 +29,15 @@ export default function SearchCustomer() {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" style={{ position:'absolute', left:14, top:12 }}>
               <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
-            <input placeholder="Search by name, phone, email, or vehicle number..." style={{ paddingLeft:42, fontSize:14 }} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, phone, email, or vehicle number..." style={{ paddingLeft:42, fontSize:14 }} />
           </div>
-          <button className="btn btn-primary">Search</button>
+          <button className="btn btn-primary" onClick={onSearch} disabled={loading}>{loading ? 'Searching...' : 'Search'}</button>
         </div>
       </div>
 
       {/* Results */}
       <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+        {!loading && results.length === 0 && <div className="card">No results found.</div>}
         {results.map(c => (
           <div key={c.id} className="card" style={{ cursor:'pointer', display:'flex', alignItems:'center', gap:16 }}
             onMouseEnter={e => e.currentTarget.style.borderColor='#C7D2FE'}
@@ -32,13 +46,12 @@ export default function SearchCustomer() {
               {c.name.charAt(0)}
             </div>
             <div style={{ flex:1 }}>
-              <div style={{ fontSize:15, fontWeight:600, color:'#111827' }}>{c.name}</div>
+              <div style={{ fontSize:15, fontWeight:600, color:'#111827' }}>{c.fullName}</div>
               <div style={{ fontSize:13, color:'#6B7280', marginTop:2 }}>{c.email} · {c.phone}</div>
-              <div style={{ fontSize:12, color:'#9CA3AF', marginTop:2 }}>🚗 {c.vehicle}</div>
+              <div style={{ fontSize:12, color:'#9CA3AF', marginTop:2 }}>🚗 {(c.vehicles || []).map(v => `${v.make} ${v.model} - ${v.vehicleNumber}`).join(', ') || 'No vehicle'}</div>
             </div>
             <div style={{ textAlign:'right' }}>
-              <div style={{ fontSize:13, color:'#6B7280' }}>{c.purchases} purchases</div>
-              <button className="btn btn-outline btn-sm" style={{ marginTop:6 }}>View History</button>
+              <button className="btn btn-outline btn-sm" style={{ marginTop:6 }} onClick={() => navigate(`/staff/customer/${c.id}/history`)}>View History</button>
             </div>
           </div>
         ))}

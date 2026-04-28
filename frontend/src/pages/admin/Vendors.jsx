@@ -1,12 +1,42 @@
+import { useEffect, useState } from 'react'
 import Layout from '../../components/Layout'
-
-const sampleVendors = [
-  { id:1, name:'AutoParts Nepal', contact:'9841234567', email:'auto@parts.np', parts:24, balance:'Rs 45,000' },
-  { id:2, name:'Filter World', contact:'9856789012', email:'filter@world.np', parts:12, balance:'Rs 18,500' },
-  { id:3, name:'Engine Supplies', contact:'9867890123', email:'engine@supply.np', parts:18, balance:'Rs 32,000' },
-]
+import { createVendor, deleteVendor, getVendors, updateVendor } from '../../services/api'
 
 export default function Vendors() {
+  const [vendors, setVendors] = useState([])
+  const [search, setSearch] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState({ name: '', contactPerson: '', phone: '', email: '', address: '' })
+
+  const load = async () => {
+    const res = await getVendors()
+    setVendors(res.data)
+  }
+
+  useEffect(() => { load() }, [])
+
+  const filtered = vendors.filter((v) => v.name.toLowerCase().includes(search.toLowerCase()))
+
+  const saveVendor = async (e) => {
+    e.preventDefault()
+    if (editing) await updateVendor(editing, form)
+    else await createVendor(form)
+    setForm({ name: '', contactPerson: '', phone: '', email: '', address: '' })
+    setEditing(null)
+    await load()
+  }
+
+  const startEdit = (v) => {
+    setEditing(v.id)
+    setForm({
+      name: v.name,
+      contactPerson: v.contactPerson,
+      phone: v.phone,
+      email: v.email,
+      address: v.address
+    })
+  }
+
   return (
     <Layout title="Vendor Management" subtitle="Manage your suppliers and purchase orders.">
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
@@ -14,16 +44,23 @@ export default function Vendors() {
           <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-          <input placeholder="Search vendors..." style={{ width:280, paddingLeft:36, padding:'9px 14px 9px 36px', border:'1.5px solid #E5E7EB', borderRadius:10, fontSize:13, background:'#F9FAFB' }} />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search vendors..." style={{ width:280, paddingLeft:36, padding:'9px 14px 9px 36px', border:'1.5px solid #E5E7EB', borderRadius:10, fontSize:13, background:'#F9FAFB' }} />
         </div>
-        <button className="btn btn-primary">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Add Vendor
-        </button>
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <form onSubmit={saveVendor} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr auto', gap: 10, alignItems: 'end' }}>
+          <div className="input-group" style={{ marginBottom: 0 }}><label>Name</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+          <div className="input-group" style={{ marginBottom: 0 }}><label>Contact Person</label><input value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} required /></div>
+          <div className="input-group" style={{ marginBottom: 0 }}><label>Phone</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required /></div>
+          <div className="input-group" style={{ marginBottom: 0 }}><label>Email</label><input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+          <div className="input-group" style={{ marginBottom: 0 }}><label>Address</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
+          <button className="btn btn-primary" type="submit">{editing ? 'Update' : 'Add'}</button>
+        </form>
       </div>
 
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(340px, 1fr))', gap:20 }}>
-        {sampleVendors.map(v => (
+        {filtered.map(v => (
           <div key={v.id} className="card" style={{ cursor:'pointer' }}>
             <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:16 }}>
               <div style={{
@@ -40,17 +77,17 @@ export default function Vendors() {
                 <div style={{ fontSize:12, color:'#9CA3AF' }}>{v.email}</div>
               </div>
             </div>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr', gap:12 }}>
               <div style={{ background:'#F9FAFB', borderRadius:8, padding:'10px 12px' }}>
-                <div style={{ fontSize:11, color:'#9CA3AF', marginBottom:2 }}>Parts Supplied</div>
-                <div style={{ fontSize:16, fontWeight:600, color:'#111827' }}>{v.parts}</div>
-              </div>
-              <div style={{ background:'#F9FAFB', borderRadius:8, padding:'10px 12px' }}>
-                <div style={{ fontSize:11, color:'#9CA3AF', marginBottom:2 }}>Outstanding</div>
-                <div style={{ fontSize:16, fontWeight:600, color:'#111827' }}>{v.balance}</div>
+                <div style={{ fontSize:11, color:'#9CA3AF', marginBottom:2 }}>Contact Person</div>
+                <div style={{ fontSize:16, fontWeight:600, color:'#111827' }}>{v.contactPerson}</div>
               </div>
             </div>
-            <div style={{ marginTop:12, fontSize:12, color:'#6B7280' }}>📞 {v.contact}</div>
+            <div style={{ marginTop:12, fontSize:12, color:'#6B7280' }}>📞 {v.phone}</div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+              <button className="btn btn-secondary btn-sm" onClick={() => startEdit(v)}>Edit</button>
+              <button className="btn btn-sm" style={{ background:'#FEF2F2', color:'#DC2626', border:'1px solid #FECACA' }} onClick={() => deleteVendor(v.id).then(load)}>Delete</button>
+            </div>
           </div>
         ))}
       </div>

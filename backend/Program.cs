@@ -3,9 +3,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using VehicleParts.Data;
 using VehicleParts.Helpers;
 using VehicleParts.Middleware;
+using VehicleParts.Repositories;
+using VehicleParts.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -62,11 +66,25 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Dependency Injection for services, repositories, helpers, etc.
-builder.Services.AddScoped<VehicleParts.Services.CustomerService>();
+// FluentValidation
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
+// Repository Pattern
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddScoped<IPartRepository, PartRepository>();
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+
+// Dependency Injection for services
+builder.Services.AddScoped<CustomerService>();
 builder.Services.AddScoped<JwtHelper>();
-builder.Services.AddScoped<VehicleParts.Services.IAuthService, VehicleParts.Services.AuthService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+
+// Email Service (F11, F15)
+builder.Services.AddSingleton<IEmailService, MailKitEmailService>();
+
+// Background Service for Credit Reminders (F15)
+builder.Services.AddHostedService<CreditReminderBackgroundService>();
 
 // CORS
 builder.Services.AddCors(options =>
@@ -81,16 +99,8 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (db.Database.GetMigrations().Any())
-    {
-        db.Database.Migrate();
-    }
-    else
-    {
-        // If no EF migrations exist in the project, reset the dev schema and create tables directly.
-        db.Database.EnsureDeleted();
-        db.Database.EnsureCreated();
-    }
+    // Apply pending EF Core migrations automatically
+    db.Database.Migrate();
 
     // Seed Admin user if not exists
     if (!db.Users.Any(u => u.Email == "admin@vehicleparts.com"))

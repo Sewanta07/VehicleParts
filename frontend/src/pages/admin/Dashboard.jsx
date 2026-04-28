@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import Layout from '../../components/Layout'
+import { getSummaryReport } from '../../services/api'
 
 const stats = [
   { label: 'Total Revenue', value: 'Rs 245,000', trend: '+12.5%', up: true, color: '#4F46E5', bg: '#EEF2FF',
@@ -27,11 +29,33 @@ const lowStock = [
 ]
 
 export default function AdminDashboard() {
+  const [summary, setSummary] = useState({ totalCustomers: 0, totalSales: 0, lowStockItems: [] })
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const res = await getSummaryReport()
+        setSummary(res.data)
+      } catch {
+        // Keep fallback cards if API is unavailable.
+      }
+    }
+    load()
+  }, [])
+
+  const lowStock = summary.lowStockItems?.length
+    ? summary.lowStockItems.map((x) => ({ name: x.name, stock: x.stockQuantity, min: 10 }))
+    : []
+
   return (
     <Layout title="Dashboard" subtitle="Welcome back! Here's an overview of your business.">
       {/* Stats */}
       <div className="stats-grid" style={{ marginBottom: 24 }}>
-        {stats.map(s => (
+        {[...stats.slice(0, 1),
+          { ...stats[1], value: String(summary.totalCustomers || 0) },
+          ...stats.slice(2, 3),
+          { ...stats[3], value: `Rs ${Number(summary.totalSales || 0).toFixed(2)}` }
+        ].map(s => (
           <div key={s.label} className="stat-card">
             <div className="stat-icon" style={{ background: s.bg }}>
               {s.icon}
@@ -76,6 +100,7 @@ export default function AdminDashboard() {
             <span className="badge badge-warning">{lowStock.length} items</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {lowStock.length === 0 && <div style={{ fontSize: 13, color: '#6B7280' }}>No low stock items.</div>}
             {lowStock.map((item, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>

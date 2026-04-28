@@ -1,9 +1,18 @@
 import { useState } from 'react'
 import Layout from '../../components/Layout'
-import api from '../../services/api'
+import { registerCustomerWithVehicle } from '../../services/api'
 
 export default function RegisterCustomer() {
-  const [form, setForm] = useState({ fullName:'', email:'', phone:'', address:'' })
+  const [form, setForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    address: '',
+    vehicleMake: '',
+    vehicleModel: '',
+    vehicleYear: '',
+    vehicleNumber: ''
+  })
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
@@ -14,10 +23,30 @@ export default function RegisterCustomer() {
     e.preventDefault()
     setLoading(true); setError(''); setSuccess('')
     try {
-      await api.post('/customer', form)
+      await registerCustomerWithVehicle({
+        fullName: form.fullName,
+        email: form.email,
+        phone: form.phone,
+        address: form.address,
+        vehicle: {
+          make: form.vehicleMake,
+          model: form.vehicleModel,
+          year: Number(form.vehicleYear),
+          vehicleNumber: form.vehicleNumber
+        }
+      })
       setSuccess('Customer registered successfully!')
-      setForm({ fullName:'', email:'', phone:'', address:'' })
-    } catch { setError('Failed to register customer.') }
+      setForm({
+        fullName: '',
+        email: '',
+        phone: '',
+        address: '',
+        vehicleMake: '',
+        vehicleModel: '',
+        vehicleYear: '',
+        vehicleNumber: ''
+      })
+    } catch (err) { setError(err?.response?.data?.message || 'Failed to register customer.') }
     finally { setLoading(false) }
   }
 
@@ -45,6 +74,26 @@ export default function RegisterCustomer() {
               <div className="input-group">
                 <label>Address</label>
                 <input name="address" value={form.address} onChange={handleChange} placeholder="City, District" required />
+              </div>
+            </div>
+
+            <h4 style={{ margin: '12px 0 8px', fontSize: 14 }}>Vehicle Details</h4>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+              <div className="input-group">
+                <label>Make</label>
+                <input name="vehicleMake" value={form.vehicleMake} onChange={handleChange} placeholder="Toyota" required />
+              </div>
+              <div className="input-group">
+                <label>Model</label>
+                <input name="vehicleModel" value={form.vehicleModel} onChange={handleChange} placeholder="Corolla" required />
+              </div>
+              <div className="input-group">
+                <label>Year</label>
+                <input name="vehicleYear" type="number" value={form.vehicleYear} onChange={handleChange} placeholder="2020" required />
+              </div>
+              <div className="input-group">
+                <label>Vehicle Number</label>
+                <input name="vehicleNumber" value={form.vehicleNumber} onChange={handleChange} placeholder="BA 1 PA 2345" required />
               </div>
             </div>
             <button type="submit" className="btn btn-primary btn-lg" disabled={loading} style={{ width:'100%', marginTop:8 }}>

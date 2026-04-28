@@ -15,8 +15,13 @@ namespace VehicleParts.Data
         public DbSet<Invoice> Invoices { get; set; }
         public DbSet<InvoiceItem> InvoiceItems { get; set; }
         public DbSet<PurchaseInvoice> PurchaseInvoices { get; set; }
+        public DbSet<PurchaseInvoiceItem> PurchaseInvoiceItems { get; set; }
         public DbSet<Appointment> Appointments { get; set; }
         public DbSet<CreditPayment> CreditPayments { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+        public DbSet<CreditReminder> CreditReminders { get; set; }
+        public DbSet<PartRequest> PartRequests { get; set; }
+        public DbSet<Review> Reviews { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -55,6 +60,16 @@ namespace VehicleParts.Data
                 .WithMany()
                 .HasForeignKey(pi => pi.VendorId);
 
+            modelBuilder.Entity<PurchaseInvoiceItem>()
+                .HasOne(pii => pii.PurchaseInvoice)
+                .WithMany(pi => pi.Items)
+                .HasForeignKey(pii => pii.PurchaseInvoiceId);
+
+            modelBuilder.Entity<PurchaseInvoiceItem>()
+                .HasOne(pii => pii.Part)
+                .WithMany()
+                .HasForeignKey(pii => pii.PartId);
+
             modelBuilder.Entity<Appointment>()
                 .HasOne(a => a.Customer)
                 .WithMany()
@@ -69,6 +84,21 @@ namespace VehicleParts.Data
                 .HasOne(cp => cp.Invoice)
                 .WithMany()
                 .HasForeignKey(cp => cp.InvoiceId);
+
+            modelBuilder.Entity<PartRequest>()
+                .HasOne(pr => pr.Customer)
+                .WithMany()
+                .HasForeignKey(pr => pr.CustomerId);
+
+            modelBuilder.Entity<Review>()
+                .HasOne(r => r.Customer)
+                .WithMany()
+                .HasForeignKey(r => r.CustomerId);
+
+            modelBuilder.Entity<CreditReminder>()
+                .HasOne(cr => cr.Customer)
+                .WithMany()
+                .HasForeignKey(cr => cr.CustomerId);
 
             // Unique constraint on Email
             modelBuilder.Entity<User>()

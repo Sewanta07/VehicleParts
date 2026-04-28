@@ -1,15 +1,28 @@
+import { useEffect, useMemo, useState } from 'react'
 import Layout from '../../components/Layout'
-
-const invoices = [
-  { id:'INV-001', date:'Apr 28, 2026', items:['Brake Pad Set x2','Oil Filter x1'], total:'Rs 5,450', status:'Paid' },
-  { id:'INV-002', date:'Mar 15, 2026', items:['Timing Belt x1'], total:'Rs 3,200', status:'Paid' },
-  { id:'INV-003', date:'Feb 20, 2026', items:['Spark Plug x4','Air Filter x1'], total:'Rs 2,000', status:'Pending' },
-  { id:'INV-004', date:'Jan 10, 2026', items:['Battery x1'], total:'Rs 8,500', status:'Paid' },
-  { id:'INV-005', date:'Dec 05, 2025', items:['Wiper Blade Set x1'], total:'Rs 1,200', status:'Paid' },
-]
+import { getMyHistory } from '../../services/api'
 
 export default function PurchaseHistory() {
-  const totalSpent = 'Rs 20,350'
+  const [invoices, setInvoices] = useState([])
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true)
+      try {
+        const res = await getMyHistory()
+        setInvoices(res.data.invoices || [])
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [])
+
+  const totalSpent = useMemo(
+    () => `Rs ${invoices.reduce((sum, inv) => sum + (inv.finalAmount || 0), 0).toFixed(2)}`,
+    [invoices]
+  )
 
   return (
     <Layout title="Purchase History" subtitle="View all your past purchases and invoices.">
@@ -25,7 +38,7 @@ export default function PurchaseHistory() {
         </div>
         <div className="stat-card">
           <div className="stat-label">Pending</div>
-          <div className="stat-value" style={{ fontSize:22, color:'#F59E0B' }}>{invoices.filter(i=>i.status==='Pending').length}</div>
+          <div className="stat-value" style={{ fontSize:22, color:'#F59E0B' }}>{invoices.filter(i => !i.isPaid).length}</div>
         </div>
       </div>
 
@@ -44,13 +57,14 @@ export default function PurchaseHistory() {
           <table>
             <thead><tr><th>Invoice</th><th>Date</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead>
             <tbody>
-              {invoices.map(inv => (
+              {loading && <tr><td colSpan={5}>Loading...</td></tr>}
+              {!loading && invoices.map(inv => (
                 <tr key={inv.id}>
-                  <td style={{ fontWeight:500, color:'#4F46E5' }}>{inv.id}</td>
-                  <td style={{ color:'#6B7280' }}>{inv.date}</td>
-                  <td style={{ fontSize:13 }}>{inv.items.join(', ')}</td>
-                  <td style={{ fontWeight:500 }}>{inv.total}</td>
-                  <td><span className={`badge ${inv.status==='Paid'?'badge-success':'badge-warning'}`}>{inv.status}</span></td>
+                  <td style={{ fontWeight:500, color:'#4F46E5' }}>INV-{inv.id}</td>
+                  <td style={{ color:'#6B7280' }}>{new Date(inv.date).toLocaleDateString()}</td>
+                  <td style={{ fontSize:13 }}>{(inv.items || []).map((item) => `${item.part?.name || item.partName || item.partId} x${item.quantity}`).join(', ')}</td>
+                  <td style={{ fontWeight:500 }}>Rs {(inv.finalAmount || 0).toFixed(2)}</td>
+                  <td><span className={`badge ${inv.isPaid ? 'badge-success':'badge-warning'}`}>{inv.isPaid ? 'Paid' : 'Pending'}</span></td>
                 </tr>
               ))}
             </tbody>

@@ -12,6 +12,7 @@ const icons = {
   invoice: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
   search: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
   history: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+  calendar: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
   profile: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
   logout: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
   car: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>,
@@ -23,16 +24,22 @@ const adminLinks = [
   { label: 'Parts Management', path: '/admin/parts', icon: icons.parts },
   { label: 'Vendor Management', path: '/admin/vendors', icon: icons.vendors },
   { label: 'Staff Management', path: '/admin/staff', icon: icons.staff },
+  { label: 'Notifications', path: '/admin/notifications', icon: icons.history },
 ]
 const staffLinks = [
   { label: 'Dashboard', path: '/staff/dashboard', icon: icons.dashboard },
   { label: 'Register Customer', path: '/staff/register-customer', icon: icons.customer },
   { label: 'Create Invoice', path: '/staff/create-invoice', icon: icons.invoice },
+  { label: 'Sales Invoices', path: '/staff/invoices', icon: icons.invoice },
   { label: 'Search Customer', path: '/staff/search', icon: icons.search },
+  { label: 'Customer Reports', path: '/staff/reports', icon: icons.reports },
 ]
 const customerLinks = [
   { label: 'Dashboard', path: '/customer/dashboard', icon: icons.dashboard },
   { label: 'Purchase History', path: '/customer/history', icon: icons.history },
+  { label: 'Appointments', path: '/customer/appointments', icon: icons.calendar },
+  { label: 'Part Requests', path: '/customer/part-requests', icon: icons.parts },
+  { label: 'Reviews', path: '/customer/reviews', icon: icons.staff },
   { label: 'My Profile', path: '/customer/profile', icon: icons.profile },
 ]
 

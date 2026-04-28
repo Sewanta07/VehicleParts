@@ -15,6 +15,7 @@ namespace VehicleParts.Models
         public decimal FinalAmount { get; set; }
         public bool IsCredit { get; set; } = false;
         public bool IsPaid { get; set; } = false;
+        public bool EmailSent { get; set; } = false;
         public int CreatedByStaffId { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public ICollection<InvoiceItem> Items { get; set; } = [];

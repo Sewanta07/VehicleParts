@@ -8,6 +8,7 @@ namespace VehicleParts.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Route("api/customers")]
     [Authorize]
     public class CustomerController : ControllerBase
     {
@@ -127,6 +128,45 @@ namespace VehicleParts.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Returns logged-in customer's profile.</summary>
+        [HttpGet("me")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> MyProfile()
+        {
+            try
+            {
+                var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+                var customers = await _customerService.SearchCustomers(email);
+                var profile = customers.FirstOrDefault(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase));
+                return profile == null ? NotFound() : Ok(profile);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Updates logged-in customer's profile fields.</summary>
+        [HttpPut("me")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateCustomerDto dto)
+        {
+            try
+            {
+                var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+                var customers = await _customerService.SearchCustomers(email);
+                var profile = customers.FirstOrDefault(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase));
+                if (profile == null) return NotFound();
+
+                var updated = await _customerService.UpdateCustomer(profile.Id, dto);
+                return updated == null ? NotFound() : Ok(updated);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
         }
     }
