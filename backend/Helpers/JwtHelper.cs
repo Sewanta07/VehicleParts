@@ -12,24 +12,59 @@ namespace VehicleParts.Helpers
         private readonly IConfiguration _config;
         public JwtHelper(IConfiguration config) => _config = config;
 
-        public string GenerateToken(string userId, string role)
+        public string GenerateToken(VehicleParts.Models.User user)
         {
             var jwtSettings = _config.GetSection("JwtSettings");
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Secret"]));
+            var signingKey = jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var expiryDays = double.Parse(jwtSettings["ExpiryDays"] ?? "0");
+            var expiresInMinutes = double.Parse(jwtSettings["ExpiresInMinutes"] ?? "60");
+            var expires = expiryDays > 0 ? DateTime.UtcNow.AddDays(expiryDays) : DateTime.UtcNow.AddMinutes(expiresInMinutes);
+
             var claims = new[]
             {
-                new Claim(JwtRegisteredClaimNames.Sub, userId),
-                new Claim(ClaimTypes.Role, role)
+                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+                new Claim(JwtRegisteredClaimNames.Email, user.Email),
+                new Claim(ClaimTypes.Role, user.Role.ToString()),
+                new Claim("FullName", user.FullName)
             };
+
             var token = new JwtSecurityToken(
                 issuer: jwtSettings["Issuer"],
                 audience: jwtSettings["Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddDays(Convert.ToDouble(jwtSettings["ExpiryDays"])),
+                expires: expires,
                 signingCredentials: creds
             );
+
             return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        public ClaimsPrincipal? ValidateToken(string token)
+        {
+            var jwtSettings = _config.GetSection("JwtSettings");
+            var signingKey = jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+            var tokenHandler = new JwtSecurityTokenHandler();
+            try
+            {
+                var principal = tokenHandler.ValidateToken(token, new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = jwtSettings["Issuer"],
+                    ValidAudience = jwtSettings["Audience"],
+                    IssuerSigningKey = key
+                }, out _);
+                return principal;
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 }

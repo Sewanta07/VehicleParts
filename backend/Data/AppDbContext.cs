@@ -20,10 +20,9 @@ namespace VehicleParts.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Fluent API relationships
             modelBuilder.Entity<Part>()
                 .HasOne(p => p.Vendor)
-                .WithMany(v => v.Parts)
+                .WithMany()
                 .HasForeignKey(p => p.VendorId);
 
             modelBuilder.Entity<Vehicle>()
@@ -31,9 +30,14 @@ namespace VehicleParts.Data
                 .WithMany(c => c.Vehicles)
                 .HasForeignKey(v => v.CustomerId);
 
+            // Unique constraint on VehicleNumber
+            modelBuilder.Entity<Vehicle>()
+                .HasIndex(v => v.VehicleNumber)
+                .IsUnique();
+
             modelBuilder.Entity<Invoice>()
                 .HasOne(i => i.Customer)
-                .WithMany()
+                .WithMany(c => c.Invoices)
                 .HasForeignKey(i => i.CustomerId);
 
             modelBuilder.Entity<InvoiceItem>()
@@ -65,6 +69,32 @@ namespace VehicleParts.Data
                 .HasOne(cp => cp.Invoice)
                 .WithMany()
                 .HasForeignKey(cp => cp.InvoiceId);
+
+            // Unique constraint on Email
+            modelBuilder.Entity<User>()
+                .HasIndex(u => u.Email)
+                .IsUnique();
+
+            // Users are seeded at runtime in Program.cs (BCrypt hashes can't be static in migrations)
+
+            modelBuilder.Entity<Vendor>().HasData(
+                new Vendor
+                {
+                    Id = 1,
+                    Name = "AutoParts Nepal",
+                    ContactPerson = "Ram Shrestha",
+                    Phone = "9800000001",
+                    Email = "autoparts@nepal.com",
+                    Address = "Kathmandu",
+                    CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                }
+            );
+
+            modelBuilder.Entity<Part>().HasData(
+                new Part { Id = 1, Name = "Brake Pad", Description = "Front brake pad", Category = "Brakes", Price = 1500, StockQuantity = 25, VendorId = 1, CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
+                new Part { Id = 2, Name = "Oil Filter", Description = "Standard oil filter", Category = "Engine", Price = 800, StockQuantity = 8, VendorId = 1, CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
+                new Part { Id = 3, Name = "Air Filter", Description = "Engine air filter", Category = "Engine", Price = 600, StockQuantity = 40, VendorId = 1, CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc) }
+            );
         }
     }
 }

@@ -1,5 +1,3 @@
-
-
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -44,6 +42,7 @@ builder.Services.AddAutoMapper(typeof(MappingProfile));
 
 // JWT Authentication
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
+var jwtSigningKey = jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -59,14 +58,15 @@ builder.Services.AddAuthentication(options =>
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtSettings["Issuer"],
         ValidAudience = jwtSettings["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Secret"]))
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey))
     };
 });
 
 // Dependency Injection for services, repositories, helpers, etc.
-// builder.Services.AddScoped<IYourService, YourService>();
-// builder.Services.AddScoped<IYourRepository, YourRepository>();
+builder.Services.AddScoped<VehicleParts.Services.CustomerService>();
+
 builder.Services.AddScoped<JwtHelper>();
+builder.Services.AddScoped<VehicleParts.Services.IAuthService, VehicleParts.Services.AuthService>();
 
 // CORS
 builder.Services.AddCors(options =>
@@ -77,6 +77,50 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Auto-migrate database and seed default users on startup
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    if (db.Database.GetMigrations().Any())
+    {
+        db.Database.Migrate();
+    }
+    else
+    {
+        // If no EF migrations exist in the project, reset the dev schema and create tables directly.
+        db.Database.EnsureDeleted();
+        db.Database.EnsureCreated();
+    }
+
+    // Seed Admin user if not exists
+    if (!db.Users.Any(u => u.Email == "admin@vehicleparts.com"))
+    {
+        db.Users.Add(new VehicleParts.Models.User
+        {
+            FullName = "Admin User",
+            Email = "admin@vehicleparts.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin@123"),
+            Role = VehicleParts.Models.UserRole.Admin,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
+    }
+    // Seed Staff user if not exists
+    if (!db.Users.Any(u => u.Email == "staff@vehicleparts.com"))
+    {
+        db.Users.Add(new VehicleParts.Models.User
+        {
+            FullName = "Staff User",
+            Email = "staff@vehicleparts.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Staff@123"),
+            Role = VehicleParts.Models.UserRole.Staff,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
+    }
+    db.SaveChanges();
+}
+
 // Middleware
 app.UseMiddleware<ExceptionMiddleware>();
 
@@ -86,9 +130,37 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Serve React frontend from ../frontend/dist
+var frontendPath = Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "dist");
+if (Directory.Exists(frontendPath))
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(
+            Path.GetFullPath(frontendPath)),
+        RequestPath = ""
+    });
+}
+
 app.MapControllers();
+
+// SPA fallback: serve index.html for all non-API routes (React Router handles them)
+app.MapFallback(async context =>
+{
+    var indexPath = Path.Combine(Path.GetFullPath(frontendPath), "index.html");
+    if (File.Exists(indexPath))
+    {
+        context.Response.ContentType = "text/html";
+        await context.Response.SendFileAsync(indexPath);
+    }
+    else
+    {
+        context.Response.StatusCode = 404;
+    }
+});
+
 app.Run();

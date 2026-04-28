@@ -7,7 +7,8 @@ namespace VehicleParts.Models
         public int PartId { get; set; }
         public int Quantity { get; set; }
         public decimal UnitPrice { get; set; }
-        public Invoice Invoice { get; set; }
-        public Part Part { get; set; }
+        public decimal SubTotal { get; set; }
+        public Invoice Invoice { get; set; } = null!;
+        public Part Part { get; set; } = null!;
     }
 }
