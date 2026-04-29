@@ -11,6 +11,9 @@ namespace VehicleParts.Validators
             RuleFor(x => x.FullName).NotEmpty().WithMessage("Customer name is required");
             RuleFor(x => x.Phone).NotEmpty().WithMessage("Phone is required");
             RuleFor(x => x.Email).NotEmpty().EmailAddress().WithMessage("Valid email is required");
+            RuleFor(x => x.Password)
+                .NotEmpty().WithMessage("Password is required")
+                .MinimumLength(6).WithMessage("Password must be at least 6 characters long");
             RuleFor(x => x.Vehicle).NotNull().WithMessage("Vehicle details are required");
             When(x => x.Vehicle != null, () =>
             {

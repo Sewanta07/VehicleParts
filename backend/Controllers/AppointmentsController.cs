@@ -47,8 +47,7 @@ public class AppointmentsController : ControllerBase
     {
         try
         {
-            var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Email == email);
+            var customer = await ResolveCustomerFromClaimsAsync();
             if (customer == null) return Ok(new List<Appointment>());
 
             var data = await _db.Appointments
@@ -71,20 +70,21 @@ public class AppointmentsController : ControllerBase
     {
         try
         {
-            var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Email == email);
+            var customer = await ResolveCustomerFromClaimsAsync();
             if (customer == null) return BadRequest(new { message = "Customer profile not found" });
 
             // Validate appointment date is in the future
             if (dto.AppointmentDate <= DateTime.UtcNow)
                 return BadRequest(new { message = "Appointment date must be in the future" });
+            if (string.IsNullOrWhiteSpace(dto.ServiceType))
+                return BadRequest(new { message = "Service type is required" });
 
             var appointment = new Appointment
             {
                 CustomerId = customer.Id,
                 AppointmentDate = dto.AppointmentDate,
-                ServiceType = dto.ServiceType,
-                Notes = dto.Notes,
+                ServiceType = dto.ServiceType.Trim(),
+                Notes = dto.Notes?.Trim() ?? string.Empty,
                 Status = "Pending",
                 CreatedAt = DateTime.UtcNow
             };
@@ -114,8 +114,7 @@ public class AppointmentsController : ControllerBase
             var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
             if (role == "Customer")
             {
-                var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-                var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Email == email);
+                var customer = await ResolveCustomerFromClaimsAsync();
                 if (customer == null || appointment.CustomerId != customer.Id)
                     return Forbid();
             }
@@ -134,5 +133,18 @@ public class AppointmentsController : ControllerBase
         {
             return StatusCode(500, new { message = ex.Message });
         }
+    }
+
+    private async Task<Customer?> ResolveCustomerFromClaimsAsync()
+    {
+        var customerIdClaim = User.FindFirstValue("customerId");
+        if (int.TryParse(customerIdClaim, out var customerId))
+        {
+            return await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId);
+        }
+
+        var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+        var normalizedEmail = email.Trim().ToLower();
+        return await _db.Customers.FirstOrDefaultAsync(c => c.Email.ToLower() == normalizedEmail);
     }
 }

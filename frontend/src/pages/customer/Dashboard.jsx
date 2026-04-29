@@ -1,20 +1,37 @@
 import { useEffect, useMemo, useState } from 'react'
 import Layout from '../../components/Layout'
-import { getMyHistory } from '../../services/api'
+import { getMyAppointmentsHistory, getMyHistory, getMyProfile } from '../../services/api'
 
 export default function CustomerDashboard() {
   const [data, setData] = useState({ customer: null, invoices: [], appointments: [] })
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const load = async () => {
-      const res = await getMyHistory()
-      setData(res.data)
+      setLoading(true)
+      try {
+        const [profileRes, invoiceRes, appointmentRes] = await Promise.all([
+          getMyProfile(),
+          getMyHistory(),
+          getMyAppointmentsHistory()
+        ])
+
+        setData({
+          customer: profileRes.data || null,
+          invoices: Array.isArray(invoiceRes.data) ? invoiceRes.data : [],
+          appointments: Array.isArray(appointmentRes.data) ? appointmentRes.data : []
+        })
+      } catch {
+        setData({ customer: null, invoices: [], appointments: [] })
+      } finally {
+        setLoading(false)
+      }
     }
     load()
   }, [])
 
   const totalSpent = useMemo(
-    () => data.invoices.reduce((sum, inv) => sum + (inv.finalAmount || 0), 0),
+    () => (data.invoices || []).reduce((sum, inv) => sum + (inv.finalAmount || 0), 0),
     [data.invoices]
   )
 
@@ -22,13 +39,19 @@ export default function CustomerDashboard() {
 
   return (
     <Layout title="My Dashboard" subtitle="Welcome back! Here's your vehicle overview.">
+      {loading && (
+        <div className="card" style={{ marginBottom: 20 }}>
+          Loading your dashboard...
+        </div>
+      )}
+
       {/* Profile Card */}
       <div className="card" style={{ marginBottom:20 }}>
         <div style={{ display:'flex', alignItems:'center', gap:20 }}>
           <div style={{ width:64, height:64, borderRadius:16, background:'linear-gradient(135deg, #10B981, #059669)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:26, fontWeight:700, color:'#fff' }}>S</div>
           <div style={{ flex:1 }}>
             <h3 style={{ margin:0, fontSize:18 }}>{data.customer?.fullName || 'Customer'}</h3>
-            <p style={{ margin:'4px 0 0', fontSize:13 }}>{data.customer?.email || ''} · {data.customer?.phone || ''}</p>
+            <p style={{ margin:'4px 0 0', fontSize:13 }}>{data.customer?.email || ''} {data.customer?.phone ? `· ${data.customer.phone}` : ''}</p>
             <span className="badge badge-customer" style={{ marginTop:6 }}>Customer</span>
           </div>
           <button className="btn btn-outline btn-sm">Edit Profile</button>
@@ -60,7 +83,7 @@ export default function CustomerDashboard() {
             </div>
             <div style={{ background:'#F9FAFB', borderRadius:10, padding:12 }}>
               <div style={{ fontSize:11, color:'#9CA3AF' }}>Last Service</div>
-              <div style={{ fontSize:14, fontWeight:500, marginTop:2 }}>{data.appointments[0] ? new Date(data.appointments[0].appointmentDate).toLocaleDateString() : 'No appointments'}</div>
+              <div style={{ fontSize:14, fontWeight:500, marginTop:2 }}>{data.appointments[0]?.appointmentDate ? new Date(data.appointments[0].appointmentDate).toLocaleDateString() : 'No appointments'}</div>
             </div>
           </div>
         </div>
@@ -87,18 +110,23 @@ export default function CustomerDashboard() {
           <a href="/customer/history" style={{ fontSize:13, fontWeight:500 }}>View All →</a>
         </div>
         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-          {data.invoices.slice(0, 5).map((p) => (
-            <div key={p.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', background:'#F9FAFB', borderRadius:10 }}>
+          {(data.invoices || []).slice(0, 5).map((p) => (
+            <div key={p.id || p.invoiceId} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', background:'#F9FAFB', borderRadius:10 }}>
               <div>
-                <div style={{ fontSize:13, fontWeight:500, color:'#4F46E5' }}>INV-{p.id}</div>
-                <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>{(p.items || []).map((item) => `${item.part?.name || item.partId} x${item.quantity}`).join(', ')}</div>
+                <div style={{ fontSize:13, fontWeight:500, color:'#4F46E5' }}>INV-{p.id || p.invoiceId}</div>
+                <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>
+                  {(p.items || []).map((item) => `${item.part?.name || item.partName || item.partId} x${item.quantity}`).join(', ')}
+                </div>
               </div>
               <div style={{ textAlign:'right' }}>
                 <div style={{ fontSize:14, fontWeight:600 }}>Rs {(p.finalAmount || 0).toFixed(2)}</div>
-                <div style={{ fontSize:11, color:'#9CA3AF' }}>{new Date(p.date).toLocaleDateString()}</div>
+                <div style={{ fontSize:11, color:'#9CA3AF' }}>{new Date(p.date || p.createdAt).toLocaleDateString()}</div>
               </div>
             </div>
           ))}
+          {!loading && (!data.invoices || data.invoices.length === 0) && (
+            <div style={{ fontSize: 13, color: '#6B7280' }}>No purchases yet.</div>
+          )}
         </div>
       </div>
     </Layout>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Layout from '../../components/Layout'
-import { bookAppointment, getMyAppointments } from '../../services/api'
+import { bookAppointment, cancelAppointment, getMyAppointments } from '../../services/api'
 
 const initialForm = {
   appointmentDate: '',
@@ -13,6 +13,7 @@ export default function CustomerAppointments() {
   const [form, setForm] = useState(initialForm)
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [cancellingId, setCancellingId] = useState(null)
   const [message, setMessage] = useState('')
 
   const load = async () => {
@@ -25,6 +26,20 @@ export default function CustomerAppointments() {
     }
   }
 
+  const handleCancel = async (appointmentId) => {
+    setCancellingId(appointmentId)
+    setMessage('')
+    try {
+      await cancelAppointment(appointmentId)
+      setMessage('Appointment cancelled successfully.')
+      await load()
+    } catch (err) {
+      setMessage(err?.response?.data?.message || 'Failed to cancel appointment.')
+    } finally {
+      setCancellingId(null)
+    }
+  }
+
   useEffect(() => {
     load()
   }, [])
@@ -34,16 +49,20 @@ export default function CustomerAppointments() {
     setSubmitting(true)
     setMessage('')
     try {
+      const localDate = new Date(form.appointmentDate)
+      if (Number.isNaN(localDate.getTime())) {
+        throw new Error('Please choose a valid appointment date and time.')
+      }
       await bookAppointment({
-        appointmentDate: form.appointmentDate,
-        serviceType: form.serviceType,
-        notes: form.notes
+        appointmentDate: localDate.toISOString(),
+        serviceType: form.serviceType.trim(),
+        notes: form.notes.trim()
       })
       setForm(initialForm)
       setMessage('Appointment booked successfully.')
       await load()
-    } catch {
-      setMessage('Failed to book appointment.')
+    } catch (err) {
+      setMessage(err?.response?.data?.message || err?.message || 'Failed to book appointment.')
     } finally {
       setSubmitting(false)
     }
@@ -67,12 +86,17 @@ export default function CustomerAppointments() {
             </div>
             <div className="input-group">
               <label>Service Type</label>
-              <input
+              <select
                 value={form.serviceType}
                 onChange={(e) => setForm({ ...form, serviceType: e.target.value })}
-                placeholder="Oil change, brake service..."
                 required
-              />
+              >
+                <option value="">Select service...</option>
+                <option value="Oil Change">Oil Change</option>
+                <option value="Brake Service">Brake Service</option>
+                <option value="Wheel Alignment">Wheel Alignment</option>
+                <option value="General Maintenance">General Maintenance</option>
+              </select>
             </div>
             <div className="input-group">
               <label>Notes</label>
@@ -99,6 +123,17 @@ export default function CustomerAppointments() {
                   <div style={{ fontWeight: 600 }}>{a.serviceType}</div>
                   <div style={{ fontSize: 13, color: '#6B7280' }}>{new Date(a.appointmentDate).toLocaleString()}</div>
                   <div style={{ fontSize: 12, marginTop: 4 }}>Status: {a.status}</div>
+                  {a.status !== 'Cancelled' && a.status !== 'Completed' && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      style={{ marginTop: 8 }}
+                      onClick={() => handleCancel(a.id)}
+                      disabled={cancellingId === a.id}
+                    >
+                      {cancellingId === a.id ? 'Cancelling...' : 'Cancel'}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

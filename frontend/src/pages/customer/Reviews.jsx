@@ -1,26 +1,41 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import Layout from '../../components/Layout'
-import api from '../../services/api'
+import { createReview, getReviews } from '../../services/api'
 
 const Reviews = () => {
   const { user } = useAuth()
   const [reviews, setReviews] = useState([])
   const [form, setForm] = useState({ rating: 5, comment: '' })
+  const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState('')
 
+  const loadReviews = async () => {
+    setLoading(true)
+    try {
+      const res = await getReviews()
+      setReviews(res.data)
+    } catch (e) {
+      setMsg('Error: ' + (e.response?.data?.message || e.message))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
-    api.get('/reviews').then(r => setReviews(r.data)).catch(console.error)
+    loadReviews()
   }, [])
 
   const submit = async (e) => {
     e.preventDefault(); setMsg('')
     try {
-      await api.post('/reviews', form)
+      await createReview({
+        rating: form.rating,
+        comment: form.comment.trim()
+      })
       setMsg('Review submitted!')
       setForm({ rating: 5, comment: '' })
-      const r = await api.get('/reviews')
-      setReviews(r.data)
+      await loadReviews()
     } catch (e) { setMsg('Error: ' + (e.response?.data?.message || e.message)) }
   }
 
@@ -49,7 +64,9 @@ const Reviews = () => {
         </form>
 
         <h3 style={{ color: '#475569', marginBottom: '1rem' }}>All Reviews</h3>
-        {reviews.length === 0 ? (
+        {loading ? (
+          <p style={{ color: '#94a3b8', textAlign: 'center', padding: '2rem' }}>Loading...</p>
+        ) : reviews.length === 0 ? (
           <p style={{ color: '#94a3b8', textAlign: 'center', padding: '2rem' }}>No reviews yet.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

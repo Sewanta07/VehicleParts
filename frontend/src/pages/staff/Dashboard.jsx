@@ -1,4 +1,6 @@
 import Layout from '../../components/Layout'
+import { useEffect, useState } from 'react'
+import { getCustomers, getInvoices } from '../../services/api'
 
 const quickActions = [
   { label:'Register Customer', desc:'Add a new customer', path:'/staff/register-customer', color:'#4F46E5', bg:'#EEF2FF',
@@ -9,19 +11,31 @@ const quickActions = [
     icon:<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> },
 ]
 
-const recentCustomers = [
-  { name:'Ram Sharma', phone:'9841234567', vehicle:'Toyota Corolla', date:'2026-04-28' },
-  { name:'Sita Devi', phone:'9856789012', vehicle:'Suzuki Swift', date:'2026-04-27' },
-  { name:'Hari Prasad', phone:'9867890123', vehicle:'Honda City', date:'2026-04-26' },
-]
-
-const todaySales = [
-  { id:'INV-101', customer:'Ram Sharma', amount:'Rs 5,200', time:'10:30 AM' },
-  { id:'INV-102', customer:'Gita Kumari', amount:'Rs 2,800', time:'11:45 AM' },
-  { id:'INV-103', customer:'Krishna B.', amount:'Rs 8,100', time:'2:15 PM' },
-]
-
 export default function StaffDashboard() {
+  const [recentCustomers, setRecentCustomers] = useState([])
+  const [todaySales, setTodaySales] = useState([])
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [customersRes, invoicesRes] = await Promise.all([getCustomers(), getInvoices()])
+        const customers = customersRes.data || []
+        const invoices = invoicesRes.data || []
+        setRecentCustomers(customers.slice(0, 5).map((c) => ({
+          name: c.fullName,
+          phone: c.phone,
+          vehicle: c.vehicles?.[0] ? `${c.vehicles[0].make} ${c.vehicles[0].model}` : 'No vehicle',
+          date: new Date(c.createdAt).toLocaleDateString()
+        })))
+        setTodaySales(invoices.slice(0, 5))
+      } catch {
+        setRecentCustomers([])
+        setTodaySales([])
+      }
+    }
+    load()
+  }, [])
+
   return (
     <Layout title="Staff Dashboard" subtitle="Quick actions and today's overview.">
       {/* Quick Actions */}
@@ -57,6 +71,7 @@ export default function StaffDashboard() {
                 <span style={{ fontSize:11, color:'#9CA3AF' }}>{c.date}</span>
               </div>
             ))}
+            {recentCustomers.length === 0 && <div style={{ fontSize: 13, color: '#6B7280' }}>No recent customers.</div>}
           </div>
         </div>
 
@@ -70,15 +85,16 @@ export default function StaffDashboard() {
             {todaySales.map(s => (
               <div key={s.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 12px', background:'#F9FAFB', borderRadius:10 }}>
                 <div>
-                  <div style={{ fontSize:13, fontWeight:500, color:'#4F46E5' }}>{s.id}</div>
-                  <div style={{ fontSize:12, color:'#6B7280' }}>{s.customer}</div>
+                  <div style={{ fontSize:13, fontWeight:500, color:'#4F46E5' }}>INV-{s.id}</div>
+                  <div style={{ fontSize:12, color:'#6B7280' }}>{s.customer?.fullName || 'N/A'}</div>
                 </div>
                 <div style={{ textAlign:'right' }}>
-                  <div style={{ fontSize:14, fontWeight:600 }}>{s.amount}</div>
-                  <div style={{ fontSize:11, color:'#9CA3AF' }}>{s.time}</div>
+                  <div style={{ fontSize:14, fontWeight:600 }}>Rs {Number(s.finalAmount || 0).toFixed(2)}</div>
+                  <div style={{ fontSize:11, color:'#9CA3AF' }}>{new Date(s.date || s.createdAt).toLocaleTimeString()}</div>
                 </div>
               </div>
             ))}
+            {todaySales.length === 0 && <div style={{ fontSize: 13, color: '#6B7280' }}>No sales yet.</div>}
           </div>
         </div>
       </div>

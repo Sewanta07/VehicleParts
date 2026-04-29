@@ -51,7 +51,7 @@ namespace VehicleParts.Controllers
 
         /// <summary>Creates customer and vehicle in one request for staff users.</summary>
         [HttpPost]
-        [Authorize(Roles = "Staff")]
+        [Authorize(Roles = "Staff,Admin")]
         public async Task<IActionResult> Create([FromBody] CreateCustomerDto dto)
         {
             try
@@ -86,11 +86,15 @@ namespace VehicleParts.Controllers
         /// <summary>Searches customers by name, phone, email, id, or vehicle number.</summary>
         [HttpGet("search")]
         [Authorize(Roles = "Admin,Staff")]
-        public async Task<IActionResult> Search([FromQuery] string q)
+        public async Task<IActionResult> Search(
+            [FromQuery] string? query,
+            [FromQuery] string? vehicleNumber,
+            [FromQuery] string? phone,
+            [FromQuery] int? customerId)
         {
             try
             {
-                var results = await _customerService.SearchCustomers(q);
+                var results = await _customerService.SearchCustomers(query, vehicleNumber, phone, customerId);
                 return Ok(results);
             }
             catch (Exception ex)
@@ -108,6 +112,23 @@ namespace VehicleParts.Controllers
             {
                 var history = await _customerService.GetCustomerHistory(id);
                 return history == null ? NotFound() : Ok(history);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Returns past sales invoices for a customer.
+        /// </summary>
+        [HttpGet("{id}/purchase-history")]
+        [Authorize(Roles = "Admin,Staff")]
+        public async Task<IActionResult> PurchaseHistory(int id)
+        {
+            try
+            {
+                return Ok(await _customerService.GetPurchaseHistory(id));
             }
             catch (Exception ex)
             {
@@ -138,9 +159,13 @@ namespace VehicleParts.Controllers
         {
             try
             {
-                var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-                var customers = await _customerService.SearchCustomers(email);
-                var profile = customers.FirstOrDefault(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase));
+                var claimValue = User.FindFirstValue("customerId");
+                if (!int.TryParse(claimValue, out var customerId))
+                {
+                    return Unauthorized(new { message = "Invalid customer claim." });
+                }
+
+                var profile = await _customerService.GetCustomerById(customerId);
                 return profile == null ? NotFound() : Ok(profile);
             }
             catch (Exception ex)
@@ -156,17 +181,147 @@ namespace VehicleParts.Controllers
         {
             try
             {
-                var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-                var customers = await _customerService.SearchCustomers(email);
-                var profile = customers.FirstOrDefault(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase));
-                if (profile == null) return NotFound();
+                var claimValue = User.FindFirstValue("customerId");
+                if (!int.TryParse(claimValue, out var customerId))
+                {
+                    return Unauthorized(new { message = "Invalid customer claim." });
+                }
 
-                var updated = await _customerService.UpdateCustomer(profile.Id, dto);
+                var updated = await _customerService.UpdateCustomer(customerId, dto);
                 return updated == null ? NotFound() : Ok(updated);
             }
             catch (Exception ex)
             {
                 return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Adds a vehicle for a specific customer (staff/admin use).
+        /// </summary>
+        [HttpPost("{customerId}/vehicles")]
+        [Authorize(Roles = "Staff,Admin")]
+        public async Task<IActionResult> AddVehicleForCustomer(int customerId, [FromBody] CreateVehicleDto dto)
+        {
+            try
+            {
+                var vehicle = await _customerService.AddVehicle(customerId, dto);
+                return Created($"/api/customers/{customerId}/vehicles/{vehicle.Id}", vehicle);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Lists vehicles for a specific customer.
+        /// </summary>
+        [HttpGet("{customerId}/vehicles")]
+        [Authorize(Roles = "Staff,Admin")]
+        public async Task<IActionResult> GetVehiclesForCustomer(int customerId)
+        {
+            try
+            {
+                return Ok(await _customerService.GetVehicles(customerId));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Adds a vehicle for logged in customer.
+        /// </summary>
+        [HttpPost("me/vehicles")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> AddMyVehicle([FromBody] CreateVehicleDto dto)
+        {
+            try
+            {
+                var claimValue = User.FindFirstValue("customerId");
+                if (!int.TryParse(claimValue, out var customerId))
+                {
+                    return Unauthorized(new { message = "Invalid customer claim." });
+                }
+
+                var vehicle = await _customerService.AddVehicle(customerId, dto);
+                return Created($"/api/customers/me/vehicles/{vehicle.Id}", vehicle);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Removes a logged in customer's vehicle.
+        /// </summary>
+        [HttpDelete("me/vehicles/{vehicleId}")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> RemoveMyVehicle(int vehicleId)
+        {
+            try
+            {
+                var claimValue = User.FindFirstValue("customerId");
+                if (!int.TryParse(claimValue, out var customerId))
+                {
+                    return Unauthorized(new { message = "Invalid customer claim." });
+                }
+
+                var removed = await _customerService.RemoveVehicle(customerId, vehicleId);
+                return removed ? NoContent() : NotFound();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Returns logged in customer purchase history with item details.
+        /// </summary>
+        [HttpGet("me/purchase-history")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> MyPurchaseHistory()
+        {
+            try
+            {
+                var claimValue = User.FindFirstValue("customerId");
+                if (!int.TryParse(claimValue, out var customerId))
+                {
+                    return Unauthorized(new { message = "Invalid customer claim." });
+                }
+
+                return Ok(await _customerService.GetPurchaseHistory(customerId));
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Returns logged in customer appointment history.
+        /// </summary>
+        [HttpGet("me/appointments")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> MyAppointmentsHistory()
+        {
+            try
+            {
+                var claimValue = User.FindFirstValue("customerId");
+                if (!int.TryParse(claimValue, out var customerId))
+                {
+                    return Unauthorized(new { message = "Invalid customer claim." });
+                }
+
+                return Ok(await _customerService.GetAppointmentHistory(customerId));
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message });
             }
         }
     }

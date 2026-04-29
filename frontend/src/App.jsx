@@ -11,6 +11,7 @@ import StaffManagement from './pages/admin/StaffManagement'
 import PartsManagement from './pages/admin/Parts'
 import VendorManagement from './pages/admin/Vendors'
 import Notifications from './pages/admin/Notifications'
+import PurchaseInvoices from './pages/admin/PurchaseInvoices'
 
 import StaffDashboard from './pages/staff/Dashboard'
 import RegisterCustomer from './pages/staff/RegisterCustomer'
@@ -44,25 +45,37 @@ const App = () => (
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
+        <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="/staff" element={<Navigate to="/staff/dashboard" replace />} />
+        <Route path="/student" element={<Navigate to="/staff/dashboard" replace />} />
         <Route path="/customer/register" element={<CustomerRegister />} />
+        <Route path="/register" element={<CustomerRegister />} />
 
         {/* Admin Routes */}
         <Route path="/admin/dashboard" element={<ProtectedRoute allowedRoles={['Admin']}><AdminDashboard /></ProtectedRoute>} />
         <Route path="/admin/reports" element={<ProtectedRoute allowedRoles={['Admin']}><FinancialReports /></ProtectedRoute>} />
+        <Route path="/admin/reports/financial" element={<ProtectedRoute allowedRoles={['Admin']}><FinancialReports /></ProtectedRoute>} />
         <Route path="/admin/staff" element={<ProtectedRoute allowedRoles={['Admin']}><StaffManagement /></ProtectedRoute>} />
         <Route path="/admin/parts" element={<ProtectedRoute allowedRoles={['Admin']}><PartsManagement /></ProtectedRoute>} />
         <Route path="/admin/vendors" element={<ProtectedRoute allowedRoles={['Admin']}><VendorManagement /></ProtectedRoute>} />
+        <Route path="/admin/purchase-invoices" element={<ProtectedRoute allowedRoles={['Admin']}><PurchaseInvoices /></ProtectedRoute>} />
         <Route path="/admin/notifications" element={<ProtectedRoute allowedRoles={['Admin']}><Notifications /></ProtectedRoute>} />
 
         {/* Staff Routes */}
         <Route path="/staff/dashboard" element={<ProtectedRoute allowedRoles={['Staff']}><StaffDashboard /></ProtectedRoute>} />
+        <Route path="/student/dashboard" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><StaffDashboard /></ProtectedRoute>} />
         <Route path="/staff/register-customer" element={<ProtectedRoute allowedRoles={['Staff']}><RegisterCustomer /></ProtectedRoute>} />
+        <Route path="/staff/customers/new" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><RegisterCustomer /></ProtectedRoute>} />
         <Route path="/staff/create-invoice" element={<ProtectedRoute allowedRoles={['Staff']}><CreateInvoice /></ProtectedRoute>} />
+        <Route path="/staff/sales-invoices/new" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><CreateInvoice /></ProtectedRoute>} />
         <Route path="/staff/customer/:id/history" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><CustomerHistory /></ProtectedRoute>} />
+        <Route path="/staff/customers/:id" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><CustomerHistory /></ProtectedRoute>} />
         <Route path="/staff/search" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><SearchCustomer /></ProtectedRoute>} />
+        <Route path="/staff/customers/search" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><SearchCustomer /></ProtectedRoute>} />
         <Route path="/staff/reports" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><CustomerReports /></ProtectedRoute>} />
         <Route path="/staff/invoices" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><SalesInvoices /></ProtectedRoute>} />
         <Route path="/staff/invoice/:id" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><InvoiceDetail /></ProtectedRoute>} />
+        <Route path="/staff/sales-invoices/:id" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><InvoiceDetail /></ProtectedRoute>} />
 
         {/* Customer Routes */}
         <Route path="/customer/dashboard" element={<ProtectedRoute allowedRoles={['Customer']}><CustomerDashboard /></ProtectedRoute>} />

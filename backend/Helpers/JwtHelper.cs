@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -12,23 +13,28 @@ namespace VehicleParts.Helpers
         private readonly IConfiguration _config;
         public JwtHelper(IConfiguration config) => _config = config;
 
-        public string GenerateToken(VehicleParts.Models.User user)
+        public string GenerateToken(VehicleParts.Models.User user, int? customerId = null)
         {
             var jwtSettings = _config.GetSection("JwtSettings");
-            var signingKey = jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
+            var signingKey = jwtSettings["SecretKey"] ?? jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-            var expiryDays = double.Parse(jwtSettings["ExpiryDays"] ?? "0");
-            var expiresInMinutes = double.Parse(jwtSettings["ExpiresInMinutes"] ?? "60");
-            var expires = expiryDays > 0 ? DateTime.UtcNow.AddDays(expiryDays) : DateTime.UtcNow.AddMinutes(expiresInMinutes);
+            var expiresInMinutes = double.Parse(jwtSettings["ExpiryMinutes"] ?? jwtSettings["ExpiresInMinutes"] ?? "1440");
+            var expires = DateTime.UtcNow.AddMinutes(expiresInMinutes);
 
-            var claims = new[]
+            var claims = new List<Claim>
             {
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim("userId", user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
+                new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.Role, user.Role.ToString()),
                 new Claim("FullName", user.FullName)
             };
+            if (customerId.HasValue)
+            {
+                claims.Add(new Claim("customerId", customerId.Value.ToString()));
+            }
 
             var token = new JwtSecurityToken(
                 issuer: jwtSettings["Issuer"],

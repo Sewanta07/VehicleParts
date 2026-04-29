@@ -2,16 +2,29 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Layout from '../../components/Layout'
-import api from '../../services/api'
+import { getInvoices } from '../../services/api'
 
 const SalesInvoices = () => {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [invoices, setInvoices] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    api.get('/invoices').then(r => setInvoices(r.data)).catch(console.error).finally(() => setLoading(false))
+    const loadInvoices = async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const res = await getInvoices()
+        setInvoices(res.data)
+      } catch (err) {
+        setError(err?.response?.data?.message || 'Failed to load invoices.')
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadInvoices()
   }, [])
 
   return (
@@ -20,6 +33,8 @@ const SalesInvoices = () => {
         <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#1e293b', marginBottom: '1.5rem' }}>🧾 Sales Invoices</h1>
         {loading ? (
           <p style={{ textAlign: 'center', color: '#94a3b8', padding: '3rem' }}>Loading...</p>
+        ) : error ? (
+          <p style={{ textAlign: 'center', color: '#dc2626', padding: '3rem', background: '#fef2f2', borderRadius: '0.75rem' }}>{error}</p>
         ) : invoices.length === 0 ? (
           <p style={{ textAlign: 'center', color: '#94a3b8', padding: '3rem', background: '#f8fafc', borderRadius: '0.75rem' }}>No invoices found.</p>
         ) : (
@@ -41,7 +56,7 @@ const SalesInvoices = () => {
                 {invoices.map(inv => (
                   <tr key={inv.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={td}>{inv.id}</td>
-                    <td style={td}><strong>{inv.customer?.fullName || 'N/A'}</strong></td>
+                    <td style={td}><strong>{inv.customerName || inv.customer?.fullName || 'N/A'}</strong></td>
                     <td style={td}>{new Date(inv.date || inv.createdAt).toLocaleDateString()}</td>
                     <td style={{...td, textAlign: 'right'}}>Rs. {inv.totalAmount?.toLocaleString()}</td>
                     <td style={{...td, textAlign: 'right', color: inv.discountApplied ? '#059669' : '#94a3b8'}}>

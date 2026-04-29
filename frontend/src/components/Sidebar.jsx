@@ -23,6 +23,7 @@ const adminLinks = [
   { label: 'Financial Reports', path: '/admin/reports', icon: icons.reports },
   { label: 'Parts Management', path: '/admin/parts', icon: icons.parts },
   { label: 'Vendor Management', path: '/admin/vendors', icon: icons.vendors },
+  { label: 'Purchase Invoices', path: '/admin/purchase-invoices', icon: icons.invoice },
   { label: 'Staff Management', path: '/admin/staff', icon: icons.staff },
   { label: 'Notifications', path: '/admin/notifications', icon: icons.history },
 ]

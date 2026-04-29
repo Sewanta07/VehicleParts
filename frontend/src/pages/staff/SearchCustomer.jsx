@@ -1,20 +1,32 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Layout from '../../components/Layout'
-import { searchCustomers } from '../../services/api'
+import { searchCustomersByMode } from '../../services/api'
 
 export default function SearchCustomer() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
 
   const onSearch = async () => {
-    if (!query.trim()) return
+    const trimmed = query.trim()
+    if (!trimmed) return
     setLoading(true)
+    setMessage('')
     try {
-      const res = await searchCustomers(query)
+      const maybeId = Number(trimmed)
+      const params = Number.isNaN(maybeId)
+        ? { query: trimmed }
+        : { query: trimmed, customerId: maybeId }
+      const res = await searchCustomersByMode(params)
       setResults(res.data)
+      if (!res.data.length) {
+        setMessage('No customers matched your search.')
+      }
+    } catch (err) {
+      setMessage(err?.response?.data?.message || 'Could not load customers.')
     } finally {
       setLoading(false)
     }
@@ -37,13 +49,14 @@ export default function SearchCustomer() {
 
       {/* Results */}
       <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-        {!loading && results.length === 0 && <div className="card">No results found.</div>}
+        {!!message && <div className="card">{message}</div>}
+        {!loading && !message && results.length === 0 && <div className="card">Search to see customer results.</div>}
         {results.map(c => (
           <div key={c.id} className="card" style={{ cursor:'pointer', display:'flex', alignItems:'center', gap:16 }}
             onMouseEnter={e => e.currentTarget.style.borderColor='#C7D2FE'}
             onMouseLeave={e => e.currentTarget.style.borderColor='#F3F4F6'}>
             <div style={{ width:48, height:48, borderRadius:12, background:'linear-gradient(135deg, #EEF2FF, #E0E7FF)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, fontWeight:600, color:'#4F46E5' }}>
-              {c.name.charAt(0)}
+              {(c.fullName || '?').charAt(0).toUpperCase()}
             </div>
             <div style={{ flex:1 }}>
               <div style={{ fontSize:15, fontWeight:600, color:'#111827' }}>{c.fullName}</div>

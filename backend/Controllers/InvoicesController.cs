@@ -39,7 +39,7 @@ public class InvoicesController : ControllerBase
                 .Include(i => i.Items).ThenInclude(ii => ii.Part)
                 .OrderByDescending(i => i.Date)
                 .ToListAsync();
-            return Ok(invoices);
+            return Ok(invoices.Select(MapInvoice).ToList());
         }
         catch (Exception ex)
         {
@@ -58,7 +58,7 @@ public class InvoicesController : ControllerBase
                 .Include(i => i.Customer)
                 .Include(i => i.Items).ThenInclude(ii => ii.Part)
                 .FirstOrDefaultAsync(i => i.Id == id);
-            return invoice == null ? NotFound() : Ok(invoice);
+            return invoice == null ? NotFound() : Ok(MapInvoice(invoice));
         }
         catch (Exception ex)
         {
@@ -78,7 +78,7 @@ public class InvoicesController : ControllerBase
                 .Where(i => i.CustomerId == customerId)
                 .OrderByDescending(i => i.Date)
                 .ToListAsync();
-            return Ok(invoices);
+            return Ok(invoices.Select(MapInvoice).ToList());
         }
         catch (Exception ex)
         {
@@ -91,6 +91,7 @@ public class InvoicesController : ControllerBase
     [Authorize(Roles = "Staff,Admin")]
     public async Task<IActionResult> Create([FromBody] CreateInvoiceDto dto)
     {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
             var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == dto.CustomerId);
@@ -163,10 +164,12 @@ public class InvoicesController : ControllerBase
             }
 
             await _db.SaveChangesAsync();
-            return Created($"/api/invoices/{invoice.Id}", invoice);
+            await transaction.CommitAsync();
+            return Created($"/api/invoices/{invoice.Id}", MapInvoice(invoice));
         }
         catch (Exception ex)
         {
+            await transaction.RollbackAsync();
             return BadRequest(new { message = ex.Message });
         }
     }
@@ -186,12 +189,20 @@ public class InvoicesController : ControllerBase
                 invoice.Customer.CreditBalance = Math.Max(0, invoice.Customer.CreditBalance - invoice.FinalAmount);
             }
             await _db.SaveChangesAsync();
-            return Ok(invoice);
+            return Ok(MapInvoice(invoice));
         }
         catch (Exception ex)
         {
             return StatusCode(500, new { message = ex.Message });
         }
+    }
+
+    /// <summary>Marks invoice as paid using PATCH endpoint alias.</summary>
+    [HttpPatch("{id}/mark-paid")]
+    [Authorize(Roles = "Staff,Admin")]
+    public async Task<IActionResult> MarkPaidPatch(int id)
+    {
+        return await MarkPaid(id, new MarkInvoicePaidDto { IsPaid = true });
     }
 
     /// <summary>Sends invoice summary via email to the customer (F11).</summary>
@@ -208,6 +219,7 @@ public class InvoicesController : ControllerBase
 
             if (invoice == null) return NotFound(new { message = "Invoice not found" });
             if (invoice.Customer == null) return BadRequest(new { message = "Customer not found" });
+            if (invoice.EmailSent) return BadRequest(new { message = "Invoice email already sent." });
 
             // Build HTML email body
             var itemsHtml = new StringBuilder();
@@ -236,6 +248,7 @@ public class InvoicesController : ControllerBase
 
             await _emailService.SendEmailAsync(
                 invoice.Customer.Email,
+                invoice.Customer.FullName,
                 $"Invoice #{invoice.Id} - Vehicle Parts System",
                 htmlBody);
 
@@ -248,5 +261,35 @@ public class InvoicesController : ControllerBase
         {
             return StatusCode(500, new { message = $"Failed to send email: {ex.Message}" });
         }
+    }
+
+    private static InvoiceDto MapInvoice(Invoice invoice)
+    {
+        return new InvoiceDto
+        {
+            Id = invoice.Id,
+            CustomerId = invoice.CustomerId,
+            CustomerName = invoice.Customer?.FullName ?? string.Empty,
+            CustomerEmail = invoice.Customer?.Email ?? string.Empty,
+            Date = invoice.Date,
+            TotalAmount = invoice.TotalAmount,
+            DiscountApplied = invoice.DiscountApplied,
+            DiscountAmount = invoice.DiscountAmount,
+            FinalAmount = invoice.FinalAmount,
+            IsCredit = invoice.IsCredit,
+            IsPaid = invoice.IsPaid,
+            EmailSent = invoice.EmailSent,
+            CreatedByStaffId = invoice.CreatedByStaffId,
+            CreatedAt = invoice.CreatedAt,
+            Items = invoice.Items.Select(it => new InvoiceItemDto
+            {
+                Id = it.Id,
+                PartId = it.PartId,
+                PartName = it.Part?.Name ?? string.Empty,
+                Quantity = it.Quantity,
+                UnitPrice = it.UnitPrice,
+                SubTotal = it.SubTotal
+            }).ToList()
+        };
     }
 }

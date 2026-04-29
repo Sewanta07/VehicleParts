@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 
 export default function Register() {
   const [step, setStep] = useState(1)
@@ -8,6 +9,7 @@ export default function Register() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const { login } = useAuth()
 
   const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -24,9 +26,19 @@ export default function Register() {
     e.preventDefault()
     setLoading(true); setError('')
     try {
-      await api.post('/auth/register', { fullName: form.fullName, email: form.email, password: form.password, role: 2 })
-      navigate('/login')
-    } catch { setError('Registration failed. Email may already be in use.') }
+      const res = await api.post('/auth/register', {
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        phone: form.phone,
+        address: form.address
+      })
+      const { token, role, fullName } = res.data
+      login(token, role, fullName)
+      navigate('/customer/dashboard')
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Registration failed. Email may already be in use.')
+    }
     finally { setLoading(false) }
   }
 

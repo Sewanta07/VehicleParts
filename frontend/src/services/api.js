@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: 'http://localhost:5002/api'
+  baseURL: '/api'
 })
 
 api.interceptors.request.use((config) => {
@@ -11,7 +11,12 @@ api.interceptors.request.use((config) => {
 })
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response?.data && Object.prototype.hasOwnProperty.call(response.data, 'success') && Object.prototype.hasOwnProperty.call(response.data, 'data')) {
+      return { ...response, data: response.data.data }
+    }
+    return response
+  },
   (error) => {
     if (error.response?.status === 401) {
       localStorage.clear()
@@ -69,19 +74,27 @@ export const getCustomerReport = (type) => api.get(`/reports/customers?type=${ty
 
 // ===== Customers =====
 /** Registers customer with vehicle details in one request. */
-export const registerCustomerWithVehicle = (payload) => api.post('/customer', payload)
+export const registerCustomerWithVehicle = (payload) => api.post('/customers', payload)
 /** Searches customers by query. */
-export const searchCustomers = (query) => api.get('/customer/search', { params: { q: query } })
+export const searchCustomers = (query) => api.get('/customers/search', { params: { query } })
+/** Searches customers using explicit mode-specific parameters. */
+export const searchCustomersByMode = (params) => api.get('/customers/search', { params })
 /** Fetches customer history by id. */
-export const getCustomerHistory = (id) => api.get(`/customer/${id}/history`)
+export const getCustomerHistory = (id) => api.get(`/customers/${id}/history`)
 /** Fetches logged-in customer purchase history. */
-export const getMyHistory = () => api.get('/customer/my-history')
+export const getMyHistory = () => api.get('/customers/me/purchase-history')
 /** Fetches all customers. */
-export const getCustomers = () => api.get('/customer')
+export const getCustomers = () => api.get('/customers')
 /** Fetches logged in customer profile. */
-export const getMyProfile = () => api.get('/customer/me')
+export const getMyProfile = () => api.get('/customers/me')
 /** Updates logged in customer profile. */
-export const updateMyProfile = (payload) => api.put('/customer/me', payload)
+export const updateMyProfile = (payload) => api.put('/customers/me', payload)
+/** Adds vehicle for logged-in customer. */
+export const addMyVehicle = (payload) => api.post('/customers/me/vehicles', payload)
+/** Removes logged-in customer's vehicle. */
+export const removeMyVehicle = (vehicleId) => api.delete(`/customers/me/vehicles/${vehicleId}`)
+/** Gets logged-in customer appointment history. */
+export const getMyAppointmentsHistory = () => api.get('/customers/me/appointments')
 
 // ===== Invoices (Sales) =====
 /** Creates a new invoice. */
@@ -94,12 +107,16 @@ export const getInvoiceById = (id) => api.get(`/invoices/${id}`)
 export const getInvoicesByCustomer = (customerId) => api.get(`/invoices/customer/${customerId}`)
 /** Sends invoice email to customer (F11). */
 export const sendInvoiceEmail = (id) => api.post(`/invoices/${id}/send-email`)
+/** Marks invoice as paid via required endpoint. */
+export const markInvoicePaid = (id) => api.patch(`/sales-invoices/${id}/mark-paid`)
 
 // ===== Purchase Invoices =====
 /** Creates purchase invoice and updates stock. */
-export const createPurchaseInvoice = (payload) => api.post('/purchaseinvoices', payload)
+export const createPurchaseInvoice = (payload) => api.post('/purchase-invoices', payload)
 /** Gets all purchase invoices. */
-export const getPurchaseInvoices = () => api.get('/purchaseinvoices')
+export const getPurchaseInvoices = () => api.get('/purchase-invoices')
+/** Gets a purchase invoice by id. */
+export const getPurchaseInvoiceById = (id) => api.get(`/purchase-invoices/${id}`)
 
 // ===== Appointments =====
 /** Fetches my appointments. */

@@ -30,16 +30,17 @@ public class ReviewsController : ControllerBase
         {
             if (dto.Rating < 1 || dto.Rating > 5)
                 return BadRequest(new { message = "Rating must be between 1 and 5" });
+            if (string.IsNullOrWhiteSpace(dto.Comment))
+                return BadRequest(new { message = "Review comment is required" });
 
-            var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Email == email);
+            var customer = await ResolveCustomerFromClaimsAsync();
             if (customer == null) return BadRequest(new { message = "Customer profile not found" });
 
             var review = new Review
             {
                 CustomerId = customer.Id,
                 Rating = dto.Rating,
-                Comment = dto.Comment,
+                Comment = dto.Comment.Trim(),
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -79,5 +80,18 @@ public class ReviewsController : ControllerBase
         {
             return StatusCode(500, new { message = ex.Message });
         }
+    }
+
+    private async Task<Customer?> ResolveCustomerFromClaimsAsync()
+    {
+        var customerIdClaim = User.FindFirstValue("customerId");
+        if (int.TryParse(customerIdClaim, out var customerId))
+        {
+            return await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId);
+        }
+
+        var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+        var normalizedEmail = email.Trim().ToLower();
+        return await _db.Customers.FirstOrDefaultAsync(c => c.Email.ToLower() == normalizedEmail);
     }
 }

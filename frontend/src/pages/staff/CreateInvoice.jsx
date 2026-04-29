@@ -12,12 +12,18 @@ export default function CreateInvoice() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
+  const [isError, setIsError] = useState(false)
 
   useEffect(() => {
     const load = async () => {
-      const [customersRes, partsRes] = await Promise.all([getCustomers(), getParts()])
-      setCustomers(customersRes.data)
-      setParts(partsRes.data)
+      try {
+        const [customersRes, partsRes] = await Promise.all([getCustomers(), getParts()])
+        setCustomers(customersRes.data)
+        setParts(partsRes.data)
+      } catch (err) {
+        setIsError(true)
+        setMessage(err?.response?.data?.message || 'Failed to load customers/parts.')
+      }
     }
     load()
   }, [])
@@ -36,12 +42,25 @@ export default function CreateInvoice() {
 
   const addItem = () => {
     if (!selectedPart || quantity < 1) return
+    if (quantity > selectedPart.stockQuantity) {
+      setIsError(true)
+      setMessage(`Only ${selectedPart.stockQuantity} units available in stock.`)
+      return
+    }
     const existing = items.find((i) => i.partId === selectedPart.id)
     if (existing) {
-      setItems(items.map((i) => i.partId === selectedPart.id ? { ...i, quantity: i.quantity + quantity } : i))
+      const nextQuantity = existing.quantity + quantity
+      if (nextQuantity > selectedPart.stockQuantity) {
+        setIsError(true)
+        setMessage(`Cannot add more than ${selectedPart.stockQuantity} units for ${selectedPart.name}.`)
+        return
+      }
+      setItems(items.map((i) => i.partId === selectedPart.id ? { ...i, quantity: nextQuantity } : i))
     } else {
       setItems([...items, { partId: selectedPart.id, partName: selectedPart.name, quantity, unitPrice: selectedPart.price }])
     }
+    setIsError(false)
+    setMessage('')
     setQuantity(1)
     setSelectedPartId('')
   }
@@ -52,6 +71,7 @@ export default function CreateInvoice() {
     if (!customerId || items.length === 0) return
     setLoading(true)
     setMessage('')
+    setIsError(false)
     try {
       await createInvoice({
         customerId: Number(customerId),
@@ -63,8 +83,14 @@ export default function CreateInvoice() {
       setCustomerId('')
       setIsCredit(false)
       setMessage('Invoice created successfully.')
+      setIsError(false)
     } catch (err) {
-      setMessage(err?.response?.data?.message || 'Failed to create invoice.')
+      const serverMessage =
+        err?.response?.data?.message ||
+        err?.response?.data?.data?.message ||
+        err?.response?.data?.errors?.[0]
+      setMessage(serverMessage || 'Failed to create invoice.')
+      setIsError(true)
     } finally {
       setLoading(false)
     }
@@ -76,7 +102,17 @@ export default function CreateInvoice() {
         {/* Invoice Form */}
         <div className="card">
           <h4 style={{ margin:'0 0 16px' }}>Invoice Details</h4>
-          {message && <div style={{ marginBottom: 10, fontSize: 13 }}>{message}</div>}
+          {message && (
+            <div
+              style={{
+                marginBottom: 10,
+                fontSize: 13,
+                color: isError ? '#DC2626' : '#16A34A'
+              }}
+            >
+              {message}
+            </div>
+          )}
           <div className="input-group">
             <label>Customer</label>
             <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>

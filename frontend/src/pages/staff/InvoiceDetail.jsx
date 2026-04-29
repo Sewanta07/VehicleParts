@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Layout from '../../components/Layout'
-import api from '../../services/api'
+import { getInvoiceById, markInvoicePaid, sendInvoiceEmail } from '../../services/api'
 
 const InvoiceDetail = () => {
   const { user } = useAuth()
@@ -10,20 +10,35 @@ const InvoiceDetail = () => {
   const [invoice, setInvoice] = useState(null)
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
+  const [markingPaid, setMarkingPaid] = useState(false)
   const [emailMsg, setEmailMsg] = useState('')
 
   useEffect(() => {
-    api.get(`/invoices/${id}`).then(r => setInvoice(r.data)).catch(console.error).finally(() => setLoading(false))
+    getInvoiceById(id).then(r => setInvoice(r.data)).catch(console.error).finally(() => setLoading(false))
   }, [id])
 
   const sendEmail = async () => {
     setSending(true); setEmailMsg('')
     try {
-      await api.post(`/invoices/${id}/send-email`)
+      await sendInvoiceEmail(id)
       setEmailMsg('Invoice email sent successfully!')
       setInvoice(p => ({ ...p, emailSent: true }))
     } catch (e) { setEmailMsg('Failed: ' + (e.response?.data?.message || e.message)) }
     setSending(false)
+  }
+
+  const handleMarkPaid = async () => {
+    setMarkingPaid(true)
+    setEmailMsg('')
+    try {
+      await markInvoicePaid(id)
+      setInvoice((p) => (p ? { ...p, isPaid: true } : p))
+      setEmailMsg('Invoice marked as paid.')
+    } catch (e) {
+      setEmailMsg('Failed: ' + (e.response?.data?.message || e.message))
+    } finally {
+      setMarkingPaid(false)
+    }
   }
 
   if (loading) return <Layout role={user?.role}><p style={{padding:'3rem',textAlign:'center'}}>Loading...</p></Layout>
@@ -42,6 +57,11 @@ const InvoiceDetail = () => {
           </div>
           <div style={{ display:'flex', gap:'0.5rem', alignItems:'center' }}>
             {invoice.emailSent && <span style={{ padding:'0.375rem 0.75rem', background:'#dcfce7', color:'#16a34a', borderRadius:'1rem', fontSize:'0.75rem', fontWeight:600 }}>Email Sent</span>}
+            {!invoice.isPaid && (
+              <button onClick={handleMarkPaid} disabled={markingPaid} style={{ padding:'0.625rem 1.25rem', border:'none', borderRadius:'0.5rem', background: markingPaid ? '#94a3b8' : '#059669', color:'#fff', fontWeight:600, cursor: markingPaid ? 'not-allowed' : 'pointer' }}>
+                {markingPaid ? 'Updating...' : 'Mark as Paid'}
+              </button>
+            )}
             <button onClick={sendEmail} disabled={sending} style={{ padding:'0.625rem 1.25rem', border:'none', borderRadius:'0.5rem', background: sending ? '#94a3b8' : 'linear-gradient(135deg,#3b82f6,#1d4ed8)', color:'#fff', fontWeight:600, cursor: sending ? 'not-allowed' : 'pointer' }}>
               {sending ? 'Sending...' : 'Send Email'}
             </button>
@@ -52,8 +72,8 @@ const InvoiceDetail = () => {
 
         <div style={{ background:'#f8fafc', padding:'1.25rem', borderRadius:'0.75rem', marginBottom:'1.5rem', border:'1px solid #e2e8f0' }}>
           <h3 style={{ margin:'0 0 0.5rem', color:'#475569', fontSize:'0.875rem', textTransform:'uppercase' }}>Customer</h3>
-          <p style={{ margin:0, fontWeight:600, color:'#1e293b' }}>{invoice.customer?.fullName || 'N/A'}</p>
-          <p style={{ margin:0, color:'#64748b', fontSize:'0.875rem' }}>{invoice.customer?.email}</p>
+          <p style={{ margin:0, fontWeight:600, color:'#1e293b' }}>{invoice.customerName || invoice.customer?.fullName || 'N/A'}</p>
+          <p style={{ margin:0, color:'#64748b', fontSize:'0.875rem' }}>{invoice.customerEmail || invoice.customer?.email}</p>
         </div>
 
         <div style={{ borderRadius:'0.75rem', border:'1px solid #e2e8f0', overflow:'hidden', marginBottom:'1.5rem' }}>
@@ -64,7 +84,7 @@ const InvoiceDetail = () => {
             <tbody>
               {invoice.items?.map((item, i) => (
                 <tr key={i} style={{ borderBottom:'1px solid #f1f5f9' }}>
-                  <td style={td}>{item.part?.name || `Part #${item.partId}`}</td>
+                  <td style={td}>{item.partName || item.part?.name || `Part #${item.partId}`}</td>
                   <td style={{...td,textAlign:'center'}}>{item.quantity}</td>
                   <td style={{...td,textAlign:'right'}}>Rs. {item.unitPrice?.toLocaleString()}</td>
                   <td style={{...td,textAlign:'right',fontWeight:600}}>Rs. {item.subTotal?.toLocaleString()}</td>

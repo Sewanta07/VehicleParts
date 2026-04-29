@@ -2,10 +2,12 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Npgsql;
 using System.Text;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using VehicleParts.Data;
+using VehicleParts.Filters;
 using VehicleParts.Helpers;
 using VehicleParts.Middleware;
 using VehicleParts.Repositories;
@@ -14,7 +16,10 @@ using VehicleParts.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<ApiResponseWrapperFilter>();
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -46,7 +51,7 @@ builder.Services.AddAutoMapper(typeof(MappingProfile));
 
 // JWT Authentication
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-var jwtSigningKey = jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
+var jwtSigningKey = jwtSettings["SecretKey"] ?? jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -54,6 +59,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
+    var expiryMinutes = int.TryParse(jwtSettings["ExpiryMinutes"], out var parsedExpiry) ? parsedExpiry : 1440;
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
@@ -62,7 +68,8 @@ builder.Services.AddAuthentication(options =>
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtSettings["Issuer"],
         ValidAudience = jwtSettings["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey))
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey)),
+        ClockSkew = TimeSpan.FromMinutes(Math.Min(5, expiryMinutes))
     };
 });
 
@@ -99,11 +106,33 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    // Apply pending EF Core migrations automatically
-    db.Database.Migrate();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-    // Seed Admin user if not exists
-    if (!db.Users.Any(u => u.Email == "admin@vehicleparts.com"))
+    // Apply pending EF Core migrations with retry for transient DB startup issues.
+    var connected = false;
+    for (var attempt = 1; attempt <= 5; attempt++)
+    {
+        try
+        {
+            db.Database.Migrate();
+            connected = true;
+            break;
+        }
+        catch (NpgsqlException ex) when (attempt < 5)
+        {
+            logger.LogWarning(ex, "Database connection failed on attempt {Attempt}. Retrying...", attempt);
+            Thread.Sleep(TimeSpan.FromSeconds(2));
+        }
+    }
+
+    if (!connected)
+    {
+        throw new InvalidOperationException("Could not connect to PostgreSQL. Verify host/port/credentials in backend/appsettings.json.");
+    }
+
+    // Upsert Admin user with known dev credentials.
+    var adminUser = db.Users.FirstOrDefault(u => u.Email == "admin@vehicleparts.com");
+    if (adminUser == null)
     {
         db.Users.Add(new VehicleParts.Models.User
         {
@@ -115,8 +144,17 @@ using (var scope = app.Services.CreateScope())
             IsActive = true
         });
     }
-    // Seed Staff user if not exists
-    if (!db.Users.Any(u => u.Email == "staff@vehicleparts.com"))
+    else
+    {
+        adminUser.FullName = "Admin User";
+        adminUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin@123");
+        adminUser.Role = VehicleParts.Models.UserRole.Admin;
+        adminUser.IsActive = true;
+    }
+
+    // Upsert Staff user with known dev credentials.
+    var staffUser = db.Users.FirstOrDefault(u => u.Email == "staff@vehicleparts.com");
+    if (staffUser == null)
     {
         db.Users.Add(new VehicleParts.Models.User
         {
@@ -127,6 +165,99 @@ using (var scope = app.Services.CreateScope())
             CreatedAt = DateTime.UtcNow,
             IsActive = true
         });
+    }
+    else
+    {
+        staffUser.FullName = "Staff User";
+        staffUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword("Staff@123");
+        staffUser.Role = VehicleParts.Models.UserRole.Staff;
+        staffUser.IsActive = true;
+    }
+
+    // Additional seeded staff accounts for coursework credentials.
+    var staffUser1 = db.Users.FirstOrDefault(u => u.Email == "staff1@vehicleparts.com");
+    if (staffUser1 == null)
+    {
+        db.Users.Add(new VehicleParts.Models.User
+        {
+            FullName = "Staff One",
+            Email = "staff1@vehicleparts.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Staff@123"),
+            Role = VehicleParts.Models.UserRole.Staff,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
+    }
+    else
+    {
+        staffUser1.FullName = "Staff One";
+        staffUser1.PasswordHash = BCrypt.Net.BCrypt.HashPassword("Staff@123");
+        staffUser1.Role = VehicleParts.Models.UserRole.Staff;
+        staffUser1.IsActive = true;
+    }
+
+    var staffUser2 = db.Users.FirstOrDefault(u => u.Email == "staff2@vehicleparts.com");
+    if (staffUser2 == null)
+    {
+        db.Users.Add(new VehicleParts.Models.User
+        {
+            FullName = "Staff Two",
+            Email = "staff2@vehicleparts.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Staff@123"),
+            Role = VehicleParts.Models.UserRole.Staff,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
+    }
+    else
+    {
+        staffUser2.FullName = "Staff Two";
+        staffUser2.PasswordHash = BCrypt.Net.BCrypt.HashPassword("Staff@123");
+        staffUser2.Role = VehicleParts.Models.UserRole.Staff;
+        staffUser2.IsActive = true;
+    }
+
+    // Upsert Customer user with known dev credentials.
+    var customerUser = db.Users.FirstOrDefault(u => u.Email == "customer@vehicleparts.com");
+    if (customerUser == null)
+    {
+        customerUser = new VehicleParts.Models.User
+        {
+            FullName = "Customer User",
+            Email = "customer@vehicleparts.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Customer@123"),
+            Role = VehicleParts.Models.UserRole.Customer,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        };
+        db.Users.Add(customerUser);
+    }
+    else
+    {
+        customerUser.FullName = "Customer User";
+        customerUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword("Customer@123");
+        customerUser.Role = VehicleParts.Models.UserRole.Customer;
+        customerUser.IsActive = true;
+    }
+
+    var customerProfile = db.Customers.FirstOrDefault(c => c.Email == "customer@vehicleparts.com");
+    if (customerProfile == null)
+    {
+        db.Customers.Add(new VehicleParts.Models.Customer
+        {
+            FullName = "Customer User",
+            Email = "customer@vehicleparts.com",
+            Phone = "9800000000",
+            Address = "Kathmandu",
+            CreditBalance = 0,
+            CreatedAt = DateTime.UtcNow
+        });
+    }
+    else
+    {
+        customerProfile.FullName = "Customer User";
+        customerProfile.Phone = "9800000000";
+        customerProfile.Address = "Kathmandu";
     }
     db.SaveChanges();
 }

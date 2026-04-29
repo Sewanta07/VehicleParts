@@ -1,26 +1,41 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import Layout from '../../components/Layout'
-import api from '../../services/api'
+import { createPartRequest, getMyPartRequests } from '../../services/api'
 
 const PartRequests = () => {
   const { user } = useAuth()
   const [requests, setRequests] = useState([])
   const [form, setForm] = useState({ partName: '', description: '' })
+  const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState('')
 
+  const loadRequests = async () => {
+    setLoading(true)
+    try {
+      const res = await getMyPartRequests()
+      setRequests(res.data)
+    } catch (e) {
+      setMsg('Error: ' + (e.response?.data?.message || e.message))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
-    api.get('/partrequests/me').then(r => setRequests(r.data)).catch(console.error)
+    loadRequests()
   }, [])
 
   const submit = async (e) => {
     e.preventDefault(); setMsg('')
     try {
-      await api.post('/partrequests', form)
+      await createPartRequest({
+        partName: form.partName.trim(),
+        description: form.description.trim()
+      })
       setMsg('Part request submitted!')
       setForm({ partName: '', description: '' })
-      const r = await api.get('/partrequests/me')
-      setRequests(r.data)
+      await loadRequests()
     } catch (e) { setMsg('Error: ' + (e.response?.data?.message || e.message)) }
   }
 
@@ -42,7 +57,9 @@ const PartRequests = () => {
         </form>
 
         <h3 style={{ color: '#475569', marginBottom: '1rem' }}>Your Requests</h3>
-        {requests.length === 0 ? (
+        {loading ? (
+          <p style={{ color: '#94a3b8', textAlign: 'center', padding: '2rem' }}>Loading...</p>
+        ) : requests.length === 0 ? (
           <p style={{ color: '#94a3b8', textAlign: 'center', padding: '2rem' }}>No part requests yet.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

@@ -17,14 +17,14 @@ const Login = () => {
     setLoading(true)
     setError('')
     try {
-      const res = await api.post('/auth/login', { email, password })
+      const res = await api.post('/auth/login', { email: email.trim(), password })
       const { token, role, fullName } = res.data
       login(token, role, fullName)
       if (role === 'Admin') navigate('/admin/dashboard')
       else if (role === 'Staff') navigate('/staff/dashboard')
       else navigate('/customer/dashboard')
-    } catch {
-      setError('Invalid email or password. Please try again.')
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Invalid email or password. Please try again.')
     } finally {
       setLoading(false)
     }

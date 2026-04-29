@@ -29,7 +29,7 @@ public class ReportsController : ControllerBase
         {
             DateTime start, end;
             string period;
-            bool withBreakdown = false;
+            string normalizedType;
 
             switch (type?.ToLower())
             {
@@ -38,6 +38,7 @@ public class ReportsController : ControllerBase
                     start = d.Date;
                     end = start.AddDays(1);
                     period = start.ToString("yyyy-MM-dd");
+                    normalizedType = "daily";
                     break;
                 case "monthly":
                     var y = year ?? DateTime.UtcNow.Year;
@@ -45,19 +46,20 @@ public class ReportsController : ControllerBase
                     start = new DateTime(y, m, 1, 0, 0, 0, DateTimeKind.Utc);
                     end = start.AddMonths(1);
                     period = start.ToString("MMMM yyyy");
+                    normalizedType = "monthly";
                     break;
                 case "yearly":
                     var yr = year ?? DateTime.UtcNow.Year;
                     start = new DateTime(yr, 1, 1, 0, 0, 0, DateTimeKind.Utc);
                     end = start.AddYears(1);
                     period = yr.ToString();
-                    withBreakdown = true;
+                    normalizedType = "yearly";
                     break;
                 default:
                     return BadRequest(new { message = "Type must be 'daily', 'monthly', or 'yearly'" });
             }
 
-            return Ok(await BuildReport(start, end, period, withBreakdown));
+            return Ok(await BuildReport(start, end, period, normalizedType));
         }
         catch (Exception ex)
         {
@@ -74,7 +76,7 @@ public class ReportsController : ControllerBase
         {
             var start = date.Date;
             var end = start.AddDays(1);
-            return Ok(await BuildReport(start, end, start.ToString("yyyy-MM-dd"), false));
+            return Ok(await BuildReport(start, end, start.ToString("yyyy-MM-dd"), "daily"));
         }
         catch (Exception ex)
         {
@@ -91,7 +93,7 @@ public class ReportsController : ControllerBase
         {
             var start = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
             var end = start.AddMonths(1);
-            return Ok(await BuildReport(start, end, start.ToString("MMMM yyyy"), false));
+            return Ok(await BuildReport(start, end, start.ToString("MMMM yyyy"), "monthly"));
         }
         catch (Exception ex)
         {
@@ -108,7 +110,7 @@ public class ReportsController : ControllerBase
         {
             var start = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             var end = start.AddYears(1);
-            return Ok(await BuildReport(start, end, year.ToString(), true));
+            return Ok(await BuildReport(start, end, year.ToString(), "yearly"));
         }
         catch (Exception ex)
         {
@@ -254,7 +256,7 @@ public class ReportsController : ControllerBase
     }
 
     /// <summary>Builds financial report data for a given date range.</summary>
-    private async Task<object> BuildReport(DateTime start, DateTime end, string period, bool withBreakdown)
+    private async Task<object> BuildReport(DateTime start, DateTime end, string period, string type)
     {
         var invoices = await _db.Invoices.Where(i => i.Date >= start && i.Date < end).ToListAsync();
         var invoiceIds = invoices.Select(i => i.Id).ToList();
@@ -263,23 +265,42 @@ public class ReportsController : ControllerBase
             .Select(g => new { partName = g.Key.PartName, quantitySold = g.Sum(x => x.Quantity), revenue = g.Sum(x => x.SubTotal) })
             .OrderByDescending(x => x.quantitySold).Take(5).ToList();
 
-        var breakdown = new List<object>();
-        if (withBreakdown)
+        List<object> breakdown;
+        if (type == "daily")
         {
-            breakdown = invoices.GroupBy(i => i.Date.Month).Select(g => new
-            {
-                label = new DateTime(start.Year, g.Key, 1).ToString("MMM"),
-                revenue = g.Sum(x => x.FinalAmount)
-            }).OrderBy(x => x.label).Cast<object>().ToList();
+            breakdown = invoices
+                .GroupBy(i => i.Date.Hour)
+                .Select(g => new { label = $"{g.Key:00}:00", amount = g.Sum(x => x.FinalAmount) })
+                .OrderBy(x => x.label)
+                .Cast<object>()
+                .ToList();
+        }
+        else if (type == "monthly")
+        {
+            breakdown = invoices
+                .GroupBy(i => i.Date.Day)
+                .Select(g => new { label = $"Day {g.Key}", amount = g.Sum(x => x.FinalAmount) })
+                .OrderBy(x => x.label)
+                .Cast<object>()
+                .ToList();
+        }
+        else
+        {
+            breakdown = invoices
+                .GroupBy(i => i.Date.Month)
+                .Select(g => new { label = new DateTime(start.Year, g.Key, 1).ToString("MMM"), amount = g.Sum(x => x.FinalAmount) })
+                .OrderBy(x => x.label)
+                .Cast<object>()
+                .ToList();
         }
 
         return new
         {
+            type,
             period,
             totalRevenue = invoices.Sum(i => i.FinalAmount),
             totalInvoices = invoices.Count,
-            totalDiscountsGiven = invoices.Sum(i => i.DiscountAmount),
-            totalCreditSales = invoices.Where(i => i.IsCredit).Sum(i => i.FinalAmount),
+            totalDiscount = invoices.Sum(i => i.DiscountAmount),
             topSellingParts = topParts,
             revenueBreakdown = breakdown
         };

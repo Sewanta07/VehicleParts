@@ -29,15 +29,15 @@ public class PartRequestsController : ControllerBase
     {
         try
         {
-            var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Email == email);
+            var customer = await ResolveCustomerFromClaimsAsync();
             if (customer == null) return BadRequest(new { message = "Customer profile not found" });
+            if (string.IsNullOrWhiteSpace(dto.PartName)) return BadRequest(new { message = "Part name is required" });
 
             var request = new PartRequest
             {
                 CustomerId = customer.Id,
-                PartName = dto.PartName,
-                Description = dto.Description,
+                PartName = dto.PartName.Trim(),
+                Description = dto.Description?.Trim() ?? string.Empty,
                 RequestedAt = DateTime.UtcNow,
                 Status = "Pending"
             };
@@ -59,8 +59,7 @@ public class PartRequestsController : ControllerBase
     {
         try
         {
-            var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Email == email);
+            var customer = await ResolveCustomerFromClaimsAsync();
             if (customer == null) return Ok(new List<PartRequestDto>());
 
             var requests = await _db.PartRequests
@@ -112,5 +111,18 @@ public class PartRequestsController : ControllerBase
         {
             return StatusCode(500, new { message = ex.Message });
         }
+    }
+
+    private async Task<Customer?> ResolveCustomerFromClaimsAsync()
+    {
+        var customerIdClaim = User.FindFirstValue("customerId");
+        if (int.TryParse(customerIdClaim, out var customerId))
+        {
+            return await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId);
+        }
+
+        var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+        var normalizedEmail = email.Trim().ToLower();
+        return await _db.Customers.FirstOrDefaultAsync(c => c.Email.ToLower() == normalizedEmail);
     }
 }

@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Threading.Tasks;
+using VehicleParts.Models;
 
 namespace VehicleParts.Middleware
 {
@@ -16,6 +15,9 @@ namespace VehicleParts.Middleware
             _logger = logger;
         }
 
+        /// <summary>
+        /// Intercepts unhandled exceptions and returns a standard error payload.
+        /// </summary>
         public async Task InvokeAsync(HttpContext httpContext)
         {
             try
@@ -26,11 +28,16 @@ namespace VehicleParts.Middleware
             {
                 _logger.LogError(ex, "Unhandled exception");
                 httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                await httpContext.Response.WriteAsJsonAsync(new
+                await httpContext.Response.WriteAsJsonAsync(new ApiResponse<object>
                 {
-                    statusCode = 500,
-                    message = "An unexpected error occurred",
-                    detail = ex.Message
+                    Success = false,
+                    Message = "An unexpected error occurred.",
+                    Data = new
+                    {
+                        statusCode = 500,
+                        details = ex.Message
+                    },
+                    Errors = [ex.Message]
                 });
             }
         }

@@ -6,6 +6,7 @@ export default function RegisterCustomer() {
   const [form, setForm] = useState({
     fullName: '',
     email: '',
+    password: '',
     phone: '',
     address: '',
     vehicleMake: '',
@@ -24,21 +25,23 @@ export default function RegisterCustomer() {
     setLoading(true); setError(''); setSuccess('')
     try {
       await registerCustomerWithVehicle({
-        fullName: form.fullName,
-        email: form.email,
-        phone: form.phone,
-        address: form.address,
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        phone: form.phone.trim(),
+        address: form.address.trim(),
         vehicle: {
-          make: form.vehicleMake,
-          model: form.vehicleModel,
+          make: form.vehicleMake.trim(),
+          model: form.vehicleModel.trim(),
           year: Number(form.vehicleYear),
-          vehicleNumber: form.vehicleNumber
+          vehicleNumber: form.vehicleNumber.trim()
         }
       })
-      setSuccess('Customer registered successfully!')
+      setSuccess(`Customer registered successfully. Login email: ${form.email.trim()}`)
       setForm({
         fullName: '',
         email: '',
+        password: '',
         phone: '',
         address: '',
         vehicleMake: '',
@@ -65,6 +68,18 @@ export default function RegisterCustomer() {
             <div className="input-group">
               <label>Email Address</label>
               <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="customer@email.com" required />
+            </div>
+            <div className="input-group">
+              <label>Customer Password</label>
+              <input
+                name="password"
+                type="password"
+                value={form.password}
+                onChange={handleChange}
+                placeholder="Enter login password for customer"
+                minLength={6}
+                required
+              />
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
               <div className="input-group">
