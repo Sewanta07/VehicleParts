@@ -1,16 +1,28 @@
 import { useEffect, useState } from 'react'
 import Layout from '../../components/Layout'
 import { createStaffUser, deactivateStaffUser, getStaffUsers } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 
 export default function StaffManagement() {
+  const { user } = useAuth()
   const [staff, setStaff] = useState([])
   const [search, setSearch] = useState('')
   const [form, setForm] = useState({ fullName: '', email: '', password: 'Staff@123' })
   const [showCreate, setShowCreate] = useState(false)
 
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
   const load = async () => {
-    const res = await getStaffUsers()
-    setStaff(res.data)
+    try {
+        setLoading(true)
+        const res = await getStaffUsers()
+        setStaff(res.data)
+    } catch (err) {
+        setError('Failed to load data.')
+    } finally {
+        setLoading(false)
+    }
   }
 
   useEffect(() => { load() }, [])
@@ -22,19 +34,33 @@ export default function StaffManagement() {
 
   const handleCreate = async (e) => {
     e.preventDefault()
-    await createStaffUser(form)
-    setForm({ fullName: '', email: '', password: 'Staff@123' })
-    setShowCreate(false)
-    await load()
+    try {
+        setLoading(true)
+        await createStaffUser(form)
+        setForm({ fullName: '', email: '', password: 'Staff@123' })
+        setShowCreate(false)
+        await load()
+    } catch (err) {
+        setError('Failed to create staff.')
+        setLoading(false)
+    }
   }
 
   const handleDeactivate = async (id) => {
-    await deactivateStaffUser(id)
-    await load()
+    try {
+        setLoading(true)
+        await deactivateStaffUser(id)
+        await load()
+    } catch (err) {
+        setError('Failed to deactivate staff.')
+        setLoading(false)
+    }
   }
 
   return (
     <Layout title="Staff Management" subtitle="Manage your team members and their roles.">
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: 'red' }}>{error}</p>}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
         <div className="search-bar">
           <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -54,7 +80,7 @@ export default function StaffManagement() {
             <div className="input-group" style={{ marginBottom: 0 }}><label>Name</label><input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required /></div>
             <div className="input-group" style={{ marginBottom: 0 }}><label>Email</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></div>
             <div className="input-group" style={{ marginBottom: 0 }}><label>Password</label><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></div>
-            <button className="btn btn-primary" type="submit">Create</button>
+            <button className="btn btn-primary" type="submit" disabled={loading}>Create</button>
           </form>
         </div>
       )}
@@ -64,6 +90,7 @@ export default function StaffManagement() {
           <table>
             <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
             <tbody>
+              {!loading && filtered.length === 0 && <tr><td colSpan={6}><p>No data found.</p></td></tr>}
               {filtered.map(s => (
                 <tr key={s.id}>
                   <td style={{ fontWeight:500 }}>{s.fullName}</td>
@@ -73,7 +100,7 @@ export default function StaffManagement() {
                   <td style={{ color:'#9CA3AF', fontSize:13 }}>{new Date(s.createdAt).toLocaleDateString()}</td>
                   <td>
                     <div style={{ display:'flex', gap:6 }}>
-                      <button className="btn btn-sm" style={{ background:'#FEF2F2', color:'#DC2626', border:'1px solid #FECACA' }} onClick={() => handleDeactivate(s.id)}>Deactivate</button>
+                      <button className="btn btn-sm" style={{ background:'#FEF2F2', color:'#DC2626', border:'1px solid #FECACA' }} onClick={() => handleDeactivate(s.id)} disabled={loading}>Deactivate</button>
                     </div>
                   </td>
                 </tr>

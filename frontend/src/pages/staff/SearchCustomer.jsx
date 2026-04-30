@@ -2,19 +2,23 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Layout from '../../components/Layout'
 import { searchCustomersByMode } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 
 export default function SearchCustomer() {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
 
   const onSearch = async () => {
     const trimmed = query.trim()
     if (!trimmed) return
     setLoading(true)
     setMessage('')
+    setError('')
     try {
       const maybeId = Number(trimmed)
       const params = Number.isNaN(maybeId)
@@ -26,7 +30,7 @@ export default function SearchCustomer() {
         setMessage('No customers matched your search.')
       }
     } catch (err) {
-      setMessage(err?.response?.data?.message || 'Could not load customers.')
+      setError(err?.response?.data?.message || 'Could not load customers.')
     } finally {
       setLoading(false)
     }
@@ -46,6 +50,9 @@ export default function SearchCustomer() {
           <button className="btn btn-primary" onClick={onSearch} disabled={loading}>{loading ? 'Searching...' : 'Search'}</button>
         </div>
       </div>
+
+      {error && <p style={{ color: 'red' }}>{error}</p>}
+      {loading && <p>Loading...</p>}
 
       {/* Results */}
       <div style={{ display:'flex', flexDirection:'column', gap:12 }}>

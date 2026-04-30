@@ -1,6 +1,7 @@
 import Layout from '../../components/Layout'
 import { useEffect, useState } from 'react'
 import { getCustomers, getInvoices } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 
 const quickActions = [
   { label:'Register Customer', desc:'Add a new customer', path:'/staff/register-customer', color:'#4F46E5', bg:'#EEF2FF',
@@ -12,12 +13,16 @@ const quickActions = [
 ]
 
 export default function StaffDashboard() {
+  const { user } = useAuth()
   const [recentCustomers, setRecentCustomers] = useState([])
   const [todaySales, setTodaySales] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const load = async () => {
       try {
+        setLoading(true)
         const [customersRes, invoicesRes] = await Promise.all([getCustomers(), getInvoices()])
         const customers = customersRes.data || []
         const invoices = invoicesRes.data || []
@@ -31,13 +36,18 @@ export default function StaffDashboard() {
       } catch {
         setRecentCustomers([])
         setTodaySales([])
+        setError('Failed to load data. Please try again.')
+      } finally {
+        setLoading(false)
       }
     }
     load()
   }, [])
 
   return (
-    <Layout title="Staff Dashboard" subtitle="Quick actions and today's overview.">
+    <Layout title="Staff Dashboard" subtitle={`Welcome back, ${user?.fullName || 'Staff'}! Quick actions and today's overview.`}>
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: 'red' }}>{error}</p>}
       {/* Quick Actions */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:16, marginBottom:24 }}>
         {quickActions.map(a => (
@@ -71,7 +81,7 @@ export default function StaffDashboard() {
                 <span style={{ fontSize:11, color:'#9CA3AF' }}>{c.date}</span>
               </div>
             ))}
-            {recentCustomers.length === 0 && <div style={{ fontSize: 13, color: '#6B7280' }}>No recent customers.</div>}
+            {recentCustomers.length === 0 && !loading && <p>No data found.</p>}
           </div>
         </div>
 
@@ -94,7 +104,7 @@ export default function StaffDashboard() {
                 </div>
               </div>
             ))}
-            {todaySales.length === 0 && <div style={{ fontSize: 13, color: '#6B7280' }}>No sales yet.</div>}
+            {todaySales.length === 0 && !loading && <p>No data found.</p>}
           </div>
         </div>
       </div>

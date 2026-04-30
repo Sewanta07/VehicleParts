@@ -5,3 +5,4 @@ namespace VehicleParts.DTOs.Invoices
         public bool IsPaid { get; set; }
     }
 }
+

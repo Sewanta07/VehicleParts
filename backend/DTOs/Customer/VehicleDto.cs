@@ -4,10 +4,8 @@ namespace VehicleParts.DTOs.Customer
     {
         public int Id { get; set; }
         public int CustomerId { get; set; }
-        public string Make { get; set; }
-        public string Model { get; set; }
-        public int Year { get; set; }
-        public string VehicleNumber { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public string Make { get; set; } = string.Empty;public string Model { get; set; } = string.Empty;public int Year { get; set; }
+        public string VehicleNumber { get; set; } = string.Empty;public DateTime CreatedAt { get; set; }
     }
 }
+

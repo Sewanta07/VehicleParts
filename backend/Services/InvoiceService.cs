@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using AutoMapper;
+using VehicleParts.Data;
+using VehicleParts.DTOs.Invoices;
+using VehicleParts.Models;
+using VehicleParts.Repositories;
+
+namespace VehicleParts.Services {
+public class InvoiceService : IInvoiceService {
+  private readonly IInvoiceRepository _invoiceRepository;
+  private readonly IPartRepository _partRepository;
+  private readonly ICustomerRepository _customerRepository;
+  private readonly IMapper _mapper;
+  private readonly AppDbContext _db;
+
+  public InvoiceService(IInvoiceRepository invoiceRepository, IPartRepository partRepository,
+    ICustomerRepository customerRepository, IMapper mapper, AppDbContext db) {
+    _invoiceRepository = invoiceRepository;
+    _partRepository = partRepository;
+    _customerRepository = customerRepository;
+    _mapper = mapper;
+    _db = db;
+  }
+
+  public async Task<List<InvoiceDto>> GetAllInvoicesAsync() {
+    var invoices = await _invoiceRepository.GetAllAsync();
+    return _mapper.Map<List<InvoiceDto>>(invoices);
+  }
+
+  public async Task<InvoiceDto> GetInvoiceByIdAsync(int id) {
+    var invoice = await _invoiceRepository.GetByIdAsync(id);
+    return invoice == null ? null : _mapper.Map<InvoiceDto>(invoice);
+  }
+
+  public async Task<List<InvoiceDto>> GetInvoicesByCustomerAsync(int customerId) {
+    var invoices = await _invoiceRepository.GetByCustomerIdAsync(customerId);
+    return _mapper.Map<List<InvoiceDto>>(invoices);
+  }
+
+  public async Task<InvoiceDto> CreateInvoiceAsync(CreateInvoiceDto dto, int staffId) {
+    using var transaction = await _db.Database.BeginTransactionAsync();
+    try {
+      decimal totalAmount = 0;
+      var items = new List<InvoiceItem>();
+
+      foreach (var item in dto.Items) {
+        var part = await _partRepository.GetByIdAsync(item.PartId);
+        if (part == null) throw new Exception($"Part with ID {item.PartId} not found");
+        if (part.StockQuantity < item.Quantity)
+          throw new Exception($"Insufficient stock for part: {part.Name}");
+        part.StockQuantity -= item.Quantity;
+        _partRepository.Update(part);
+        var subTotal = part.Price * item.Quantity;
+        totalAmount += subTotal;
+        items.Add(new InvoiceItem {
+          PartId = item.PartId, Quantity = item.Quantity,
+          UnitPrice = part.Price, SubTotal = subTotal
+        });
+      }
+
+      // F16 — Loyalty Program: 10% discount if total > 5000
+      bool discountApplied = false;
+      decimal discountAmount = 0;
+      decimal finalAmount = totalAmount;
+      if (totalAmount > 5000) {
+        discountAmount = totalAmount * 0.10m;
+        finalAmount = totalAmount - discountAmount;
+        discountApplied = true;
+      }
+
+      var invoice = new Invoice {
+        CustomerId = dto.CustomerId,
+        CreatedByStaffId = staffId,
+        Date = DateTime.UtcNow,
+        TotalAmount = totalAmount,
+        DiscountApplied = discountApplied,
+        DiscountAmount = discountAmount,
+        FinalAmount = finalAmount,
+        IsCredit = dto.IsCredit,
+        IsPaid = !dto.IsCredit,
+        Items = items
+      };
+
+      if (dto.IsCredit) {
+        var customer = await _customerRepository.GetByIdAsync(dto.CustomerId);
+        customer.CreditBalance += finalAmount;
+      _customerRepository.Update(customer);
+      }
+
+      var created = await _invoiceRepository.CreateAsync(invoice);
+      await _db.SaveChangesAsync();
+      await transaction.CommitAsync();
+      return _mapper.Map<InvoiceDto>(created);
+    } catch {
+      await transaction.RollbackAsync();
+      throw;
+    }
+  }
+
+  public async Task<bool> MarkAsPaidAsync(int id) {
+    var invoice = await _invoiceRepository.GetByIdAsync(id);
+    if (invoice == null) return false;
+    invoice.IsPaid = true;
+    await _invoiceRepository.UpdateAsync(invoice);
+    await _db.SaveChangesAsync();
+    return true;
+  }
+}
+}

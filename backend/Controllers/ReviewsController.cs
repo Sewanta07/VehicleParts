@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 using System.Security.Claims;
-using VehicleParts.Data;
+using System.Threading.Tasks;
 using VehicleParts.DTOs.Reviews;
 using VehicleParts.Models;
+using VehicleParts.Services.Interfaces;
 
 namespace VehicleParts.Controllers;
 
@@ -14,11 +16,11 @@ namespace VehicleParts.Controllers;
 [Authorize]
 public class ReviewsController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly IReviewService _reviewService;
 
-    public ReviewsController(AppDbContext db)
+    public ReviewsController(IReviewService reviewService)
     {
-        _db = db;
+        _reviewService = reviewService;
     }
 
     /// <summary>Submits a new review from the logged-in customer.</summary>
@@ -28,24 +30,10 @@ public class ReviewsController : ControllerBase
     {
         try
         {
-            if (dto.Rating < 1 || dto.Rating > 5)
-                return BadRequest(new { message = "Rating must be between 1 and 5" });
-            if (string.IsNullOrWhiteSpace(dto.Comment))
-                return BadRequest(new { message = "Review comment is required" });
+            var customerId = ResolveCustomerFromClaims();
+            if (!customerId.HasValue) return BadRequest(new { message = "Customer profile not found" });
 
-            var customer = await ResolveCustomerFromClaimsAsync();
-            if (customer == null) return BadRequest(new { message = "Customer profile not found" });
-
-            var review = new Review
-            {
-                CustomerId = customer.Id,
-                Rating = dto.Rating,
-                Comment = dto.Comment.Trim(),
-                CreatedAt = DateTime.UtcNow
-            };
-
-            await _db.Reviews.AddAsync(review);
-            await _db.SaveChangesAsync();
+            var review = await _reviewService.CreateAsync(dto, customerId.Value);
             return Created($"/api/reviews/{review.Id}", review);
         }
         catch (Exception ex)
@@ -61,19 +49,7 @@ public class ReviewsController : ControllerBase
     {
         try
         {
-            var reviews = await _db.Reviews
-                .Include(r => r.Customer)
-                .OrderByDescending(r => r.CreatedAt)
-                .Select(r => new ReviewDto
-                {
-                    Id = r.Id,
-                    CustomerId = r.CustomerId,
-                    CustomerName = r.Customer.FullName,
-                    Rating = r.Rating,
-                    Comment = r.Comment,
-                    CreatedAt = r.CreatedAt
-                })
-                .ToListAsync();
+            var reviews = await _reviewService.GetAllAsync();
             return Ok(reviews);
         }
         catch (Exception ex)
@@ -82,16 +58,13 @@ public class ReviewsController : ControllerBase
         }
     }
 
-    private async Task<Customer?> ResolveCustomerFromClaimsAsync()
+    private int? ResolveCustomerFromClaims()
     {
         var customerIdClaim = User.FindFirstValue("customerId");
         if (int.TryParse(customerIdClaim, out var customerId))
         {
-            return await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId);
+            return customerId;
         }
-
-        var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-        var normalizedEmail = email.Trim().ToLower();
-        return await _db.Customers.FirstOrDefaultAsync(c => c.Email.ToLower() == normalizedEmail);
+        return null;
     }
 }

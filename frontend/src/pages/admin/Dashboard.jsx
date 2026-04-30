@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import Layout from '../../components/Layout'
 import { getInvoices, getSummaryReport } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 
 export default function AdminDashboard() {
+  const { user } = useAuth()
   const [summary, setSummary] = useState({ totalCustomers: 0, totalSales: 0, lowStockItems: [] })
   const [recentSales, setRecentSales] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const load = async () => {
       try {
+        setLoading(true)
         const [summaryRes, invoicesRes] = await Promise.all([getSummaryReport(), getInvoices()])
         setSummary(summaryRes.data)
         setRecentSales((invoicesRes.data || []).slice(0, 5))
       } catch {
         setRecentSales([])
+        setError('Failed to load data. Please try again.')
+      } finally {
+        setLoading(false)
       }
     }
     load()
@@ -23,8 +32,15 @@ export default function AdminDashboard() {
     ? summary.lowStockItems.map((x) => ({ name: x.name, stock: x.stockQuantity, min: 10 }))
     : []
 
+  const chartData = recentSales.length > 0 
+    ? recentSales.map(sale => ({ name: `INV-${sale.id}`, amount: Number(sale.finalAmount || 0) })).reverse()
+    : Array.from({ length: 5 }).map((_, i) => ({ name: `No Data ${i+1}`, amount: 0 }))
+
   return (
-    <Layout title="Dashboard" subtitle="Welcome back! Here's an overview of your business.">
+    <Layout title="Dashboard" subtitle={`Welcome back, ${user?.fullName || 'User'}! Here's an overview of your business.`}>
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: 'red' }}>{error}</p>}
+      
       {/* Stats */}
       <div className="stats-grid" style={{ marginBottom: 24 }}>
         {[
@@ -45,22 +61,19 @@ export default function AdminDashboard() {
         {/* Sales Chart */}
         <div className="card">
           <div className="card-header">
-            <h4 style={{ margin: 0 }}>Sales Overview</h4>
-            <span style={{ fontSize: 12, color: '#9CA3AF' }}>Last 7 months</span>
+            <h4 style={{ margin: 0 }}>Recent Sales Overview</h4>
+            <span style={{ fontSize: 12, color: '#9CA3AF' }}>Last 5 Invoices</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 180, padding: '0 8px' }}>
-            {(recentSales.length ? recentSales.map((x) => Math.min(100, Math.max(8, Number(x.finalAmount || 0) / 100))) : [10, 10, 10, 10, 10]).map((h, i) => (
-              <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                <div style={{
-                  width: '100%', height: `${h}%`, borderRadius: '6px 6px 0 0',
-                  background: i === 6 ? 'linear-gradient(180deg, #4F46E5, #7C3AED)' : '#E0E7FF',
-                  transition: 'all 0.3s', minHeight: 8
-                }}/>
-                <span style={{ fontSize: 10, color: '#9CA3AF' }}>
-                  {recentSales[i] ? `INV-${recentSales[i].id}` : '-'}
-                </span>
-              </div>
-            ))}
+          <div style={{ height: 220, width: '100%', marginTop: '16px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} tickFormatter={(val) => `Rs${val}`} />
+                <Tooltip cursor={{ fill: '#F3F4F6' }} contentStyle={{ borderRadius: 8, border: 'none', boxShadow: 'var(--shadow-md)' }} />
+                <Bar dataKey="amount" fill="var(--primary)" radius={[4, 4, 0, 0]} barSize={32} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
@@ -71,7 +84,7 @@ export default function AdminDashboard() {
             <span className="badge badge-warning">{lowStock.length} items</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {lowStock.length === 0 && <div style={{ fontSize: 13, color: '#6B7280' }}>No low stock items.</div>}
+            {lowStock.length === 0 && !loading && <p>No data found.</p>}
             {lowStock.map((item, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
@@ -116,8 +129,8 @@ export default function AdminDashboard() {
                   </td>
                 </tr>
               ))}
-              {recentSales.length === 0 && (
-                <tr><td colSpan={5}>No recent sales found.</td></tr>
+              {recentSales.length === 0 && !loading && (
+                <tr><td colSpan={5}><p>No data found.</p></td></tr>
               )}
             </tbody>
           </table>

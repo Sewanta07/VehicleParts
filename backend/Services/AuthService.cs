@@ -1,20 +1,24 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.EntityFrameworkCore;
-using VehicleParts.Data;
+using System.Threading.Tasks;
 using VehicleParts.DTOs.Auth;
 using VehicleParts.Helpers;
 using VehicleParts.Models;
+using VehicleParts.Repositories;
 
 namespace VehicleParts.Services
 {
     public class AuthService : IAuthService
     {
-        private readonly AppDbContext _db;
+        private readonly IUserRepository _userRepository;
+        private readonly ICustomerRepository _customerRepository;
         private readonly JwtHelper _jwtHelper;
-        public AuthService(AppDbContext db, JwtHelper jwtHelper)
+
+        public AuthService(IUserRepository userRepository, ICustomerRepository customerRepository, JwtHelper jwtHelper)
         {
-            _db = db;
+            _userRepository = userRepository;
+            _customerRepository = customerRepository;
             _jwtHelper = jwtHelper;
         }
 
@@ -23,7 +27,7 @@ namespace VehicleParts.Services
             var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
             var normalizedFullName = dto.FullName.Trim();
 
-            if (await _db.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail))
+            if (await _userRepository.GetByEmailAsync(normalizedEmail) != null)
                 throw new Exception("Email already exists");
 
             var role = dto.Role == default ? UserRole.Customer : dto.Role;
@@ -37,8 +41,7 @@ namespace VehicleParts.Services
                 IsActive = true
             };
 
-            await _db.Users.AddAsync(user);
-            await _db.SaveChangesAsync();
+            await _userRepository.CreateAsync(user);
 
             int? customerId = null;
             if (role == UserRole.Customer)
@@ -52,8 +55,7 @@ namespace VehicleParts.Services
                     CreditBalance = 0,
                     CreatedAt = DateTime.UtcNow
                 };
-                await _db.Customers.AddAsync(customer);
-                await _db.SaveChangesAsync();
+                await _customerRepository.AddAsync(customer);
                 customerId = customer.Id;
             }
 
@@ -61,41 +63,39 @@ namespace VehicleParts.Services
             return new AuthResponseDto
             {
                 Token = token,
-                UserId = user.Id,
-                CustomerId = customerId,
-                Role = user.Role,
-                FullName = user.FullName,
-                ExpiresAt = DateTime.UtcNow.AddHours(24)
+                Role = user.Role.ToString(),
+                FullName = user.FullName
             };
         }
 
         public async Task<AuthResponseDto> LoginAsync(LoginDto dto)
         {
             var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
-            var user = await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive);
-            if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
+            var user = await _userRepository.GetByEmailAsync(normalizedEmail);
+            if (user == null || !user.IsActive || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
                 throw new Exception("Invalid credentials");
-            var customerId = user.Role == UserRole.Customer
-                ? await _db.Customers.Where(c => c.Email.ToLower() == user.Email.ToLower()).Select(c => (int?)c.Id).FirstOrDefaultAsync()
-                : null;
+            
+            int? customerId = null;
+            if (user.Role == UserRole.Customer)
+            {
+                var allCustomers = await _customerRepository.GetAllAsync();
+                var customer = allCustomers.FirstOrDefault(c => c.Email.ToLower() == user.Email.ToLower());
+                customerId = customer?.Id;
+            }
+
             var token = _jwtHelper.GenerateToken(user, customerId);
             return new AuthResponseDto
             {
                 Token = token,
-                UserId = user.Id,
-                CustomerId = customerId,
-                Role = user.Role,
-                FullName = user.FullName,
-                ExpiresAt = DateTime.UtcNow.AddHours(24)
+                Role = user.Role.ToString(),
+                FullName = user.FullName
             };
         }
 
         public async Task<IEnumerable<User>> GetAllStaffAsync()
         {
-            return await _db.Users
-                .Where(u => u.Role == UserRole.Staff)
-                .OrderByDescending(u => u.CreatedAt)
-                .ToListAsync();
+            var users = await _userRepository.GetAllAsync();
+            return users.Where(u => u.Role == UserRole.Staff).OrderByDescending(u => u.CreatedAt);
         }
 
         public async Task<User?> CreateStaffAsync(RegisterDto dto)
@@ -103,10 +103,8 @@ namespace VehicleParts.Services
             var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
             var normalizedFullName = dto.FullName.Trim();
 
-            if (await _db.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail))
-            {
+            if (await _userRepository.GetByEmailAsync(normalizedEmail) != null)
                 throw new Exception("Email already exists");
-            }
 
             var staff = new User
             {
@@ -117,34 +115,28 @@ namespace VehicleParts.Services
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
-            await _db.Users.AddAsync(staff);
-            await _db.SaveChangesAsync();
+            
+            await _userRepository.CreateAsync(staff);
             return staff;
         }
 
         public async Task<User?> UpdateStaffRoleAsync(int id, UserRole role)
         {
-            var staff = await _db.Users.FirstOrDefaultAsync(u => u.Id == id && u.Role == UserRole.Staff);
-            if (staff == null)
-            {
-                return null;
-            }
+            var staff = await _userRepository.GetByIdAsync(id);
+            if (staff == null || staff.Role != UserRole.Staff) return null;
 
             staff.Role = role;
-            await _db.SaveChangesAsync();
+            await _userRepository.UpdateAsync(staff);
             return staff;
         }
 
         public async Task<bool> DeactivateStaffAsync(int id)
         {
-            var staff = await _db.Users.FirstOrDefaultAsync(u => u.Id == id && u.Role == UserRole.Staff);
-            if (staff == null)
-            {
-                return false;
-            }
+            var staff = await _userRepository.GetByIdAsync(id);
+            if (staff == null || staff.Role != UserRole.Staff) return false;
 
             staff.IsActive = false;
-            await _db.SaveChangesAsync();
+            await _userRepository.UpdateAsync(staff);
             return true;
         }
     }

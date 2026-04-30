@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 using System.Security.Claims;
-using VehicleParts.Data;
+using System.Threading.Tasks;
 using VehicleParts.DTOs.PartRequests;
 using VehicleParts.Models;
+using VehicleParts.Services.Interfaces;
 
 namespace VehicleParts.Controllers;
 
@@ -15,11 +17,11 @@ namespace VehicleParts.Controllers;
 [Authorize]
 public class PartRequestsController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly IPartRequestService _partRequestService;
 
-    public PartRequestsController(AppDbContext db)
+    public PartRequestsController(IPartRequestService partRequestService)
     {
-        _db = db;
+        _partRequestService = partRequestService;
     }
 
     /// <summary>Creates a new part request from the logged-in customer.</summary>
@@ -29,21 +31,10 @@ public class PartRequestsController : ControllerBase
     {
         try
         {
-            var customer = await ResolveCustomerFromClaimsAsync();
-            if (customer == null) return BadRequest(new { message = "Customer profile not found" });
-            if (string.IsNullOrWhiteSpace(dto.PartName)) return BadRequest(new { message = "Part name is required" });
+            var customerId = ResolveCustomerFromClaims();
+            if (!customerId.HasValue) return BadRequest(new { message = "Customer profile not found" });
 
-            var request = new PartRequest
-            {
-                CustomerId = customer.Id,
-                PartName = dto.PartName.Trim(),
-                Description = dto.Description?.Trim() ?? string.Empty,
-                RequestedAt = DateTime.UtcNow,
-                Status = "Pending"
-            };
-
-            await _db.PartRequests.AddAsync(request);
-            await _db.SaveChangesAsync();
+            var request = await _partRequestService.CreateAsync(dto, customerId.Value);
             return Created($"/api/part-requests/{request.Id}", request);
         }
         catch (Exception ex)
@@ -59,23 +50,10 @@ public class PartRequestsController : ControllerBase
     {
         try
         {
-            var customer = await ResolveCustomerFromClaimsAsync();
-            if (customer == null) return Ok(new List<PartRequestDto>());
+            var customerId = ResolveCustomerFromClaims();
+            if (!customerId.HasValue) return Ok(new List<PartRequestDto>());
 
-            var requests = await _db.PartRequests
-                .Where(pr => pr.CustomerId == customer.Id)
-                .OrderByDescending(pr => pr.RequestedAt)
-                .Select(pr => new PartRequestDto
-                {
-                    Id = pr.Id,
-                    CustomerId = pr.CustomerId,
-                    CustomerName = customer.FullName,
-                    PartName = pr.PartName,
-                    Description = pr.Description,
-                    RequestedAt = pr.RequestedAt,
-                    Status = pr.Status
-                })
-                .ToListAsync();
+            var requests = await _partRequestService.GetByCustomerIdAsync(customerId.Value);
             return Ok(requests);
         }
         catch (Exception ex)
@@ -91,20 +69,7 @@ public class PartRequestsController : ControllerBase
     {
         try
         {
-            var requests = await _db.PartRequests
-                .Include(pr => pr.Customer)
-                .OrderByDescending(pr => pr.RequestedAt)
-                .Select(pr => new PartRequestDto
-                {
-                    Id = pr.Id,
-                    CustomerId = pr.CustomerId,
-                    CustomerName = pr.Customer.FullName,
-                    PartName = pr.PartName,
-                    Description = pr.Description,
-                    RequestedAt = pr.RequestedAt,
-                    Status = pr.Status
-                })
-                .ToListAsync();
+            var requests = await _partRequestService.GetAllAsync();
             return Ok(requests);
         }
         catch (Exception ex)
@@ -113,16 +78,13 @@ public class PartRequestsController : ControllerBase
         }
     }
 
-    private async Task<Customer?> ResolveCustomerFromClaimsAsync()
+    private int? ResolveCustomerFromClaims()
     {
         var customerIdClaim = User.FindFirstValue("customerId");
         if (int.TryParse(customerIdClaim, out var customerId))
         {
-            return await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId);
+            return customerId;
         }
-
-        var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-        var normalizedEmail = email.Trim().ToLower();
-        return await _db.Customers.FirstOrDefaultAsync(c => c.Email.ToLower() == normalizedEmail);
+        return null;
     }
 }

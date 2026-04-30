@@ -4,14 +4,15 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Npgsql;
 using System.Text;
-using FluentValidation;
-using FluentValidation.AspNetCore;
+
 using VehicleParts.Data;
 using VehicleParts.Filters;
 using VehicleParts.Helpers;
 using VehicleParts.Middleware;
 using VehicleParts.Repositories;
+using VehicleParts.Repositories.Interfaces;
 using VehicleParts.Services;
+using VehicleParts.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -73,22 +74,38 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// FluentValidation
-builder.Services.AddFluentValidationAutoValidation();
-builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 // Repository Pattern
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-builder.Services.AddScoped<IPartRepository, PartRepository>();
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IPartRepository, PartRepository>();
+builder.Services.AddScoped<IVendorRepository, VendorRepository>();
+builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IPurchaseInvoiceRepository, PurchaseInvoiceRepository>();
+builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+builder.Services.AddScoped<IPartRequestRepository, PartRequestRepository>();
+builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 
-// Dependency Injection for services
-builder.Services.AddScoped<CustomerService>();
-builder.Services.AddScoped<JwtHelper>();
+// Application Services
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<CustomerService>();
+builder.Services.AddScoped<IPartService, PartService>();
+builder.Services.AddScoped<IVendorService, VendorService>();
+builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+builder.Services.AddScoped<IPurchaseInvoiceService, PurchaseInvoiceService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<ICustomerReportService, CustomerReportService>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IPartRequestService, PartRequestService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 // Email Service (F11, F15)
-builder.Services.AddSingleton<IEmailService, MailKitEmailService>();
+builder.Services.Configure<VehicleParts.Helpers.EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 // Background Service for Credit Reminders (F15)
 builder.Services.AddHostedService<CreditReminderBackgroundService>();

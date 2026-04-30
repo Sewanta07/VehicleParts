@@ -1,18 +1,30 @@
 import { useEffect, useState } from 'react'
 import Layout from '../../components/Layout'
 import { createPart, deletePart, getParts, getVendors, updatePart } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 
 export default function Parts() {
+  const { user } = useAuth()
   const [parts, setParts] = useState([])
   const [vendors, setVendors] = useState([])
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState({ name: '', description: '', category: '', price: '', stockQuantity: '', vendorId: '' })
+  
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const load = async () => {
-    const [partsRes, vendorsRes] = await Promise.all([getParts(), getVendors()])
-    setParts(partsRes.data)
-    setVendors(vendorsRes.data)
+    try {
+      setLoading(true)
+      const [partsRes, vendorsRes] = await Promise.all([getParts(), getVendors()])
+      setParts(partsRes.data)
+      setVendors(vendorsRes.data)
+    } catch (err) {
+      setError('Failed to load data. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { load() }, [])
@@ -29,11 +41,17 @@ export default function Parts() {
       stockQuantity: Number(form.stockQuantity),
       vendorId: Number(form.vendorId)
     }
-    if (editing) await updatePart(editing, payload)
-    else await createPart(payload)
-    setForm({ name: '', description: '', category: '', price: '', stockQuantity: '', vendorId: '' })
-    setEditing(null)
-    await load()
+    try {
+        setLoading(true)
+        if (editing) await updatePart(editing, payload)
+        else await createPart(payload)
+        setForm({ name: '', description: '', category: '', price: '', stockQuantity: '', vendorId: '' })
+        setEditing(null)
+        await load()
+    } catch (err) {
+        setError('Failed to save data. Please try again.')
+        setLoading(false)
+    }
   }
 
   const startEdit = (p) => {
@@ -48,8 +66,21 @@ export default function Parts() {
     })
   }
 
+  const handleDelete = async (id) => {
+    try {
+        setLoading(true)
+        await deletePart(id)
+        await load()
+    } catch (err) {
+        setError('Failed to delete data. Please try again.')
+        setLoading(false)
+    }
+  }
+
   return (
     <Layout title="Parts Management" subtitle="Manage your vehicle parts inventory.">
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: 'red' }}>{error}</p>}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
         <div style={{ display:'flex', gap:10 }}>
           <div className="search-bar">
@@ -74,7 +105,7 @@ export default function Parts() {
               {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
           </div>
-          <button className="btn btn-primary" type="submit">{editing ? 'Update' : 'Add'}</button>
+          <button className="btn btn-primary" type="submit" disabled={loading}>{editing ? 'Update' : 'Add'}</button>
         </form>
       </div>
 
@@ -96,12 +127,15 @@ export default function Parts() {
                   <td style={{ color:'#6B7280' }}>{p.vendor?.name || '-'}</td>
                   <td>
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <button className="btn btn-secondary btn-sm" onClick={() => startEdit(p)}>Edit</button>
-                      <button className="btn btn-sm" style={{ background:'#FEF2F2', color:'#DC2626', border:'1px solid #FECACA' }} onClick={() => deletePart(p.id).then(load)}>Delete</button>
+                      <button className="btn btn-secondary btn-sm" onClick={() => startEdit(p)} disabled={loading}>Edit</button>
+                      <button className="btn btn-sm" style={{ background:'#FEF2F2', color:'#DC2626', border:'1px solid #FECACA' }} onClick={() => handleDelete(p.id)} disabled={loading}>Delete</button>
                     </div>
                   </td>
                 </tr>
               ))}
+              {filtered.length === 0 && !loading && (
+                  <tr><td colSpan={6}><p>No data found.</p></td></tr>
+              )}
             </tbody>
           </table>
         </div>

@@ -1,0 +1,71 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using VehicleParts.DTOs.Appointments;
+using VehicleParts.Models;
+using VehicleParts.Repositories.Interfaces;
+using VehicleParts.Services.Interfaces;
+
+namespace VehicleParts.Services
+{
+    public class AppointmentService : IAppointmentService
+    {
+        private readonly IAppointmentRepository _appointmentRepository;
+
+        public AppointmentService(IAppointmentRepository appointmentRepository)
+        {
+            _appointmentRepository = appointmentRepository;
+        }
+
+        public async Task<List<Appointment>> GetAllAsync()
+        {
+            return await _appointmentRepository.GetAllAsync();
+        }
+
+        public async Task<List<Appointment>> GetByCustomerIdAsync(int customerId)
+        {
+            return await _appointmentRepository.GetByCustomerIdAsync(customerId);
+        }
+
+        public async Task<Appointment> CreateAsync(CreateAppointmentDto dto, int customerId)
+        {
+            if (dto.AppointmentDate <= DateTime.UtcNow)
+                throw new Exception("Appointment date must be in the future");
+            if (string.IsNullOrWhiteSpace(dto.ServiceType))
+                throw new Exception("Service type is required");
+
+            var appointment = new Appointment
+            {
+                CustomerId = customerId,
+                AppointmentDate = dto.AppointmentDate,
+                ServiceType = dto.ServiceType.Trim(),
+                Notes = dto.Notes?.Trim() ?? string.Empty,
+                Status = "Pending",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _appointmentRepository.AddAsync(appointment);
+            await _appointmentRepository.SaveChangesAsync();
+            return appointment;
+        }
+
+        public async Task<Appointment> CancelAsync(int id, int? customerId)
+        {
+            var appointment = await _appointmentRepository.GetByIdAsync(id);
+            if (appointment == null) throw new Exception("Appointment not found");
+
+            if (customerId.HasValue && appointment.CustomerId != customerId.Value)
+                throw new UnauthorizedAccessException("You are not authorized to cancel this appointment");
+
+            if (appointment.Status == "Cancelled")
+                throw new Exception("Appointment is already cancelled");
+
+            if (appointment.Status == "Completed")
+                throw new Exception("Cannot cancel a completed appointment");
+
+            appointment.Status = "Cancelled";
+            await _appointmentRepository.SaveChangesAsync();
+            return appointment;
+        }
+    }
+}

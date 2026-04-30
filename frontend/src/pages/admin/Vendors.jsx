@@ -1,16 +1,28 @@
 import { useEffect, useState } from 'react'
 import Layout from '../../components/Layout'
 import { createVendor, deleteVendor, getVendors, updateVendor } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 
 export default function Vendors() {
+  const { user } = useAuth()
   const [vendors, setVendors] = useState([])
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState({ name: '', contactPerson: '', phone: '', email: '', address: '' })
 
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
   const load = async () => {
-    const res = await getVendors()
-    setVendors(res.data)
+    try {
+        setLoading(true)
+        const res = await getVendors()
+        setVendors(res.data)
+    } catch (err) {
+        setError('Failed to load data. Please try again.')
+    } finally {
+        setLoading(false)
+    }
   }
 
   useEffect(() => { load() }, [])
@@ -19,11 +31,17 @@ export default function Vendors() {
 
   const saveVendor = async (e) => {
     e.preventDefault()
-    if (editing) await updateVendor(editing, form)
-    else await createVendor(form)
-    setForm({ name: '', contactPerson: '', phone: '', email: '', address: '' })
-    setEditing(null)
-    await load()
+    try {
+        setLoading(true)
+        if (editing) await updateVendor(editing, form)
+        else await createVendor(form)
+        setForm({ name: '', contactPerson: '', phone: '', email: '', address: '' })
+        setEditing(null)
+        await load()
+    } catch (err) {
+        setError('Failed to save data. Please try again.')
+        setLoading(false)
+    }
   }
 
   const startEdit = (v) => {
@@ -37,8 +55,21 @@ export default function Vendors() {
     })
   }
 
+  const handleDelete = async (id) => {
+      try {
+          setLoading(true)
+          await deleteVendor(id)
+          await load()
+      } catch (err) {
+          setError('Failed to delete data. Please try again.')
+          setLoading(false)
+      }
+  }
+
   return (
     <Layout title="Vendor Management" subtitle="Manage your suppliers and purchase orders.">
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: 'red' }}>{error}</p>}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
         <div className="search-bar">
           <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -55,11 +86,12 @@ export default function Vendors() {
           <div className="input-group" style={{ marginBottom: 0 }}><label>Phone</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required /></div>
           <div className="input-group" style={{ marginBottom: 0 }}><label>Email</label><input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
           <div className="input-group" style={{ marginBottom: 0 }}><label>Address</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
-          <button className="btn btn-primary" type="submit">{editing ? 'Update' : 'Add'}</button>
+          <button className="btn btn-primary" type="submit" disabled={loading}>{editing ? 'Update' : 'Add'}</button>
         </form>
       </div>
 
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(340px, 1fr))', gap:20 }}>
+        {filtered.length === 0 && !loading && <p>No data found.</p>}
         {filtered.map(v => (
           <div key={v.id} className="card" style={{ cursor:'pointer' }}>
             <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:16 }}>
@@ -85,8 +117,8 @@ export default function Vendors() {
             </div>
             <div style={{ marginTop:12, fontSize:12, color:'#6B7280' }}>📞 {v.phone}</div>
             <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-              <button className="btn btn-secondary btn-sm" onClick={() => startEdit(v)}>Edit</button>
-              <button className="btn btn-sm" style={{ background:'#FEF2F2', color:'#DC2626', border:'1px solid #FECACA' }} onClick={() => deleteVendor(v.id).then(load)}>Delete</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => startEdit(v)} disabled={loading}>Edit</button>
+              <button className="btn btn-sm" style={{ background:'#FEF2F2', color:'#DC2626', border:'1px solid #FECACA' }} onClick={() => handleDelete(v.id)} disabled={loading}>Delete</button>
             </div>
           </div>
         ))}

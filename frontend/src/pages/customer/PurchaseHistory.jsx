@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import Layout from '../../components/Layout'
 import { getMyHistory } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 
 export default function PurchaseHistory() {
+  const { user } = useAuth()
   const [invoices, setInvoices] = useState([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const load = async () => {
@@ -12,6 +15,8 @@ export default function PurchaseHistory() {
       try {
         const res = await getMyHistory()
         setInvoices(res.data.invoices || [])
+      } catch (err) {
+        setError('Failed to load data. Please try again.')
       } finally {
         setLoading(false)
       }
@@ -26,6 +31,8 @@ export default function PurchaseHistory() {
 
   return (
     <Layout title="Purchase History" subtitle="View all your past purchases and invoices.">
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: 'red' }}>{error}</p>}
       {/* Summary */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:16, marginBottom:24 }}>
         <div className="stat-card">
@@ -57,7 +64,6 @@ export default function PurchaseHistory() {
           <table>
             <thead><tr><th>Invoice</th><th>Date</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead>
             <tbody>
-              {loading && <tr><td colSpan={5}>Loading...</td></tr>}
               {!loading && invoices.map(inv => (
                 <tr key={inv.id}>
                   <td style={{ fontWeight:500, color:'#4F46E5' }}>INV-{inv.id}</td>
@@ -67,6 +73,7 @@ export default function PurchaseHistory() {
                   <td><span className={`badge ${inv.isPaid ? 'badge-success':'badge-warning'}`}>{inv.isPaid ? 'Paid' : 'Pending'}</span></td>
                 </tr>
               ))}
+              {!loading && invoices.length === 0 && <tr><td colSpan={5}><p>No data found.</p></td></tr>}
             </tbody>
           </table>
         </div>

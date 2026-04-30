@@ -1,21 +1,29 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import Layout from '../../components/Layout'
-import api from '../../services/api'
+import { getRegularCustomers, getHighSpenders, getPendingCredits } from '../../services/customerReportService'
+import { Link } from 'react-router-dom'
 
 const CustomerReports = () => {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState('regulars')
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const fetchReport = async (type) => {
     setLoading(true)
+    setError('')
     try {
-      const res = await api.get(`/reports/customers?type=${type}`)
+      let res;
+      if (type === 'regulars') res = await getRegularCustomers()
+      else if (type === 'highSpenders') res = await getHighSpenders()
+      else if (type === 'pendingCredits') res = await getPendingCredits()
+      
       setData(res.data)
     } catch (err) {
       console.error(err)
+      setError(err.response?.data?.message || 'Failed to load report data.')
       setData([])
     }
     setLoading(false)
@@ -58,6 +66,7 @@ const CustomerReports = () => {
         </p>
 
         {/* Results Table */}
+        {error && <p style={{ color:'red', background:'#fff0f0', padding:'10px', borderRadius:6 }}>{error}</p>}
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>Loading...</div>
         ) : data.length === 0 ? (
@@ -69,29 +78,41 @@ const CustomerReports = () => {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ background: '#f8fafc' }}>
-                  <th style={thStyle}>ID</th>
                   <th style={thStyle}>Name</th>
-                  <th style={thStyle}>Email</th>
                   <th style={thStyle}>Phone</th>
+                  {activeTab === 'regulars' && <th style={thStyle}>Total Visits</th>}
+                  {activeTab === 'regulars' && <th style={thStyle}>Last Visit</th>}
+                  
+                  {activeTab === 'highSpenders' && <th style={thStyle}>Total Spent</th>}
+                  {activeTab === 'highSpenders' && <th style={thStyle}>Total Invoices</th>}
+                  
+                  {activeTab === 'pendingCredits' && <th style={thStyle}>Email</th>}
                   {activeTab === 'pendingCredits' && <th style={thStyle}>Credit Balance</th>}
-                  {activeTab !== 'pendingCredits' && <th style={thStyle}>Total Spent</th>}
-                  <th style={thStyle}>Invoices</th>
+                  {activeTab === 'pendingCredits' && <th style={thStyle}>Days Overdue</th>}
+                  <th style={thStyle}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {data.map((c, i) => (
-                  <tr key={c.id || c.customerId || i} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={tdStyle}>{c.id || c.customerId}</td>
+                  <tr key={c.customerId || i} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={tdStyle}><strong>{c.fullName}</strong></td>
-                    <td style={tdStyle}>{c.email}</td>
                     <td style={tdStyle}>{c.phone}</td>
-                    {activeTab === 'pendingCredits' && (
-                      <td style={{ ...tdStyle, color: '#ef4444', fontWeight: 700 }}>Rs. {c.creditBalance?.toLocaleString()}</td>
-                    )}
-                    {activeTab !== 'pendingCredits' && (
-                      <td style={{ ...tdStyle, color: '#059669', fontWeight: 600 }}>Rs. {c.totalSpent?.toLocaleString()}</td>
-                    )}
-                    <td style={tdStyle}>{c.invoiceCount}</td>
+                    
+                    {activeTab === 'regulars' && <td style={tdStyle}>{c.totalVisits}</td>}
+                    {activeTab === 'regulars' && <td style={tdStyle}>{new Date(c.lastVisit).toLocaleDateString()}</td>}
+
+                    {activeTab === 'highSpenders' && <td style={{ ...tdStyle, color: '#059669', fontWeight: 600 }}>Rs. {c.totalSpent?.toLocaleString()}</td>}
+                    {activeTab === 'highSpenders' && <td style={tdStyle}>{c.totalInvoices}</td>}
+
+                    {activeTab === 'pendingCredits' && <td style={tdStyle}>{c.email}</td>}
+                    {activeTab === 'pendingCredits' && <td style={{ ...tdStyle, color: '#ef4444', fontWeight: 700 }}>Rs. {c.creditBalance?.toLocaleString()}</td>}
+                    {activeTab === 'pendingCredits' && <td style={{ ...tdStyle, color: '#ef4444' }}>{c.daysOverdue} days</td>}
+                    
+                    <td style={tdStyle}>
+                      <Link to={`/staff/customer/${c.customerId}/history`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none', background:'transparent', color:'#0C447C', border:'1px solid #0C447C', padding:'6px 12px', borderRadius:6, cursor:'pointer', fontSize:12 }}>
+                        View History
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 using System.Security.Claims;
-using VehicleParts.Data;
+using System.Threading.Tasks;
 using VehicleParts.DTOs.Appointments;
 using VehicleParts.Models;
+using VehicleParts.Services;
+using VehicleParts.Services.Interfaces;
 
 namespace VehicleParts.Controllers;
 
@@ -14,11 +17,13 @@ namespace VehicleParts.Controllers;
 [Authorize]
 public class AppointmentsController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly IAppointmentService _appointmentService;
+    private readonly CustomerService _customerService;
 
-    public AppointmentsController(AppDbContext db)
+    public AppointmentsController(IAppointmentService appointmentService, CustomerService customerService)
     {
-        _db = db;
+        _appointmentService = appointmentService;
+        _customerService = customerService;
     }
 
     /// <summary>Returns all appointments for admin and staff users.</summary>
@@ -28,10 +33,7 @@ public class AppointmentsController : ControllerBase
     {
         try
         {
-            var data = await _db.Appointments
-                .Include(a => a.Customer)
-                .OrderByDescending(a => a.AppointmentDate)
-                .ToListAsync();
+            var data = await _appointmentService.GetAllAsync();
             return Ok(data);
         }
         catch (Exception ex)
@@ -47,14 +49,10 @@ public class AppointmentsController : ControllerBase
     {
         try
         {
-            var customer = await ResolveCustomerFromClaimsAsync();
-            if (customer == null) return Ok(new List<Appointment>());
+            var customerId = ResolveCustomerFromClaims();
+            if (!customerId.HasValue) return Ok(new List<Appointment>());
 
-            var data = await _db.Appointments
-                .Where(a => a.CustomerId == customer.Id)
-                .OrderByDescending(a => a.AppointmentDate)
-                .ToListAsync();
-
+            var data = await _appointmentService.GetByCustomerIdAsync(customerId.Value);
             return Ok(data);
         }
         catch (Exception ex)
@@ -70,28 +68,10 @@ public class AppointmentsController : ControllerBase
     {
         try
         {
-            var customer = await ResolveCustomerFromClaimsAsync();
-            if (customer == null) return BadRequest(new { message = "Customer profile not found" });
+            var customerId = ResolveCustomerFromClaims();
+            if (!customerId.HasValue) return BadRequest(new { message = "Customer profile not found" });
 
-            // Validate appointment date is in the future
-            if (dto.AppointmentDate <= DateTime.UtcNow)
-                return BadRequest(new { message = "Appointment date must be in the future" });
-            if (string.IsNullOrWhiteSpace(dto.ServiceType))
-                return BadRequest(new { message = "Service type is required" });
-
-            var appointment = new Appointment
-            {
-                CustomerId = customer.Id,
-                AppointmentDate = dto.AppointmentDate,
-                ServiceType = dto.ServiceType.Trim(),
-                Notes = dto.Notes?.Trim() ?? string.Empty,
-                Status = "Pending",
-                CreatedAt = DateTime.UtcNow
-            };
-
-            await _db.Appointments.AddAsync(appointment);
-            await _db.SaveChangesAsync();
-
+            var appointment = await _appointmentService.CreateAsync(dto, customerId.Value);
             return Created($"/api/appointments/{appointment.Id}", appointment);
         }
         catch (Exception ex)
@@ -107,44 +87,34 @@ public class AppointmentsController : ControllerBase
     {
         try
         {
-            var appointment = await _db.Appointments.FirstOrDefaultAsync(a => a.Id == id);
-            if (appointment == null) return NotFound(new { message = "Appointment not found" });
-
-            // If customer, verify they own this appointment
             var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+            int? customerId = null;
+            
             if (role == "Customer")
             {
-                var customer = await ResolveCustomerFromClaimsAsync();
-                if (customer == null || appointment.CustomerId != customer.Id)
-                    return Forbid();
+                customerId = ResolveCustomerFromClaims();
             }
 
-            if (appointment.Status == "Cancelled")
-                return BadRequest(new { message = "Appointment is already cancelled" });
-
-            if (appointment.Status == "Completed")
-                return BadRequest(new { message = "Cannot cancel a completed appointment" });
-
-            appointment.Status = "Cancelled";
-            await _db.SaveChangesAsync();
+            var appointment = await _appointmentService.CancelAsync(id, customerId);
             return Ok(appointment);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = ex.Message });
+            return BadRequest(new { message = ex.Message });
         }
     }
 
-    private async Task<Customer?> ResolveCustomerFromClaimsAsync()
+    private int? ResolveCustomerFromClaims()
     {
         var customerIdClaim = User.FindFirstValue("customerId");
         if (int.TryParse(customerIdClaim, out var customerId))
         {
-            return await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId);
+            return customerId;
         }
-
-        var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-        var normalizedEmail = email.Trim().ToLower();
-        return await _db.Customers.FirstOrDefaultAsync(c => c.Email.ToLower() == normalizedEmail);
+        return null;
     }
 }

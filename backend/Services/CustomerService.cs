@@ -1,24 +1,33 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using VehicleParts.Data;
 using VehicleParts.DTOs.Customer;
 using VehicleParts.Models;
+using VehicleParts.Repositories;
 
 namespace VehicleParts.Services
 {
     public class CustomerService
     {
-        private readonly AppDbContext _db;
-        public CustomerService(AppDbContext db)
+        private readonly ICustomerRepository _customerRepository;
+        private readonly IServiceProvider _serviceProvider;
+
+        public CustomerService(ICustomerRepository customerRepository, IServiceProvider serviceProvider)
         {
-            _db = db;
+            _customerRepository = customerRepository;
+            _serviceProvider = serviceProvider;
         }
+        
+        private AppDbContext GetDb() => _serviceProvider.GetRequiredService<AppDbContext>();
 
         public async Task<List<CustomerDto>> GetAllCustomers()
         {
-            return await _db.Customers
+            var customers = await _customerRepository.GetAllAsync();
+            return customers
                 .OrderByDescending(c => c.CreatedAt)
                 .Select(c => new CustomerDto
                 {
@@ -31,32 +40,30 @@ namespace VehicleParts.Services
                     CreatedAt = c.CreatedAt,
                     RegisteredByStaffId = c.RegisteredByStaffId
                 })
-                .ToListAsync();
+                .ToList();
         }
 
         public async Task<CustomerWithVehicleDto?> GetCustomerById(int id)
         {
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == id);
+            var customer = await _customerRepository.GetByIdAsync(id);
             if (customer == null) return null;
             return await BuildCustomerWithVehicle(customer);
         }
 
         public async Task<CustomerWithVehicleDto> CreateCustomerWithVehicle(CreateCustomerDto dto, int staffId)
         {
+            var db = GetDb();
             var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
             var normalizedName = dto.FullName.Trim();
 
-            if (await _db.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail))
-            {
+            if (await db.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail))
                 throw new Exception("Email already exists.");
-            }
 
-            if (await _db.Customers.AnyAsync(c => c.Email.ToLower() == normalizedEmail))
-            {
+            var allCustomers = await _customerRepository.GetAllAsync();
+            if (allCustomers.Any(c => c.Email.ToLower() == normalizedEmail))
                 throw new Exception("Customer email already exists.");
-            }
 
-            await using var transaction = await _db.Database.BeginTransactionAsync();
+            await using var transaction = await db.Database.BeginTransactionAsync();
 
             var user = new User
             {
@@ -67,9 +74,9 @@ namespace VehicleParts.Services
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
-            await _db.Users.AddAsync(user);
+            await db.Users.AddAsync(user);
 
-            var customer = new Models.Customer
+            var customer = new Customer
             {
                 FullName = normalizedName,
                 Phone = dto.Phone,
@@ -78,8 +85,7 @@ namespace VehicleParts.Services
                 RegisteredByStaffId = staffId,
                 CreatedAt = DateTime.UtcNow
             };
-            await _db.Customers.AddAsync(customer);
-            await _db.SaveChangesAsync();
+            await _customerRepository.AddAsync(customer);
 
             var vehicle = new Vehicle
             {
@@ -90,8 +96,8 @@ namespace VehicleParts.Services
                 VehicleNumber = dto.Vehicle.VehicleNumber,
                 CreatedAt = DateTime.UtcNow
             };
-            await _db.Vehicles.AddAsync(vehicle);
-            await _db.SaveChangesAsync();
+            await db.Vehicles.AddAsync(vehicle);
+            await db.SaveChangesAsync();
             await transaction.CommitAsync();
 
             return await BuildCustomerWithVehicle(customer);
@@ -99,14 +105,15 @@ namespace VehicleParts.Services
 
         public async Task<CustomerDto?> UpdateCustomer(int id, UpdateCustomerDto dto)
         {
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == id);
+            var customer = await _customerRepository.GetByIdAsync(id);
             if (customer == null) return null;
             customer.FullName = dto.FullName;
             customer.Phone = dto.Phone;
             customer.Email = dto.Email;
             customer.Address = dto.Address;
             customer.CreditBalance = dto.CreditBalance;
-            await _db.SaveChangesAsync();
+            _customerRepository.Update(customer);
+            await _customerRepository.SaveChangesAsync();
             return new CustomerDto
             {
                 Id = customer.Id,
@@ -122,16 +129,18 @@ namespace VehicleParts.Services
 
         public async Task<List<CustomerWithVehicleDto>> SearchCustomers(string query)
         {
+            var db = GetDb();
             query = query?.ToLower() ?? "";
-            var customers = await _db.Customers
+            var allCustomers = await _customerRepository.GetAllAsync();
+            var customers = allCustomers
                 .Where(c =>
                     c.FullName.ToLower().Contains(query) ||
                     c.Phone.ToLower().Contains(query) ||
                     c.Email.ToLower().Contains(query) ||
                     c.Id.ToString().Contains(query) ||
-                    _db.Vehicles.Any(v => v.CustomerId == c.Id && v.VehicleNumber.ToLower().Contains(query))
+                    db.Vehicles.Any(v => v.CustomerId == c.Id && v.VehicleNumber.ToLower().Contains(query))
                 )
-                .ToListAsync();
+                .ToList();
 
             var result = customers.Select(c => new CustomerWithVehicleDto
             {
@@ -143,7 +152,7 @@ namespace VehicleParts.Services
                 CreditBalance = c.CreditBalance,
                 CreatedAt = c.CreatedAt,
                 RegisteredByStaffId = c.RegisteredByStaffId,
-                Vehicles = _db.Vehicles.Where(v => v.CustomerId == c.Id).Select(v => new VehicleDto
+                Vehicles = db.Vehicles.Where(v => v.CustomerId == c.Id).Select(v => new VehicleDto
                 {
                     Id = v.Id,
                     CustomerId = v.CustomerId,
@@ -157,12 +166,11 @@ namespace VehicleParts.Services
             return result;
         }
 
-        /// <summary>
-        /// Searches customers using explicit query modes for name/email, vehicle number, phone, or id.
-        /// </summary>
         public async Task<List<CustomerWithVehicleDto>> SearchCustomers(string? query, string? vehicleNumber, string? phone, int? customerId)
         {
-            IQueryable<Customer> customersQuery = _db.Customers;
+            var db = GetDb();
+            var customersList = await _customerRepository.GetAllAsync();
+            IEnumerable<Customer> customersQuery = customersList;
 
             if (!string.IsNullOrWhiteSpace(query))
             {
@@ -174,7 +182,7 @@ namespace VehicleParts.Services
             else if (!string.IsNullOrWhiteSpace(vehicleNumber))
             {
                 var loweredVehicle = vehicleNumber.ToLower();
-                var vehicleCustomerIds = await _db.Vehicles
+                var vehicleCustomerIds = await db.Vehicles
                     .Where(v => v.VehicleNumber.ToLower().Contains(loweredVehicle))
                     .Select(v => v.CustomerId)
                     .Distinct()
@@ -191,7 +199,7 @@ namespace VehicleParts.Services
                 customersQuery = customersQuery.Where(c => c.Id == customerId.Value);
             }
 
-            var customers = await customersQuery.ToListAsync();
+            var customers = customersQuery.ToList();
             var results = new List<CustomerWithVehicleDto>();
             foreach (var customer in customers)
             {
@@ -203,10 +211,11 @@ namespace VehicleParts.Services
 
         public async Task<object?> GetCustomerHistory(int customerId)
         {
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId);
+            var db = GetDb();
+            var customer = await _customerRepository.GetByIdAsync(customerId);
             if (customer == null) return null;
-            var vehicles = await _db.Vehicles.Where(v => v.CustomerId == customerId).ToListAsync();
-            var invoices = await _db.Invoices
+            var vehicles = await db.Vehicles.Where(v => v.CustomerId == customerId).ToListAsync();
+            var invoices = await db.Invoices
                 .Where(i => i.CustomerId == customerId)
                 .Include(i => i.Items)
                 .ThenInclude(ii => ii.Part)
@@ -217,27 +226,27 @@ namespace VehicleParts.Services
 
         public async Task<object> GetMyHistory(string email)
         {
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Email == email);
+            var db = GetDb();
+            var allCustomers = await _customerRepository.GetAllAsync();
+            var customer = allCustomers.FirstOrDefault(c => c.Email == email);
             if (customer == null) return new { invoices = new List<object>(), appointments = new List<object>() };
-            var invoices = await _db.Invoices
+            var invoices = await db.Invoices
                 .Where(i => i.CustomerId == customer.Id)
                 .Include(i => i.Items)
                 .ThenInclude(ii => ii.Part)
                 .OrderByDescending(i => i.Date)
                 .ToListAsync();
-            var appointments = await _db.Appointments
+            var appointments = await db.Appointments
                 .Where(a => a.CustomerId == customer.Id)
                 .OrderByDescending(a => a.AppointmentDate)
                 .ToListAsync();
             return new { customer, invoices, appointments };
         }
 
-        /// <summary>
-        /// Returns all vehicles for a customer.
-        /// </summary>
         public async Task<List<VehicleDto>> GetVehicles(int customerId)
         {
-            return await _db.Vehicles
+            var db = GetDb();
+            return await db.Vehicles
                 .Where(v => v.CustomerId == customerId)
                 .Select(v => new VehicleDto
                 {
@@ -252,18 +261,16 @@ namespace VehicleParts.Services
                 .ToListAsync();
         }
 
-        /// <summary>
-        /// Adds a vehicle for a customer while enforcing unique vehicle number.
-        /// </summary>
         public async Task<VehicleDto> AddVehicle(int customerId, CreateVehicleDto dto)
         {
-            var customerExists = await _db.Customers.AnyAsync(c => c.Id == customerId);
-            if (!customerExists)
+            var db = GetDb();
+            var customer = await _customerRepository.GetByIdAsync(customerId);
+            if (customer == null)
             {
                 throw new Exception("Customer not found.");
             }
 
-            var duplicate = await _db.Vehicles.AnyAsync(v => v.VehicleNumber.ToLower() == dto.VehicleNumber.ToLower());
+            var duplicate = await db.Vehicles.AnyAsync(v => v.VehicleNumber.ToLower() == dto.VehicleNumber.ToLower());
             if (duplicate)
             {
                 throw new Exception("Vehicle number already exists.");
@@ -279,8 +286,8 @@ namespace VehicleParts.Services
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _db.Vehicles.AddAsync(vehicle);
-            await _db.SaveChangesAsync();
+            await db.Vehicles.AddAsync(vehicle);
+            await db.SaveChangesAsync();
 
             return new VehicleDto
             {
@@ -294,28 +301,24 @@ namespace VehicleParts.Services
             };
         }
 
-        /// <summary>
-        /// Removes a vehicle owned by a customer.
-        /// </summary>
         public async Task<bool> RemoveVehicle(int customerId, int vehicleId)
         {
-            var vehicle = await _db.Vehicles.FirstOrDefaultAsync(v => v.Id == vehicleId && v.CustomerId == customerId);
+            var db = GetDb();
+            var vehicle = await db.Vehicles.FirstOrDefaultAsync(v => v.Id == vehicleId && v.CustomerId == customerId);
             if (vehicle == null)
             {
                 return false;
             }
 
-            _db.Vehicles.Remove(vehicle);
-            await _db.SaveChangesAsync();
+            db.Vehicles.Remove(vehicle);
+            await db.SaveChangesAsync();
             return true;
         }
 
-        /// <summary>
-        /// Returns purchase history for a customer with invoice item details.
-        /// </summary>
         public async Task<object> GetPurchaseHistory(int customerId)
         {
-            var purchases = await _db.Invoices
+            var db = GetDb();
+            var purchases = await db.Invoices
                 .Where(i => i.CustomerId == customerId)
                 .Include(i => i.Items)
                 .ThenInclude(ii => ii.Part)
@@ -340,12 +343,10 @@ namespace VehicleParts.Services
             return purchases;
         }
 
-        /// <summary>
-        /// Returns appointment history for a customer.
-        /// </summary>
         public async Task<object> GetAppointmentHistory(int customerId)
         {
-            var appointments = await _db.Appointments
+            var db = GetDb();
+            var appointments = await db.Appointments
                 .Where(a => a.CustomerId == customerId)
                 .OrderByDescending(a => a.AppointmentDate)
                 .Select(a => new
@@ -363,6 +364,7 @@ namespace VehicleParts.Services
 
         private async Task<CustomerWithVehicleDto> BuildCustomerWithVehicle(Models.Customer customer)
         {
+            var db = GetDb();
             return new CustomerWithVehicleDto
             {
                 Id = customer.Id,
@@ -373,7 +375,7 @@ namespace VehicleParts.Services
                 CreditBalance = customer.CreditBalance,
                 CreatedAt = customer.CreatedAt,
                 RegisteredByStaffId = customer.RegisteredByStaffId,
-                Vehicles = await _db.Vehicles.Where(v => v.CustomerId == customer.Id).Select(v => new VehicleDto
+                Vehicles = await db.Vehicles.Where(v => v.CustomerId == customer.Id).Select(v => new VehicleDto
                 {
                     Id = v.Id,
                     CustomerId = v.CustomerId,

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import Layout from '../../components/Layout'
 import { getMyAppointmentsHistory, getMyHistory, getMyProfile } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 
 export default function CustomerDashboard() {
+  const { user } = useAuth()
   const [data, setData] = useState({ customer: null, invoices: [], appointments: [] })
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const load = async () => {
@@ -23,6 +26,7 @@ export default function CustomerDashboard() {
         })
       } catch {
         setData({ customer: null, invoices: [], appointments: [] })
+        setError('Failed to load data. Please try again.')
       } finally {
         setLoading(false)
       }
@@ -39,18 +43,15 @@ export default function CustomerDashboard() {
 
   return (
     <Layout title="My Dashboard" subtitle="Welcome back! Here's your vehicle overview.">
-      {loading && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          Loading your dashboard...
-        </div>
-      )}
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: 'red' }}>{error}</p>}
 
       {/* Profile Card */}
       <div className="card" style={{ marginBottom:20 }}>
         <div style={{ display:'flex', alignItems:'center', gap:20 }}>
           <div style={{ width:64, height:64, borderRadius:16, background:'linear-gradient(135deg, #10B981, #059669)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:26, fontWeight:700, color:'#fff' }}>S</div>
           <div style={{ flex:1 }}>
-            <h3 style={{ margin:0, fontSize:18 }}>{data.customer?.fullName || 'Customer'}</h3>
+            <h3 style={{ margin:0, fontSize:18 }}>{data.customer?.fullName || user?.fullName || 'Customer'}</h3>
             <p style={{ margin:'4px 0 0', fontSize:13 }}>{data.customer?.email || ''} {data.customer?.phone ? `· ${data.customer.phone}` : ''}</p>
             <span className="badge badge-customer" style={{ marginTop:6 }}>Customer</span>
           </div>
@@ -125,7 +126,7 @@ export default function CustomerDashboard() {
             </div>
           ))}
           {!loading && (!data.invoices || data.invoices.length === 0) && (
-            <div style={{ fontSize: 13, color: '#6B7280' }}>No purchases yet.</div>
+            <div style={{ fontSize: 13, color: '#6B7280' }}><p>No data found.</p></div>
           )}
         </div>
       </div>

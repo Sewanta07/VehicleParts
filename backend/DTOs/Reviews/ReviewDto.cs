@@ -4,17 +4,15 @@ namespace VehicleParts.DTOs.Reviews
     public class CreateReviewDto
     {
         public int Rating { get; set; }
-        public string Comment { get; set; } = string.Empty;
-    }
+        public string Comment { get; set; } = string.Empty;}
 
     /// <summary>DTO for review response.</summary>
     public class ReviewDto
     {
         public int Id { get; set; }
         public int CustomerId { get; set; }
-        public string CustomerName { get; set; } = string.Empty;
-        public int Rating { get; set; }
-        public string Comment { get; set; } = string.Empty;
-        public DateTime CreatedAt { get; set; }
+        public string CustomerName { get; set; } = string.Empty;public int Rating { get; set; }
+        public string Comment { get; set; } = string.Empty;public DateTime CreatedAt { get; set; }
     }
 }
+

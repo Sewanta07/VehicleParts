@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using VehicleParts.Data;
+using VehicleParts.Services;
 using VehicleParts.DTOs.Vendors;
 using VehicleParts.Models;
 
@@ -12,11 +12,11 @@ namespace VehicleParts.Controllers;
 [Authorize(Roles = "Admin")]
 public class VendorsController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly IVendorService _vendorService;
 
-    public VendorsController(AppDbContext db)
+    public VendorsController(IVendorService vendorService)
     {
-        _db = db;
+        _vendorService = vendorService;
     }
 
     /// <summary>Returns all vendors for admin management.</summary>
@@ -25,7 +25,8 @@ public class VendorsController : ControllerBase
     {
         try
         {
-            return Ok(await _db.Vendors.OrderBy(v => v.Name).ToListAsync());
+            var vendors = await _vendorService.GetAllVendorsAsync();
+            return Ok(vendors);
         }
         catch (Exception ex)
         {
@@ -39,7 +40,7 @@ public class VendorsController : ControllerBase
     {
         try
         {
-            var vendor = await _db.Vendors.FirstOrDefaultAsync(v => v.Id == id);
+            var vendor = await _vendorService.GetVendorByIdAsync(id);
             return vendor == null ? NotFound() : Ok(vendor);
         }
         catch (Exception ex)
@@ -54,17 +55,7 @@ public class VendorsController : ControllerBase
     {
         try
         {
-            var vendor = new Vendor
-            {
-                Name = dto.Name,
-                ContactPerson = dto.ContactPerson,
-                Phone = dto.Phone,
-                Email = dto.Email,
-                Address = dto.Address,
-                CreatedAt = DateTime.UtcNow
-            };
-            await _db.Vendors.AddAsync(vendor);
-            await _db.SaveChangesAsync();
+            var vendor = await _vendorService.CreateVendorAsync(dto);
             return Created($"/api/vendors/{vendor.Id}", vendor);
         }
         catch (Exception ex)
@@ -79,14 +70,8 @@ public class VendorsController : ControllerBase
     {
         try
         {
-            var vendor = await _db.Vendors.FirstOrDefaultAsync(v => v.Id == id);
+            var vendor = await _vendorService.UpdateVendorAsync(id, dto);
             if (vendor == null) return NotFound();
-            vendor.Name = dto.Name;
-            vendor.ContactPerson = dto.ContactPerson;
-            vendor.Phone = dto.Phone;
-            vendor.Email = dto.Email;
-            vendor.Address = dto.Address;
-            await _db.SaveChangesAsync();
             return Ok(vendor);
         }
         catch (Exception ex)
@@ -101,10 +86,8 @@ public class VendorsController : ControllerBase
     {
         try
         {
-            var vendor = await _db.Vendors.FirstOrDefaultAsync(v => v.Id == id);
-            if (vendor == null) return NotFound();
-            _db.Vendors.Remove(vendor);
-            await _db.SaveChangesAsync();
+            var success = await _vendorService.DeleteVendorAsync(id);
+            if (!success) return NotFound();
             return NoContent();
         }
         catch (Exception ex)

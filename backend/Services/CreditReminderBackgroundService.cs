@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using System.Threading;
+using System.Threading.Tasks;
 using VehicleParts.Data;
 using VehicleParts.Models;
+using VehicleParts.Services.Interfaces;
 
 namespace VehicleParts.Services
 {
@@ -64,14 +67,10 @@ namespace VehicleParts.Services
                         ? (int)(DateTime.UtcNow - lastReminder.SentAt).TotalDays
                         : 30;
 
-                    await emailService.SendEmailAsync(
+                    await emailService.SendCreditReminderEmailAsync(
                         customer.Email,
-                        "Credit Balance Reminder - Vehicle Parts System",
-                        $@"<h2>Credit Balance Reminder</h2>
-                        <p>Dear {customer.FullName},</p>
-                        <p>This is a friendly reminder that you have an outstanding credit balance of <strong>Rs. {customer.CreditBalance:N2}</strong>.</p>
-                        <p>Please visit our store or contact us to settle your balance.</p>
-                        <p>Thank you,<br/>Vehicle Parts System</p>");
+                        customer.FullName,
+                        customer.CreditBalance);
 
                     db.CreditReminders.Add(new CreditReminder
                     {

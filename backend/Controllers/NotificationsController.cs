@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using VehicleParts.Data;
-using VehicleParts.DTOs.Notifications;
+using System;
+using System.Threading.Tasks;
+using VehicleParts.Services.Interfaces;
 
 namespace VehicleParts.Controllers;
 
@@ -12,11 +12,11 @@ namespace VehicleParts.Controllers;
 [Authorize(Roles = "Admin")]
 public class NotificationsController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly INotificationService _notificationService;
 
-    public NotificationsController(AppDbContext db)
+    public NotificationsController(INotificationService notificationService)
     {
-        _db = db;
+        _notificationService = notificationService;
     }
 
     /// <summary>Returns all notifications for admin, ordered by newest first.</summary>
@@ -25,19 +25,7 @@ public class NotificationsController : ControllerBase
     {
         try
         {
-            var notifications = await _db.Notifications
-                .Where(n => n.TargetRole == "Admin")
-                .OrderByDescending(n => n.CreatedAt)
-                .Select(n => new NotificationDto
-                {
-                    Id = n.Id,
-                    Type = n.Type,
-                    Message = n.Message,
-                    IsRead = n.IsRead,
-                    CreatedAt = n.CreatedAt,
-                    TargetRole = n.TargetRole
-                })
-                .ToListAsync();
+            var notifications = await _notificationService.GetAdminNotificationsAsync();
             return Ok(notifications);
         }
         catch (Exception ex)
@@ -52,9 +40,7 @@ public class NotificationsController : ControllerBase
     {
         try
         {
-            var count = await _db.Notifications
-                .Where(n => n.TargetRole == "Admin" && !n.IsRead)
-                .CountAsync();
+            var count = await _notificationService.GetAdminUnreadCountAsync();
             return Ok(new { count });
         }
         catch (Exception ex)
@@ -69,10 +55,8 @@ public class NotificationsController : ControllerBase
     {
         try
         {
-            var notification = await _db.Notifications.FirstOrDefaultAsync(n => n.Id == id);
+            var notification = await _notificationService.MarkAsReadAsync(id);
             if (notification == null) return NotFound();
-            notification.IsRead = true;
-            await _db.SaveChangesAsync();
             return Ok(notification);
         }
         catch (Exception ex)
@@ -87,12 +71,8 @@ public class NotificationsController : ControllerBase
     {
         try
         {
-            var unread = await _db.Notifications
-                .Where(n => n.TargetRole == "Admin" && !n.IsRead)
-                .ToListAsync();
-            unread.ForEach(n => n.IsRead = true);
-            await _db.SaveChangesAsync();
-            return Ok(new { marked = unread.Count });
+            var marked = await _notificationService.MarkAllAdminAsReadAsync();
+            return Ok(new { marked });
         }
         catch (Exception ex)
         {
