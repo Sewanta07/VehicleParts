@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 
 import Login from './pages/Login'
+import Landing from './pages/Landing'
 
 import AdminDashboard from './pages/admin/Dashboard'
 import FinancialReports from './pages/admin/FinancialReports'
@@ -41,7 +42,7 @@ const App = () => (
   <AuthProvider>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
