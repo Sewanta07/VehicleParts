@@ -60,12 +60,12 @@ public class InvoiceService : IInvoiceService {
         });
       }
 
-      // F16 — Loyalty Program: 10% discount if total > 5000
+      // F16 — Loyalty Program: 10% discount if total > Constants.LOYALTY_THRESHOLD
       bool discountApplied = false;
       decimal discountAmount = 0;
       decimal finalAmount = totalAmount;
-      if (totalAmount > 5000) {
-        discountAmount = totalAmount * 0.10m;
+      if (totalAmount > VehicleParts.Helpers.Constants.LOYALTY_THRESHOLD) {
+        discountAmount = totalAmount * VehicleParts.Helpers.Constants.DISCOUNT_RATE;
         finalAmount = totalAmount - discountAmount;
         discountApplied = true;
       }

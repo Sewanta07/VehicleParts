@@ -43,7 +43,7 @@ namespace VehicleParts.Services
             var itemsHtml = string.Join("", invoice.Items.Select(i =>
                 $"<tr><td>{i.PartName}</td><td>{i.Quantity}</td><td>Rs. {i.UnitPrice}</td><td>Rs. {i.SubTotal}</td></tr>"));
             var discountRow = invoice.DiscountApplied
-                ? $"<tr><td colspan='3'>Loyalty Discount (10%)</td><td>- Rs. {invoice.DiscountAmount}</td></tr>" : "";
+                ? $"<tr><td colspan='3'>Loyalty Discount ({VehicleParts.Helpers.Constants.DISCOUNT_RATE * 100}%)</td><td>- Rs. {invoice.DiscountAmount}</td></tr>" : "";
             var html = $@"
                 <h2>Invoice from Vehicle Parts System</h2>
                 <p>Dear {customerName},</p>
@@ -79,7 +79,7 @@ namespace VehicleParts.Services
                 $"<tr><td>{p.Name}</td><td>{p.Category}</td><td style='color:red'>{p.StockQuantity}</td></tr>"));
             var html = $@"
                 <h2>Low Stock Alert — Vehicle Parts System</h2>
-                <p>The following parts have stock below 10 units and require immediate restocking:</p>
+                <p>The following parts have stock below {VehicleParts.Helpers.Constants.LOW_STOCK_THRESHOLD} units and require immediate restocking:</p>
                 <table border='1' cellpadding='6' cellspacing='0'>
                     <tr><th>Part Name</th><th>Category</th><th>Current Stock</th></tr>
                     {partsHtml}

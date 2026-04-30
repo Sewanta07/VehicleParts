@@ -51,7 +51,7 @@ public class PartsController : ControllerBase
         }
     }
 
-    /// <summary>Returns all parts with stock below 10 units.</summary>
+    /// <summary>Returns all parts with stock below threshold units.</summary>
     [HttpGet("low-stock")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetLowStock()

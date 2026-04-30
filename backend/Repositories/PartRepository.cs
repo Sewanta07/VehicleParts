@@ -21,7 +21,7 @@ namespace VehicleParts.Repositories
                 query = query.Where(p => p.VendorId == vendorId.Value);
 
             if (lowStock == true)
-                query = query.Where(p => p.StockQuantity < 10);
+                query = query.Where(p => p.StockQuantity < VehicleParts.Helpers.Constants.LOW_STOCK_THRESHOLD);
 
             return await query.OrderBy(p => p.Name).ToListAsync();
         }
