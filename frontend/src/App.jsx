@@ -21,6 +21,7 @@ import SearchCustomer from './pages/staff/SearchCustomer'
 import CustomerReports from './pages/staff/CustomerReports'
 import SalesInvoices from './pages/staff/SalesInvoices'
 import InvoiceDetail from './pages/staff/InvoiceDetail'
+import UserProfile from './pages/shared/UserProfile'
 
 import CustomerDashboard from './pages/customer/Dashboard'
 import CustomerRegister from './pages/customer/Register'
@@ -60,6 +61,7 @@ const App = () => (
         <Route path="/admin/vendors" element={<ProtectedRoute allowedRoles={['Admin']}><VendorManagement /></ProtectedRoute>} />
         <Route path="/admin/purchase-invoices" element={<ProtectedRoute allowedRoles={['Admin']}><PurchaseInvoices /></ProtectedRoute>} />
         <Route path="/admin/notifications" element={<ProtectedRoute allowedRoles={['Admin']}><Notifications /></ProtectedRoute>} />
+        <Route path="/admin/profile" element={<ProtectedRoute allowedRoles={['Admin']}><UserProfile /></ProtectedRoute>} />
 
         {/* Staff Routes */}
         <Route path="/staff/dashboard" element={<ProtectedRoute allowedRoles={['Staff']}><StaffDashboard /></ProtectedRoute>} />
@@ -74,6 +76,7 @@ const App = () => (
         <Route path="/staff/customers/search" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><SearchCustomer /></ProtectedRoute>} />
         <Route path="/staff/reports" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><CustomerReports /></ProtectedRoute>} />
         <Route path="/staff/invoices" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><SalesInvoices /></ProtectedRoute>} />
+        <Route path="/staff/profile" element={<ProtectedRoute allowedRoles={['Staff']}><UserProfile /></ProtectedRoute>} />
         <Route path="/staff/invoice/:id" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><InvoiceDetail /></ProtectedRoute>} />
         <Route path="/staff/sales-invoices/:id" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><InvoiceDetail /></ProtectedRoute>} />
 

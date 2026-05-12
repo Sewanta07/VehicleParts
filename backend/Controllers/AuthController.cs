@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using VehicleParts.DTOs.Auth;
 using VehicleParts.Models;
 using VehicleParts.Services;
@@ -113,6 +114,66 @@ namespace VehicleParts.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Activates a staff user account.</summary>
+        [HttpPatch("staff/{id}/activate")]
+        [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ActivateStaff(int id)
+        {
+            try
+            {
+                var activated = await _authService.ActivateStaffAsync(id);
+                return activated ? NoContent() : NotFound();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Gets current admin/staff profile from auth token user id.</summary>
+        [HttpGet("me")]
+        [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Staff")]
+        public async Task<IActionResult> GetMyProfile()
+        {
+            try
+            {
+                var claimValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0";
+                if (!int.TryParse(claimValue, out var userId) || userId <= 0)
+                {
+                    return Unauthorized(new { message = "Invalid user claim." });
+                }
+
+                var profile = await _authService.GetMyProfileAsync(userId);
+                return profile == null ? NotFound() : Ok(profile);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Updates current admin/staff profile.</summary>
+        [HttpPut("me")]
+        [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Staff")]
+        public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateProfileDto dto)
+        {
+            try
+            {
+                var claimValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0";
+                if (!int.TryParse(claimValue, out var userId) || userId <= 0)
+                {
+                    return Unauthorized(new { message = "Invalid user claim." });
+                }
+
+                var profile = await _authService.UpdateMyProfileAsync(userId, dto);
+                return profile == null ? NotFound() : Ok(profile);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
         }
     }

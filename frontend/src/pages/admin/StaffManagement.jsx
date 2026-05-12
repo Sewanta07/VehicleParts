@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Layout from '../../components/Layout'
-import { createStaffUser, deactivateStaffUser, getStaffUsers } from '../../services/api'
+import { activateStaffUser, createStaffUser, deactivateStaffUser, getStaffUsers } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 
 export default function StaffManagement() {
@@ -46,13 +46,14 @@ export default function StaffManagement() {
     }
   }
 
-  const handleDeactivate = async (id) => {
+  const handleStatusToggle = async (id, isActive) => {
     try {
         setLoading(true)
-        await deactivateStaffUser(id)
+        if (isActive) await deactivateStaffUser(id)
+        else await activateStaffUser(id)
         await load()
     } catch (err) {
-        setError('Failed to deactivate staff.')
+        setError(`Failed to ${isActive ? 'deactivate' : 'activate'} staff.`)
         setLoading(false)
     }
   }
@@ -100,7 +101,18 @@ export default function StaffManagement() {
                   <td style={{ color:'#9CA3AF', fontSize:13 }}>{new Date(s.createdAt).toLocaleDateString()}</td>
                   <td>
                     <div style={{ display:'flex', gap:6 }}>
-                      <button className="btn btn-sm" style={{ background:'#FEF2F2', color:'#DC2626', border:'1px solid #FECACA' }} onClick={() => handleDeactivate(s.id)} disabled={loading}>Deactivate</button>
+                      <button
+                        className="btn btn-sm"
+                        style={{
+                          background: s.isActive ? '#FEF2F2' : '#ECFDF5',
+                          color: s.isActive ? '#DC2626' : '#059669',
+                          border: s.isActive ? '1px solid #FECACA' : '1px solid #A7F3D0'
+                        }}
+                        onClick={() => handleStatusToggle(s.id, s.isActive)}
+                        disabled={loading}
+                      >
+                        {s.isActive ? 'Deactivate' : 'Activate'}
+                      </button>
                     </div>
                   </td>
                 </tr>

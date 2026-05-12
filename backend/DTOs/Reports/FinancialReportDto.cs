@@ -8,6 +8,8 @@ namespace VehicleParts.DTOs.Reports
         public int TotalInvoices { get; set; }
         public decimal TotalDiscountsGiven { get; set; }
         public decimal TotalCreditSales { get; set; }
+        public bool HasData { get; set; }
+        public string Message { get; set; } = string.Empty;
         public List<TopPartDto> TopSellingParts { get; set; } = new List<TopPartDto>();
         public List<RevenueBreakdownDto> RevenueBreakdown { get; set; } = new List<RevenueBreakdownDto>();
     }

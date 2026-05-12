@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using VehicleParts.Models;
@@ -16,6 +17,13 @@ namespace VehicleParts.Filters
         {
             if (context.Result is ObjectResult objectResult)
             {
+                var statusCode = objectResult.StatusCode ?? StatusCodes.Status200OK;
+                if (statusCode < 200 || statusCode >= 300)
+                {
+                    await next();
+                    return;
+                }
+
                 var value = objectResult.Value;
                 if (value != null)
                 {

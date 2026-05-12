@@ -139,5 +139,65 @@ namespace VehicleParts.Services
             await _userRepository.UpdateAsync(staff);
             return true;
         }
+
+        public async Task<bool> ActivateStaffAsync(int id)
+        {
+            var staff = await _userRepository.GetByIdAsync(id);
+            if (staff == null || staff.Role != UserRole.Staff) return false;
+
+            staff.IsActive = true;
+            await _userRepository.UpdateAsync(staff);
+            return true;
+        }
+
+        public async Task<UserProfileDto?> GetMyProfileAsync(int userId)
+        {
+            var user = await _userRepository.GetByIdAsync(userId);
+            if (user == null) return null;
+
+            return new UserProfileDto
+            {
+                Id = user.Id,
+                FullName = user.FullName,
+                Email = user.Email,
+                Role = user.Role.ToString(),
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt
+            };
+        }
+
+        public async Task<UserProfileDto?> UpdateMyProfileAsync(int userId, UpdateProfileDto dto)
+        {
+            var user = await _userRepository.GetByIdAsync(userId);
+            if (user == null) return null;
+
+            var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+            var normalizedFullName = dto.FullName.Trim();
+
+            if (string.IsNullOrWhiteSpace(normalizedEmail) || string.IsNullOrWhiteSpace(normalizedFullName))
+            {
+                throw new Exception("Full name and email are required.");
+            }
+
+            var existing = await _userRepository.GetByEmailAsync(normalizedEmail);
+            if (existing != null && existing.Id != userId)
+            {
+                throw new Exception("Email already exists");
+            }
+
+            user.FullName = normalizedFullName;
+            user.Email = normalizedEmail;
+            await _userRepository.UpdateAsync(user);
+
+            return new UserProfileDto
+            {
+                Id = user.Id,
+                FullName = user.FullName,
+                Email = user.Email,
+                Role = user.Role.ToString(),
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt
+            };
+        }
     }
 }

@@ -1,7 +1,9 @@
 import axios from 'axios'
 
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5004/api'
+
 const api = axios.create({
-  baseURL: 'http://localhost:5002/api'
+  baseURL: apiBaseUrl
 })
 
 api.interceptors.request.use((config) => {
@@ -39,6 +41,12 @@ export const createStaffUser = (payload) => api.post('/auth/staff', payload)
 export const updateStaffRole = (id, role) => api.put(`/auth/staff/${id}`, role, { headers: { 'Content-Type': 'application/json' } })
 /** Deactivates a staff user account. */
 export const deactivateStaffUser = (id) => api.delete(`/auth/staff/${id}`)
+/** Reactivates a staff user account. */
+export const activateStaffUser = (id) => api.patch(`/auth/staff/${id}/activate`)
+/** Gets current admin/staff profile. */
+export const getMyUserProfile = () => api.get('/auth/me')
+/** Updates current admin/staff profile. */
+export const updateMyUserProfile = (payload) => api.put('/auth/me', payload)
 
 // ===== Parts =====
 /** Fetches all parts from the API. */
@@ -68,7 +76,10 @@ export const getReport = (type, params) => api.get(`/reports/${type}`, { params 
 /** Fetches basic dashboard summary report. */
 export const getSummaryReport = () => api.get('/reports/summary')
 /** Fetches financial report via unified endpoint (F1). */
-export const getFinancialReport = (params) => api.get('/reports/financial', { params })
+export const getFinancialReport = (params) => {
+  const { type = 'daily', ...rest } = params || {}
+  return api.get(`/reports/${type}`, { params: rest })
+}
 /** Fetches customer reports - regulars, highSpenders, pendingCredits (F9). */
 export const getCustomerReport = (type) => api.get(`/reports/customers?type=${type}`)
 

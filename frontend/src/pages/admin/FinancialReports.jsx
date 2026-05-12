@@ -73,13 +73,18 @@ export default function FinancialReports() {
           </button>
         </div>
         {error && <div style={{ color: '#DC2626', fontSize: 13, marginTop: 10 }}>{error}</div>}
+        {!error && report?.message && (
+          <div style={{ color: report?.hasData ? '#059669' : '#6B7280', fontSize: 13, marginTop: 10 }}>
+            {report.message}
+          </div>
+        )}
       </div>
 
       <div className="stats-grid" style={{ marginBottom:24 }}>
         {[
           { label: 'Total Revenue', value: `Rs ${Number(report?.totalRevenue || 0).toFixed(2)}`, color: '#10B981' },
           { label: 'Total Invoices', value: String(report?.totalInvoices || 0), color: '#4F46E5' },
-          { label: 'Total Discount', value: `Rs ${Number(report?.totalDiscount || 0).toFixed(2)}`, color: '#F59E0B' },
+          { label: 'Total Discount', value: `Rs ${Number(report?.totalDiscountsGiven || 0).toFixed(2)}`, color: '#F59E0B' },
           { label: 'Items Sold', value: String(topParts.reduce((sum, x) => sum + Number(x.quantitySold || 0), 0)), color: '#8B5CF6' }
         ].map(c => (
           <div key={c.label} className="stat-card">

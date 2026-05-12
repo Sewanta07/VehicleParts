@@ -26,6 +26,7 @@ const adminLinks = [
   { label: 'Purchase Invoices', path: '/admin/purchase-invoices', icon: icons.invoice },
   { label: 'Staff Management', path: '/admin/staff', icon: icons.staff },
   { label: 'Notifications', path: '/admin/notifications', icon: icons.history },
+  { label: 'My Profile', path: '/admin/profile', icon: icons.profile },
 ]
 const staffLinks = [
   { label: 'Dashboard', path: '/staff/dashboard', icon: icons.dashboard },
@@ -34,6 +35,7 @@ const staffLinks = [
   { label: 'Sales Invoices', path: '/staff/invoices', icon: icons.invoice },
   { label: 'Search Customer', path: '/staff/search', icon: icons.search },
   { label: 'Customer Reports', path: '/staff/reports', icon: icons.reports },
+  { label: 'My Profile', path: '/staff/profile', icon: icons.profile },
 ]
 const customerLinks = [
   { label: 'Dashboard', path: '/customer/dashboard', icon: icons.dashboard },

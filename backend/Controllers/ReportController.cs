@@ -53,5 +53,26 @@ namespace VehicleParts.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+        /// <summary>Returns financial report by type: daily, monthly, yearly.</summary>
+        [HttpGet("financial")]
+        public async Task<IActionResult> GetFinancialReport([FromQuery] string type, [FromQuery] DateTime? date, [FromQuery] int? year, [FromQuery] int? month)
+        {
+            try
+            {
+                var normalizedType = (type ?? string.Empty).Trim().ToLowerInvariant();
+                return normalizedType switch
+                {
+                    "daily" => Ok(await _reportService.GetDailyReportAsync(date ?? DateTime.UtcNow.Date)),
+                    "monthly" => Ok(await _reportService.GetMonthlyReportAsync(year ?? DateTime.UtcNow.Year, month ?? DateTime.UtcNow.Month)),
+                    "yearly" => Ok(await _reportService.GetYearlyReportAsync(year ?? DateTime.UtcNow.Year)),
+                    _ => BadRequest(new { message = "Invalid report type. Use daily, monthly, or yearly." })
+                };
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
     }
 }

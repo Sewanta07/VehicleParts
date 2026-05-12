@@ -13,5 +13,8 @@ namespace VehicleParts.Services
         Task<User?> CreateStaffAsync(RegisterDto dto);
         Task<User?> UpdateStaffRoleAsync(int id, UserRole role);
         Task<bool> DeactivateStaffAsync(int id);
+        Task<bool> ActivateStaffAsync(int id);
+        Task<UserProfileDto?> GetMyProfileAsync(int userId);
+        Task<UserProfileDto?> UpdateMyProfileAsync(int userId, UpdateProfileDto dto);
     }
 }

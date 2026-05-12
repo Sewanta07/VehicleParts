@@ -63,13 +63,17 @@ public class PurchaseInvoicesController : ControllerBase
 
             var claimId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0";
             var adminId = int.TryParse(claimId, out var parsed) ? parsed : 0;
+            if (adminId <= 0)
+            {
+                return Unauthorized(new { message = "Invalid admin user token." });
+            }
 
             var invoice = await _purchaseInvoiceService.CreateAsync(dto, adminId);
             return Created($"/api/purchase-invoices/{invoice.Id}", invoice);
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = "An error occurred", detail = ex.Message });
+            return BadRequest(new { message = ex.Message });
         }
     }
 }
