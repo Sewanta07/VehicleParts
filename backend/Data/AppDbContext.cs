@@ -23,7 +23,14 @@ namespace VehicleParts.Data
         public DbSet<PartRequest> PartRequests { get; set; }
         public DbSet<Review> Reviews { get; set; }
 
+        public DbSet<Staff> Staffs { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
+                    modelBuilder.Entity<Staff>()
+                        .HasOne(s => s.User)
+                        .WithMany()
+                        .HasForeignKey(s => s.UserId)
+                        .OnDelete(DeleteBehavior.Cascade);
         {
             modelBuilder.Entity<Part>()
                 .HasOne(p => p.Vendor)

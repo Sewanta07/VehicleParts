@@ -24,6 +24,12 @@ namespace VehicleParts.Helpers
             CreateMap<Customer, CustomerWithVehicleDto>().ReverseMap();
             CreateMap<Customer, CreateCustomerDto>().ReverseMap();
             CreateMap<Customer, UpdateCustomerDto>().ReverseMap();
+            CreateMap<Customer, CustomerSearchResultDto>()
+                .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.FullName))
+                .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
+                .ForMember(dest => dest.Phone, opt => opt.MapFrom(src => src.Phone))
+                .ForMember(dest => dest.RegisteredAt, opt => opt.MapFrom(src => src.CreatedAt));
+            CreateMap<Vehicle, VehicleSummaryDto>();
 
             // Vehicle mappings
             CreateMap<Vehicle, VehicleDto>().ReverseMap();
@@ -34,17 +40,28 @@ namespace VehicleParts.Helpers
                 .ForMember(dest => dest.VendorName, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.Name : string.Empty));
             CreateMap<Part, CreatePartDto>().ReverseMap();
             CreateMap<Part, UpdatePartDto>().ReverseMap();
+            CreateMap<CreatePartRequest, Part>();
 
             // Vendor mappings
+            CreateMap<Vendor, VendorDto>();
             CreateMap<Vendor, VendorDto>().ReverseMap();
             CreateMap<Vendor, CreateVendorDto>().ReverseMap();
             CreateMap<Vendor, UpdateVendorDto>().ReverseMap();
+            CreateMap<CreateVendorRequest, Vendor>();
 
             // Invoice (Sales) mappings
             CreateMap<Invoice, InvoiceDto>()
                 .ForMember(dest => dest.CustomerName, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.FullName : string.Empty));
             CreateMap<InvoiceItem, InvoiceItemDto>()
                 .ForMember(dest => dest.PartName, opt => opt.MapFrom(src => src.Part != null ? src.Part.Name : string.Empty));
+
+            // Purchase Invoice mappings
+            CreateMap<PurchaseInvoice, DTOs.Purchases.PurchaseInvoiceDto>()
+                .ForMember(dest => dest.VendorName, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.Name : string.Empty));
+            CreateMap<PurchaseInvoiceItem, DTOs.Purchases.PurchaseInvoiceItemDto>()
+                .ForMember(dest => dest.PartName, opt => opt.MapFrom(src => src.Part != null ? src.Part.Name : string.Empty));
+            CreateMap<DTOs.Purchases.CreatePurchaseInvoiceRequest, PurchaseInvoice>();
+            CreateMap<DTOs.Purchases.PurchaseItemRequest, PurchaseInvoiceItem>();
 
             // Notification mappings
             CreateMap<Notification, NotificationDto>().ReverseMap();
@@ -56,6 +73,22 @@ namespace VehicleParts.Helpers
             // Review mappings
             CreateMap<Review, ReviewDto>()
                 .ForMember(dest => dest.CustomerName, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.FullName : string.Empty));
+
+            // Staff mappings
+            CreateMap<Staff, DTOs.Staff.StaffDto>()
+                .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.User.FullName))
+                .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email))
+                .ForMember(dest => dest.Phone, opt => opt.MapFrom(src => src.User.Email))
+                .ForMember(dest => dest.IsActive, opt => opt.MapFrom(src => src.User.IsActive));
+
+            // Financial Report mappings
+            CreateMap<Invoice, DTOs.Reports.FinancialReportDto>();
+            CreateMap<InvoiceItem, DTOs.Reports.TopPartDto>()
+                .ForMember(dest => dest.PartId, opt => opt.MapFrom(src => src.PartId))
+                .ForMember(dest => dest.PartName, opt => opt.MapFrom(src => src.Part != null ? src.Part.Name : string.Empty))
+                .ForMember(dest => dest.QuantitySold, opt => opt.MapFrom(src => src.Quantity))
+                .ForMember(dest => dest.Revenue, opt => opt.MapFrom(src => src.Quantity * src.UnitPrice));
+            // RevenueBreakdownDto is mapped manually in service
         }
     }
 }

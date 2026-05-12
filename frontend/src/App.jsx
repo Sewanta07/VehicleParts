@@ -27,9 +27,11 @@ import CustomerDashboard from './pages/customer/Dashboard'
 import CustomerRegister from './pages/customer/Register'
 import PurchaseHistory from './pages/customer/PurchaseHistory'
 import CustomerProfile from './pages/customer/Profile'
+
 import CustomerAppointments from './pages/customer/Appointments'
 import PartRequests from './pages/customer/PartRequests'
 import Reviews from './pages/customer/Reviews'
+import PredictionsPage from './pages/customer/PredictionsPage'
 
 const Unauthorized = () => (
   <div style={{ textAlign:'center', marginTop:'4rem' }}>
@@ -86,6 +88,8 @@ const App = () => (
         <Route path="/customer/profile" element={<ProtectedRoute allowedRoles={['Customer']}><CustomerProfile /></ProtectedRoute>} />
         <Route path="/customer/appointments" element={<ProtectedRoute allowedRoles={['Customer']}><CustomerAppointments /></ProtectedRoute>} />
         <Route path="/customer/part-requests" element={<ProtectedRoute allowedRoles={['Customer']}><PartRequests /></ProtectedRoute>} />
+
+        <Route path="/customer/predictions" element={<ProtectedRoute allowedRoles={['Customer']}><PredictionsPage /></ProtectedRoute>} />
         <Route path="/customer/reviews" element={<ProtectedRoute allowedRoles={['Customer']}><Reviews /></ProtectedRoute>} />
 
         {/* Catch-all */}

@@ -16,6 +16,9 @@ using VehicleParts.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Register AI Prediction Service
+builder.Services.AddScoped<VehicleParts.Services.AI.IVehiclePredictionService, VehicleParts.Services.AI.VehiclePredictionService>();
+
 // Add services to the container.
 builder.Services.AddControllers(options =>
 {

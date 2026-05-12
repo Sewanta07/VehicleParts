@@ -6,6 +6,21 @@ namespace VehicleParts.Repositories
 {
     /// <summary>EF Core implementation of customer repository with search and vehicle loading.</summary>
     public class CustomerRepository : Repository<Customer>, ICustomerRepository
+
+            /// <summary>
+            /// Loads customer with vehicles, sales invoices (with items and parts), and appointments for AI predictions.
+            /// </summary>
+            public async Task<Customer?> GetCustomerWithFullDetailsAsync(int customerId)
+            {
+                return await _context.Customers
+                    .Include(c => c.User)
+                    .Include(c => c.Vehicles)
+                    .Include(c => c.SalesInvoices)
+                        .ThenInclude(i => i.Items)
+                            .ThenInclude(ii => ii.Part)
+                    .Include(c => c.Appointments)
+                    .FirstOrDefaultAsync(c => c.Id == customerId);
+            }
     {
         public CustomerRepository(AppDbContext context) : base(context) { }
 

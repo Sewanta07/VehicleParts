@@ -1,0 +1,153 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using VehicleParts.Data;
+using VehicleParts.DTOs.Reports;
+using VehicleParts.Services.Interfaces;
+
+namespace VehicleParts.Services
+{
+    /// <summary>
+    /// Service for generating financial reports.
+    /// </summary>
+    public class FinancialReportService : IFinancialReportService
+    {
+        private readonly AppDbContext _dbContext;
+        private readonly IMapper _mapper;
+        private readonly ILogger<FinancialReportService> _logger;
+
+        public FinancialReportService(AppDbContext dbContext, IMapper mapper, ILogger<FinancialReportService> logger)
+        {
+            _dbContext = dbContext;
+            _mapper = mapper;
+            _logger = logger;
+        }
+
+        /// <inheritdoc />
+        public async Task<FinancialReportDto> GenerateReportAsync(string type, DateTime? date, int? month, int? year)
+        {
+            try
+            {
+                var invoices = _dbContext.Invoices
+                    .Include(i => i.Items)
+                    .AsQueryable();
+
+                DateTime startDate, endDate;
+                string periodLabel = string.Empty;
+
+                if (type == "daily" && date.HasValue)
+                {
+                    startDate = date.Value.Date;
+                    endDate = startDate.AddDays(1);
+                    periodLabel = startDate.ToString("yyyy-MM-dd");
+                    invoices = invoices.Where(i => i.CreatedAt >= startDate && i.CreatedAt < endDate);
+                }
+                else if (type == "monthly" && month.HasValue && year.HasValue)
+                {
+                    startDate = new DateTime(year.Value, month.Value, 1);
+                    endDate = startDate.AddMonths(1);
+                    periodLabel = startDate.ToString("yyyy MMMM");
+                    invoices = invoices.Where(i => i.CreatedAt >= startDate && i.CreatedAt < endDate);
+                }
+                else if (type == "yearly" && year.HasValue)
+                {
+                    startDate = new DateTime(year.Value, 1, 1);
+                    endDate = startDate.AddYears(1);
+                    periodLabel = startDate.ToString("yyyy");
+                    invoices = invoices.Where(i => i.CreatedAt >= startDate && i.CreatedAt < endDate);
+                }
+
+                var invoiceList = await invoices.ToListAsync();
+
+                var totalRevenue = invoiceList.Sum(i => i.FinalAmount);
+                var totalInvoices = invoiceList.Count;
+                var totalDiscount = invoiceList.Sum(i => i.Discount);
+
+                // Top Selling Parts
+                var partGroups = invoiceList
+                    .SelectMany(i => i.Items)
+                    .GroupBy(ii => ii.PartId)
+                    .Select(g => new
+                    {
+                        PartId = g.Key,
+                        QuantitySold = g.Sum(x => x.Quantity),
+                        Revenue = g.Sum(x => x.Quantity * x.UnitPrice)
+                    })
+                    .OrderByDescending(x => x.QuantitySold)
+                    .Take(5)
+                    .ToList();
+
+                var partIds = partGroups.Select(x => x.PartId).ToList();
+                var partNames = await _dbContext.Parts
+                    .Where(p => partIds.Contains(p.Id))
+                    .ToDictionaryAsync(p => p.Id, p => p.Name);
+
+                var topSellingParts = partGroups.Select(x => new TopPartDto
+                {
+                    PartName = partNames.ContainsKey(x.PartId) ? partNames[x.PartId] : "Unknown",
+                    QuantitySold = x.QuantitySold,
+                    Revenue = x.Revenue
+                }).ToList();
+
+                // Revenue Breakdown
+                List<RevenueBreakdownDto> revenueBreakdown = new();
+                if (type == "daily")
+                {
+                    revenueBreakdown = invoiceList
+                        .GroupBy(i => i.CreatedAt.Hour)
+                        .OrderBy(g => g.Key)
+                        .Select(g => new RevenueBreakdownDto
+                        {
+                            Label = $"{g.Key:00}:00–{(g.Key + 1) % 24:00}:00",
+                            Amount = g.Sum(i => i.FinalAmount)
+                        })
+                        .ToList();
+                }
+                else if (type == "monthly")
+                {
+                    revenueBreakdown = invoiceList
+                        .GroupBy(i => i.CreatedAt.Day)
+                        .OrderBy(g => g.Key)
+                        .Select(g => new RevenueBreakdownDto
+                        {
+                            Label = $"{startDate:MMM} {g.Key}",
+                            Amount = g.Sum(i => i.FinalAmount)
+                        })
+                        .ToList();
+                }
+                else if (type == "yearly")
+                {
+                    revenueBreakdown = invoiceList
+                        .GroupBy(i => i.CreatedAt.Month)
+                        .OrderBy(g => g.Key)
+                        .Select(g => new RevenueBreakdownDto
+                        {
+                            Label = new DateTime(2000, g.Key, 1).ToString("MMMM"),
+                            Amount = g.Sum(i => i.FinalAmount)
+                        })
+                        .ToList();
+                }
+
+                return new FinancialReportDto
+                {
+                    Period = periodLabel,
+                    Type = type,
+                    TotalRevenue = totalRevenue,
+                    TotalInvoices = totalInvoices,
+                    TotalDiscount = totalDiscount,
+                    TopSellingParts = topSellingParts,
+                    RevenueBreakdown = revenueBreakdown
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating financial report");
+                throw;
+            }
+        }
+    }
+}
