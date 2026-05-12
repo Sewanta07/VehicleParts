@@ -21,7 +21,7 @@ public class PartService : IPartService {
     return _mapper.Map<List<PartDto>>(parts);
   }
 
-  public async Task<PartDto> GetPartByIdAsync(int id) {
+  public async Task<PartDto?> GetPartByIdAsync(int id) {
     var part = await _partRepository.GetByIdAsync(id);
     return part == null ? null : _mapper.Map<PartDto>(part);
   }
@@ -38,7 +38,7 @@ public class PartService : IPartService {
     return _mapper.Map<PartDto>(part);
   }
 
-  public async Task<PartDto> UpdatePartAsync(int id, UpdatePartDto dto) {
+  public async Task<PartDto?> UpdatePartAsync(int id, UpdatePartDto dto) {
     var part = await _partRepository.GetByIdAsync(id);
     if (part == null) return null;
     _mapper.Map(dto, part);

@@ -6,9 +6,9 @@ namespace VehicleParts.Services
 {
     public interface IVendorService {
       Task<List<VendorDto>> GetAllVendorsAsync();
-      Task<VendorDto> GetVendorByIdAsync(int id);
+      Task<VendorDto?> GetVendorByIdAsync(int id);
       Task<VendorDto> CreateVendorAsync(CreateVendorDto dto);
-      Task<VendorDto> UpdateVendorAsync(int id, UpdateVendorDto dto);
+      Task<VendorDto?> UpdateVendorAsync(int id, UpdateVendorDto dto);
       Task<bool> DeleteVendorAsync(int id);
     }
 }

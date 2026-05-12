@@ -1,7 +1,7 @@
-import { axiosInstance } from './axiosInstance';
+import api from '../services/api';
 import { VehiclePrediction } from '../types/ai';
 
 export const getVehiclePredictions = async () => {
-  const response = await axiosInstance.get<{ data: VehiclePrediction[] }>('/ai/predictions');
-  return response.data.data;
+  const response = await api.get<VehiclePrediction[]>('/ai/predictions');
+  return response.data;
 };

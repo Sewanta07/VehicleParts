@@ -85,7 +85,9 @@ namespace VehicleParts.Controllers
         {
             try
             {
-                var staffId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+                var staffIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrWhiteSpace(staffIdClaim) || !int.TryParse(staffIdClaim, out var staffId))
+                    return BadRequest(new { message = "Invalid staff token" });
                 var invoice = await _invoiceService.CreateInvoiceAsync(dto, staffId);
                 return CreatedAtAction(nameof(GetInvoice), new { id = invoice.Id }, invoice);
             }

@@ -29,7 +29,7 @@ public class InvoiceService : IInvoiceService {
     return _mapper.Map<List<InvoiceDto>>(invoices);
   }
 
-  public async Task<InvoiceDto> GetInvoiceByIdAsync(int id) {
+  public async Task<InvoiceDto?> GetInvoiceByIdAsync(int id) {
     var invoice = await _invoiceRepository.GetByIdAsync(id);
     return invoice == null ? null : _mapper.Map<InvoiceDto>(invoice);
   }
@@ -85,8 +85,10 @@ public class InvoiceService : IInvoiceService {
 
       if (dto.IsCredit) {
         var customer = await _customerRepository.GetByIdAsync(dto.CustomerId);
+        if (customer == null)
+          throw new Exception("Customer not found");
         customer.CreditBalance += finalAmount;
-      _customerRepository.Update(customer);
+        _customerRepository.Update(customer);
       }
 
       var created = await _invoiceRepository.CreateAsync(invoice);

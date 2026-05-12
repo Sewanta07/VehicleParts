@@ -14,7 +14,7 @@ public class InvoiceRepository : IInvoiceRepository {
     await _db.Invoices.Include(i => i.Items).ThenInclude(x => x.Part)
       .Include(i => i.Customer).ToListAsync();
 
-  public async Task<Invoice> GetByIdAsync(int id) =>
+  public async Task<Invoice?> GetByIdAsync(int id) =>
     await _db.Invoices.Include(i => i.Items).ThenInclude(x => x.Part)
       .Include(i => i.Customer).FirstOrDefaultAsync(i => i.Id == id);
 

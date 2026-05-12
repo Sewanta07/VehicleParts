@@ -20,7 +20,7 @@ public class VendorService : IVendorService {
     return _mapper.Map<List<VendorDto>>(vendors);
   }
 
-  public async Task<VendorDto> GetVendorByIdAsync(int id) {
+  public async Task<VendorDto?> GetVendorByIdAsync(int id) {
     var vendor = await _vendorRepository.GetByIdAsync(id);
     return vendor == null ? null : _mapper.Map<VendorDto>(vendor);
   }
@@ -31,7 +31,7 @@ public class VendorService : IVendorService {
     return _mapper.Map<VendorDto>(created);
   }
 
-  public async Task<VendorDto> UpdateVendorAsync(int id, UpdateVendorDto dto) {
+  public async Task<VendorDto?> UpdateVendorAsync(int id, UpdateVendorDto dto) {
     var vendor = await _vendorRepository.GetByIdAsync(id);
     if (vendor == null) return null;
     _mapper.Map(dto, vendor);

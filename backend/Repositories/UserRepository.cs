@@ -12,10 +12,10 @@ namespace VehicleParts.Repositories {
     public async Task<List<User>> GetAllAsync() =>
       await _db.Users.ToListAsync();
 
-    public async Task<User> GetByIdAsync(int id) =>
+    public async Task<User?> GetByIdAsync(int id) =>
       await _db.Users.FindAsync(id);
 
-    public async Task<User> GetByEmailAsync(string email) =>
+    public async Task<User?> GetByEmailAsync(string email) =>
       await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower());
 
     public async Task<User> CreateAsync(User user) {

@@ -36,7 +36,8 @@ namespace VehicleParts.Services
                     .Include(i => i.Items)
                     .AsQueryable();
 
-                DateTime startDate, endDate;
+                DateTime startDate = DateTime.MinValue;
+                DateTime endDate = DateTime.MinValue;
                 string periodLabel = string.Empty;
 
                 if (type == "daily" && date.HasValue)
@@ -60,12 +61,16 @@ namespace VehicleParts.Services
                     periodLabel = startDate.ToString("yyyy");
                     invoices = invoices.Where(i => i.CreatedAt >= startDate && i.CreatedAt < endDate);
                 }
+                else
+                {
+                    throw new ArgumentException("Invalid report parameters.");
+                }
 
                 var invoiceList = await invoices.ToListAsync();
 
                 var totalRevenue = invoiceList.Sum(i => i.FinalAmount);
                 var totalInvoices = invoiceList.Count;
-                var totalDiscount = invoiceList.Sum(i => i.Discount);
+                var totalDiscount = invoiceList.Sum(i => i.DiscountAmount);
 
                 // Top Selling Parts
                 var partGroups = invoiceList
@@ -103,7 +108,7 @@ namespace VehicleParts.Services
                         .Select(g => new RevenueBreakdownDto
                         {
                             Label = $"{g.Key:00}:00–{(g.Key + 1) % 24:00}:00",
-                            Amount = g.Sum(i => i.FinalAmount)
+                            Revenue = g.Sum(i => i.FinalAmount)
                         })
                         .ToList();
                 }
@@ -115,7 +120,7 @@ namespace VehicleParts.Services
                         .Select(g => new RevenueBreakdownDto
                         {
                             Label = $"{startDate:MMM} {g.Key}",
-                            Amount = g.Sum(i => i.FinalAmount)
+                            Revenue = g.Sum(i => i.FinalAmount)
                         })
                         .ToList();
                 }
@@ -127,7 +132,7 @@ namespace VehicleParts.Services
                         .Select(g => new RevenueBreakdownDto
                         {
                             Label = new DateTime(2000, g.Key, 1).ToString("MMMM"),
-                            Amount = g.Sum(i => i.FinalAmount)
+                            Revenue = g.Sum(i => i.FinalAmount)
                         })
                         .ToList();
                 }
@@ -135,10 +140,9 @@ namespace VehicleParts.Services
                 return new FinancialReportDto
                 {
                     Period = periodLabel,
-                    Type = type,
                     TotalRevenue = totalRevenue,
                     TotalInvoices = totalInvoices,
-                    TotalDiscount = totalDiscount,
+                    TotalDiscountsGiven = totalDiscount,
                     TopSellingParts = topSellingParts,
                     RevenueBreakdown = revenueBreakdown
                 };

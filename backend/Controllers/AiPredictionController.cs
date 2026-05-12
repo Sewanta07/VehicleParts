@@ -34,7 +34,7 @@ namespace VehicleParts.Controllers
             {
                 var customerId = int.Parse(User.FindFirst("customerId")!.Value);
                 var predictions = await _predictionService.GetPredictionsAsync(customerId);
-                return Ok(ApiResponse<List<VehiclePredictionDto>>.Success(predictions, "Predictions generated successfully"));
+                return Ok(ApiResponse<List<VehiclePredictionDto>>.Ok(predictions, "Predictions generated successfully"));
             }
             catch (Exception ex)
             {

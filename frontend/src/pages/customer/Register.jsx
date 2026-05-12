@@ -1,11 +1,42 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import { 
+  UserPlus, 
+  Mail, 
+  Lock, 
+  Phone, 
+  MapPin, 
+  Car, 
+  ChevronRight, 
+  ChevronLeft,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
+  Hash,
+  Calendar,
+  Layers,
+  ArrowRight
+} from 'lucide-react'
 import api from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
+import Button from '../../components/ui/Button'
+import Input from '../../components/ui/Input'
 
 export default function Register() {
   const [step, setStep] = useState(1)
-  const [form, setForm] = useState({ fullName:'', email:'', password:'', confirmPassword:'', phone:'', address:'', vehicleName:'', vehicleNumber:'', model:'', year:'' })
+  const [form, setForm] = useState({ 
+    fullName:'', 
+    email:'', 
+    password:'', 
+    confirmPassword:'', 
+    phone:'', 
+    address:'', 
+    vehicleName:'', 
+    vehicleNumber:'', 
+    model:'', 
+    year:'' 
+  })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
@@ -15,125 +46,313 @@ export default function Register() {
 
   const nextStep = () => {
     if (step === 1) {
-      if (!form.fullName || !form.email || !form.password) return setError('Please fill all fields')
-      if (form.password !== form.confirmPassword) return setError('Passwords do not match')
-      if (form.password.length < 6) return setError('Password must be at least 6 characters')
-      setError(''); setStep(2)
+      if (!form.fullName || !form.email || !form.password) return setError('Please fill in all required fields.')
+      if (form.password !== form.confirmPassword) return setError('Passwords do not match.')
+      if (form.password.length < 6) return setError('Password must be at least 6 characters.')
+      setError('')
+      setStep(2)
     }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setLoading(true); setError('')
+    setLoading(true)
+    setError('')
     try {
       const res = await api.post('/auth/register', {
         fullName: form.fullName.trim(),
         email: form.email.trim(),
         password: form.password,
         phone: form.phone,
-        address: form.address
+        address: form.address,
+        vehicleName: form.vehicleName,
+        vehicleNumber: form.vehicleNumber,
+        model: form.model,
+        year: form.year
       })
       const { token, role, fullName } = res.data
       login(token, role, fullName)
       navigate('/customer/dashboard')
     } catch (err) {
-      setError(err?.response?.data?.message || 'Registration failed. Email may already be in use.')
+      setError(err?.response?.data?.message || 'Registration failed. This email or vehicle might already be registered.')
+    } finally {
+      setLoading(false)
     }
-    finally { setLoading(false) }
   }
 
   const strengthScore = (p) => {
     let s = 0
-    if (p.length >= 6) s++; if (p.length >= 8) s++; if (/[A-Z]/.test(p)) s++; if (/[0-9]/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++
+    if (p.length >= 6) s++; 
+    if (p.length >= 10) s++; 
+    if (/[A-Z]/.test(p)) s++; 
+    if (/[0-9]/.test(p)) s++; 
+    if (/[^A-Za-z0-9]/.test(p)) s++
     return s
   }
+  
   const str = strengthScore(form.password)
-  const strColors = ['#EF4444','#F59E0B','#F59E0B','#10B981','#10B981']
-  const strLabels = ['Weak','Fair','Fair','Strong','Very Strong']
+  const strColors = ['bg-rose-500', 'bg-orange-500', 'bg-amber-500', 'bg-emerald-500', 'bg-blue-500']
+  const strLabels = ['Weak', 'Fair', 'Moderate', 'Strong', 'Very Strong']
 
   return (
-    <div style={{ display:'flex', minHeight:'100vh' }}>
-      {/* Left Branding */}
-      <div style={{
-        flex:1, background:'linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%)',
-        display:'flex', flexDirection:'column', justifyContent:'center', alignItems:'center',
-        padding:'3rem', position:'relative', overflow:'hidden', color:'#fff'
-      }}>
-        <div style={{ position:'absolute', top:80, left:50, width:140, height:140, borderRadius:'50%', background:'rgba(255,255,255,0.06)' }}/>
-        <div style={{ position:'absolute', bottom:100, right:80, width:180, height:180, borderRadius:'50%', background:'rgba(255,255,255,0.04)' }}/>
-
-        <div style={{ width:64, height:64, borderRadius:16, background:'rgba(255,255,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center', marginBottom:28, border:'1px solid rgba(255,255,255,0.2)' }}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-            <line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/>
-          </svg>
+    <div className="flex min-h-screen bg-white dark:bg-slate-950 overflow-hidden font-sans">
+      {/* Left Branding Section */}
+      <div className="hidden lg:flex lg:flex-1 relative bg-slate-900 overflow-hidden items-center justify-center p-12">
+        <div className="absolute inset-0 bg-gradient-to-br from-orange-600/20 via-slate-900 to-slate-900 z-10" />
+        
+        {/* Animated Background Elements */}
+        <div className="absolute top-0 right-0 w-full h-full opacity-30 z-0">
+          <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full bg-orange-600/10 blur-[120px] animate-pulse" />
+          <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] rounded-full bg-blue-600/10 blur-[100px] animate-pulse delay-700" />
         </div>
-        <h1 style={{ fontSize:30, fontWeight:700, marginBottom:12, textAlign:'center' }}>Join Us Today!</h1>
-        <p style={{ fontSize:15, opacity:0.85, textAlign:'center', maxWidth:340, lineHeight:1.6 }}>
-          Create your account to track services, view purchase history, and manage your vehicles.
-        </p>
-      </div>
 
-      {/* Right Form */}
-      <div style={{ flex:1, display:'flex', flexDirection:'column', justifyContent:'center', alignItems:'center', padding:'2rem', background:'#fff' }}>
-        <div style={{ width:'100%', maxWidth:420 }}>
-          <h2 style={{ fontSize:22, fontWeight:700, marginBottom:4 }}>Customer Registration</h2>
-          <p style={{ fontSize:13, color:'#9CA3AF', marginBottom:24 }}>Step {step} of 2 — {step === 1 ? 'Personal Information' : 'Vehicle Details'}</p>
+        <div className="relative z-20 max-w-md w-full space-y-12">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-20 h-20 rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center shadow-2xl shadow-orange-500/20 ring-1 ring-white/20"
+          >
+            <UserPlus size={40} className="text-white" />
+          </motion.div>
 
-          {/* Progress */}
-          <div style={{ display:'flex', gap:8, marginBottom:24 }}>
-            <div style={{ flex:1, height:4, borderRadius:4, background: step >= 1 ? '#10B981' : '#E5E7EB' }}/>
-            <div style={{ flex:1, height:4, borderRadius:4, background: step >= 2 ? '#10B981' : '#E5E7EB' }}/>
+          <div className="space-y-6">
+            <motion.h1 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="text-5xl font-black text-white tracking-tighter leading-[1.1]"
+            >
+              Take Care of Your <br/>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-rose-400">Vehicle</span> <br/>
+              with Ease.
+            </motion.h1>
+            <motion.p 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="text-lg text-slate-400 font-medium leading-relaxed"
+            >
+              Join our community of vehicle owners. Easy part orders, 
+              service scheduling, and vehicle health tracking—all in one place.
+            </motion.p>
           </div>
 
-          {error && <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', borderRadius:10, padding:'12px 16px', marginBottom:16, fontSize:13, color:'#DC2626' }}>{error}</div>}
+          <div className="grid grid-cols-2 gap-6 pt-12 border-t border-white/5">
+            {[
+              { label: 'Active Fleet', value: '12K+' },
+              { label: 'Global Vendors', value: '450+' }
+            ].map((stat, i) => (
+              <motion.div 
+                key={i}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.4 + i * 0.1 }}
+              >
+                <p className="text-sm font-black text-white tracking-widest uppercase mb-1">{stat.label}</p>
+                <p className="text-3xl font-black text-orange-500">{stat.value}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
 
-          <form onSubmit={handleSubmit}>
-            {step === 1 && (
-              <>
-                <div className="input-group"><label>Full Name</label><input name="fullName" value={form.fullName} onChange={handleChange} placeholder="Your full name" required /></div>
-                <div className="input-group"><label>Email</label><input name="email" type="email" value={form.email} onChange={handleChange} placeholder="you@email.com" required /></div>
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-                  <div className="input-group"><label>Phone</label><input name="phone" value={form.phone} onChange={handleChange} placeholder="98XXXXXXXX" /></div>
-                  <div className="input-group"><label>Address</label><input name="address" value={form.address} onChange={handleChange} placeholder="City" /></div>
+      {/* Right Form Section */}
+      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-12 md:p-20 relative bg-white dark:bg-slate-950">
+        <div className="w-full max-w-[440px] space-y-10">
+          <div className="space-y-3">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex items-center gap-2"
+            >
+              <div className="w-8 h-1 bg-orange-500 rounded-full" />
+              <span className="text-[10px] font-black text-orange-500 uppercase tracking-[0.2em]">Sign Up</span>
+            </motion.div>
+            <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Create Account</h2>
+            <div className="flex items-center gap-4">
+              <div className="flex-1 flex gap-1.5">
+                {[1, 2].map(i => (
+                  <div key={i} className={`flex-1 h-1 rounded-full transition-all duration-500 ${step >= i ? 'bg-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.4)]' : 'bg-slate-100 dark:bg-slate-800'}`} />
+                ))}
+              </div>
+              <span className="text-[10px] font-black text-slate-400 uppercase whitespace-nowrap">Step {step} of 2</span>
+            </div>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              {error && (
+                <div className="mb-8 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center gap-3 text-xs font-bold animate-shake">
+                  <AlertCircle size={18} />
+                  {error}
                 </div>
-                <div className="input-group"><label>Password</label><input name="password" type="password" value={form.password} onChange={handleChange} placeholder="Min 6 characters" required /></div>
-                {form.password && (
-                  <div style={{ marginBottom:12 }}>
-                    <div style={{ display:'flex', gap:4, marginBottom:4 }}>
-                      {[0,1,2,3,4].map(i => <div key={i} style={{ flex:1, height:3, borderRadius:2, background: i < str ? strColors[str-1] : '#E5E7EB' }}/>)}
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {step === 1 ? (
+                  <div className="space-y-6">
+                    <Input 
+                      label="Full Name" 
+                      name="fullName" 
+                      placeholder="e.g. John Doe" 
+                      icon={UserPlus}
+                      value={form.fullName} 
+                      onChange={handleChange} 
+                      required 
+                    />
+                    <Input 
+                      label="Email Address" 
+                      name="email" 
+                      type="email" 
+                      placeholder="john@example.com" 
+                      icon={Mail}
+                      value={form.email} 
+                      onChange={handleChange} 
+                      required 
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <Input 
+                        label="Phone Number" 
+                        name="phone" 
+                        placeholder="98XXXXXXXX" 
+                        icon={Phone}
+                        value={form.phone} 
+                        onChange={handleChange} 
+                      />
+                      <Input 
+                        label="Address" 
+                        name="address" 
+                        placeholder="City, Sector" 
+                        icon={MapPin}
+                        value={form.address} 
+                        onChange={handleChange} 
+                      />
                     </div>
-                    <span style={{ fontSize:11, color: strColors[str-1] || '#9CA3AF' }}>{strLabels[str-1] || 'Too short'}</span>
+                    <div className="space-y-4">
+                      <Input 
+                        label="Create Password" 
+                        name="password" 
+                        type="password" 
+                        placeholder="Minimum 6 characters" 
+                        icon={Lock}
+                        value={form.password} 
+                        onChange={handleChange} 
+                        required 
+                      />
+                      {form.password && (
+                        <div className="px-1 space-y-2">
+                          <div className="flex gap-1">
+                            {[0, 1, 2, 3, 4].map(i => (
+                              <div key={i} className={`flex-1 h-1 rounded-full transition-all duration-300 ${i < str ? strColors[str-1] : 'bg-slate-100 dark:bg-slate-800'}`} />
+                            ))}
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className={`text-[9px] font-black uppercase tracking-widest ${str > 0 ? 'text-' + strColors[str-1].split('-')[1] + '-500' : 'text-slate-400'}`}>
+                              Password Strength: {strLabels[str-1] || 'Weak'}
+                            </span>
+                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Strength Verified</span>
+                          </div>
+                        </div>
+                      )}
+                      <Input 
+                        label="Confirm Password" 
+                        name="confirmPassword" 
+                        type="password" 
+                        placeholder="Confirm your password" 
+                        icon={ShieldCheck}
+                        value={form.confirmPassword} 
+                        onChange={handleChange} 
+                        required 
+                      />
+                    </div>
+                    <Button 
+                      type="button" 
+                      onClick={nextStep} 
+                      className="w-full py-4 text-sm font-black uppercase tracking-[0.2em] shadow-xl shadow-orange-500/20 group"
+                      icon={ArrowRight}
+                    >
+                      Continue
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    <Input 
+                      label="Vehicle Name" 
+                      name="vehicleName" 
+                      placeholder="e.g. Model X Plaid" 
+                      icon={Car}
+                      value={form.vehicleName} 
+                      onChange={handleChange} 
+                    />
+                    <Input 
+                      label="Plate Number" 
+                      name="vehicleNumber" 
+                      placeholder="Registration Number" 
+                      icon={Hash}
+                      value={form.vehicleNumber} 
+                      onChange={handleChange} 
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <Input 
+                        label="Model" 
+                        name="model" 
+                        placeholder="Trim / Spec" 
+                        icon={Layers}
+                        value={form.model} 
+                        onChange={handleChange} 
+                      />
+                      <Input 
+                        label="Year" 
+                        name="year" 
+                        placeholder="20XX" 
+                        icon={Calendar}
+                        value={form.year} 
+                        onChange={handleChange} 
+                      />
+                    </div>
+                    <div className="flex gap-4 pt-4">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => setStep(1)} 
+                        className="flex-1 py-4 text-[10px] font-black uppercase tracking-widest"
+                        icon={ChevronLeft}
+                      >
+                        Back
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        disabled={loading} 
+                        className="flex-[2] py-4 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-orange-500/20"
+                        loading={loading}
+                        icon={CheckCircle2}
+                      >
+                        Register
+                      </Button>
+                    </div>
                   </div>
                 )}
-                <div className="input-group"><label>Confirm Password</label><input name="confirmPassword" type="password" value={form.confirmPassword} onChange={handleChange} placeholder="Re-enter password" required /></div>
-                <button type="button" onClick={nextStep} className="btn btn-primary btn-lg" style={{ width:'100%' }}>Continue →</button>
-              </>
-            )}
+              </form>
+            </motion.div>
+          </AnimatePresence>
 
-            {step === 2 && (
-              <>
-                <div className="input-group"><label>Vehicle Name</label><input name="vehicleName" value={form.vehicleName} onChange={handleChange} placeholder="e.g. Toyota Corolla" /></div>
-                <div className="input-group"><label>Vehicle Number</label><input name="vehicleNumber" value={form.vehicleNumber} onChange={handleChange} placeholder="e.g. BA 1 PA 2345" /></div>
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-                  <div className="input-group"><label>Model</label><input name="model" value={form.model} onChange={handleChange} placeholder="Model name" /></div>
-                  <div className="input-group"><label>Year</label><input name="year" value={form.year} onChange={handleChange} placeholder="2020" /></div>
-                </div>
-                <div style={{ display:'flex', gap:12, marginTop:8 }}>
-                  <button type="button" onClick={() => setStep(1)} className="btn btn-secondary btn-lg" style={{ flex:1 }}>← Back</button>
-                  <button type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ flex:2, background:'linear-gradient(135deg, #10B981, #059669)' }}>
-                    {loading ? 'Creating Account...' : 'Create Account'}
-                  </button>
-                </div>
-              </>
-            )}
-          </form>
-
-          <p style={{ marginTop:20, fontSize:13, textAlign:'center', color:'#6B7280' }}>
-            Already have an account? <a href="/login" style={{ color:'#10B981', fontWeight:500 }}>Sign in</a>
-          </p>
+          <div className="pt-8 border-t border-slate-100 dark:border-slate-800 text-center">
+            <p className="text-xs font-bold text-slate-500">
+              Already integrated into the system? <br/>
+              <Link to="/login" className="inline-flex items-center gap-1.5 text-orange-500 hover:text-orange-600 transition-colors font-black uppercase tracking-widest mt-2">
+                Sign In <ChevronRight size={14} />
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>
   )
 }
+

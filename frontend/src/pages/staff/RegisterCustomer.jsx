@@ -1,6 +1,27 @@
 import { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { 
+  UserPlus, 
+  User, 
+  Mail, 
+  Lock, 
+  Phone, 
+  MapPin, 
+  Car, 
+  Hash, 
+  Calendar,
+  CheckCircle2,
+  AlertCircle,
+  ArrowRight,
+  ShieldCheck
+} from 'lucide-react'
 import Layout from '../../components/Layout'
 import { registerCustomerWithVehicle } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
+import Card from '../../components/ui/Card'
+import Badge from '../../components/ui/Badge'
+import Button from '../../components/ui/Button'
+import Input from '../../components/ui/Input'
 
 export default function RegisterCustomer() {
   const [form, setForm] = useState({
@@ -37,7 +58,7 @@ export default function RegisterCustomer() {
           vehicleNumber: form.vehicleNumber.trim()
         }
       })
-      setSuccess(`Customer registered successfully. Login email: ${form.email.trim()}`)
+      setSuccess(`Customer "${form.fullName.trim()}" has been successfully registered.`)
       setForm({
         fullName: '',
         email: '',
@@ -49,74 +70,213 @@ export default function RegisterCustomer() {
         vehicleYear: '',
         vehicleNumber: ''
       })
-    } catch (err) { setError(err?.response?.data?.message || 'Failed to register customer.') }
+    } catch (err) { 
+      setError(err?.response?.data?.message || 'Registration failed. This email or vehicle number might already exist.') 
+    }
     finally { setLoading(false) }
   }
 
+  const container = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: 0.1 }
+    }
+  }
+
+  const item = {
+    hidden: { opacity: 0, y: 20 },
+    show: { opacity: 1, y: 0 }
+  }
+
   return (
-    <Layout title="Register Customer" subtitle="Add a new customer to the system.">
-      <div style={{ maxWidth:560, margin:'0 auto' }}>
-        <div className="card">
-          {success && <div style={{ background:'#ECFDF5', border:'1px solid #A7F3D0', borderRadius:10, padding:'12px 16px', marginBottom:20, fontSize:13, color:'#065F46' }}>✓ {success}</div>}
-          {error && <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', borderRadius:10, padding:'12px 16px', marginBottom:20, fontSize:13, color:'#DC2626' }}>✕ {error}</div>}
+    <Layout 
+      title="Register New Customer" 
+      subtitle="Add a new customer and their vehicle."
+    >
+      <div className="max-w-4xl mx-auto">
+        <motion.div 
+          variants={container}
+          initial="hidden"
+          animate="show"
+          className="space-y-8"
+        >
+          <AnimatePresence mode="wait">
+            {success && (
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="p-6 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 flex flex-col items-center text-center gap-4"
+              >
+                <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                  <CheckCircle2 size={32} />
+                </div>
+                <div>
+                  <h3 className="text-xl font-black text-emerald-600">Registration Complete!</h3>
+                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">{success}</p>
+                </div>
+                <div className="flex gap-3 mt-2">
+                  <Button size="sm" onClick={() => setSuccess('')}>Add Another</Button>
+                  <Button variant="outline" size="sm" onClick={() => window.location.href = '/staff/create-invoice'}>Create Invoice</Button>
+                </div>
+              </motion.div>
+            )}
 
-          <form onSubmit={handleSubmit}>
-            <div className="input-group">
-              <label>Full Name</label>
-              <input name="fullName" value={form.fullName} onChange={handleChange} placeholder="Enter full name" required />
-            </div>
-            <div className="input-group">
-              <label>Email Address</label>
-              <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="customer@email.com" required />
-            </div>
-            <div className="input-group">
-              <label>Customer Password</label>
-              <input
-                name="password"
-                type="password"
-                value={form.password}
-                onChange={handleChange}
-                placeholder="Enter login password for customer"
-                minLength={6}
-                required
-              />
-            </div>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-              <div className="input-group">
-                <label>Phone Number</label>
-                <input name="phone" value={form.phone} onChange={handleChange} placeholder="98XXXXXXXX" required />
-              </div>
-              <div className="input-group">
-                <label>Address</label>
-                <input name="address" value={form.address} onChange={handleChange} placeholder="City, District" required />
-              </div>
-            </div>
+            {error && (
+              <motion.div 
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-100 dark:border-rose-500/20 text-rose-500 flex items-center gap-3"
+              >
+                <AlertCircle size={20} />
+                <p className="text-sm font-bold">{error}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-            <h4 style={{ margin: '12px 0 8px', fontSize: 14 }}>Vehicle Details</h4>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-              <div className="input-group">
-                <label>Make</label>
-                <input name="vehicleMake" value={form.vehicleMake} onChange={handleChange} placeholder="Toyota" required />
-              </div>
-              <div className="input-group">
-                <label>Model</label>
-                <input name="vehicleModel" value={form.vehicleModel} onChange={handleChange} placeholder="Corolla" required />
-              </div>
-              <div className="input-group">
-                <label>Year</label>
-                <input name="vehicleYear" type="number" value={form.vehicleYear} onChange={handleChange} placeholder="2020" required />
-              </div>
-              <div className="input-group">
-                <label>Vehicle Number</label>
-                <input name="vehicleNumber" value={form.vehicleNumber} onChange={handleChange} placeholder="BA 1 PA 2345" required />
-              </div>
-            </div>
-            <button type="submit" className="btn btn-primary btn-lg" disabled={loading} style={{ width:'100%', marginTop:8 }}>
-              {loading ? 'Registering...' : 'Register Customer'}
-            </button>
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* Customer Information */}
+            <motion.div variants={item}>
+              <Card 
+                title="Customer Profile" 
+                subtitle="Personal and contact information"
+                className="h-full border-none shadow-xl"
+              >
+                <div className="space-y-4 mt-6">
+                  <Input 
+                    label="Full Name" 
+                    name="fullName"
+                    placeholder="e.g. John Doe"
+                    value={form.fullName} 
+                    onChange={handleChange} 
+                    icon={User}
+                    required 
+                  />
+                  <Input 
+                    label="Email Address" 
+                    name="email"
+                    type="email"
+                    placeholder="john@example.com"
+                    value={form.email} 
+                    onChange={handleChange} 
+                    icon={Mail}
+                    required 
+                  />
+                  <Input 
+                    label="Password" 
+                    name="password"
+                    type="password"
+                    placeholder="Min. 6 characters"
+                    value={form.password} 
+                    onChange={handleChange} 
+                    icon={Lock}
+                    minLength={6}
+                    required 
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input 
+                      label="Phone" 
+                      name="phone"
+                      placeholder="98XXXXXXXX"
+                      value={form.phone} 
+                      onChange={handleChange} 
+                      icon={Phone}
+                      required 
+                    />
+                    <Input 
+                      label="Address" 
+                      name="address"
+                      placeholder="City, District"
+                      value={form.address} 
+                      onChange={handleChange} 
+                      icon={MapPin}
+                      required 
+                    />
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+
+            {/* Vehicle Information */}
+            <motion.div variants={item} className="space-y-8">
+              <Card 
+                title="Vehicle Registry" 
+                subtitle="Enter vehicle details"
+                className="border-none shadow-xl"
+              >
+                <div className="space-y-4 mt-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input 
+                      label="Make" 
+                      name="vehicleMake"
+                      placeholder="Toyota"
+                      value={form.vehicleMake} 
+                      onChange={handleChange} 
+                      icon={ShieldCheck}
+                      required 
+                    />
+                    <Input 
+                      label="Model" 
+                      name="vehicleModel"
+                      placeholder="Corolla"
+                      value={form.vehicleModel} 
+                      onChange={handleChange} 
+                      icon={Car}
+                      required 
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input 
+                      label="Year" 
+                      name="vehicleYear"
+                      type="number"
+                      placeholder="2022"
+                      value={form.vehicleYear} 
+                      onChange={handleChange} 
+                      icon={Calendar}
+                      required 
+                    />
+                    <Input 
+                      label="Plate Number" 
+                      name="vehicleNumber"
+                      placeholder="BA 1 PA 2345"
+                      value={form.vehicleNumber} 
+                      onChange={handleChange} 
+                      icon={Hash}
+                      required 
+                    />
+                  </div>
+                  <div className="p-4 rounded-2xl bg-orange-500/5 border border-orange-500/10 mt-4">
+                    <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest mb-1">Information</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+                      Registering a vehicle now allows for immediate servicing and part matching history.
+                    </p>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Submit Button Card */}
+              <motion.div variants={item}>
+                <Button 
+                  type="submit" 
+                  size="lg"
+                  className="w-full h-16 text-lg shadow-2xl shadow-orange-500/20" 
+                  disabled={loading}
+                  loading={loading}
+                  icon={UserPlus}
+                >
+                  Register Customer
+                </Button>
+                <p className="text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-4">
+                  By registering, the customer agrees to the service terms
+                </p>
+              </motion.div>
+            </motion.div>
           </form>
-        </div>
+        </motion.div>
       </div>
     </Layout>
   )
 }
+

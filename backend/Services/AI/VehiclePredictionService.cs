@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
+using VehicleParts.Data;
 using VehicleParts.DTOs.AI;
 using VehicleParts.Repositories;
 
@@ -11,11 +13,13 @@ namespace VehicleParts.Services.AI
     public class VehiclePredictionService : IVehiclePredictionService
     {
         private readonly ICustomerRepository _customerRepository;
+        private readonly AppDbContext _dbContext;
         private readonly ILogger<VehiclePredictionService> _logger;
 
-        public VehiclePredictionService(ICustomerRepository customerRepository, ILogger<VehiclePredictionService> logger)
+        public VehiclePredictionService(ICustomerRepository customerRepository, AppDbContext dbContext, ILogger<VehiclePredictionService> logger)
         {
             _customerRepository = customerRepository;
+            _dbContext = dbContext;
             _logger = logger;
         }
 
@@ -38,7 +42,7 @@ namespace VehicleParts.Services.AI
                     var vehicleAge = currentYear - vehicle.Year;
 
                     // All part categories bought by this customer
-                    var boughtCategories = customer.SalesInvoices
+                    var boughtCategories = customer.Invoices
                         .SelectMany(i => i.Items)
                         .Select(i => i.Part.Category)
                         .ToList();
@@ -46,14 +50,16 @@ namespace VehicleParts.Services.AI
                     var enginePurchases = boughtCategories.Count(c => c == "Engine");
                     var brakePurchases = boughtCategories.Count(c => c == "Brakes");
 
-                    var lastPurchase = customer.SalesInvoices
+                    var lastPurchase = customer.Invoices
                         .OrderByDescending(i => i.CreatedAt)
                         .FirstOrDefault()?.CreatedAt;
 
-                    var lastService = customer.Appointments
+                    var lastService = await _dbContext.Appointments
+                        .Where(a => a.CustomerId == customer.Id)
                         .Where(a => a.Status == "Completed")
                         .OrderByDescending(a => a.AppointmentDate)
-                        .FirstOrDefault()?.AppointmentDate;
+                        .Select(a => (DateTime?)a.AppointmentDate)
+                        .FirstOrDefaultAsync();
 
                     // Rule 1: Engine inspection (10+ years)
                     if (vehicleAge >= 10)
@@ -106,7 +112,7 @@ namespace VehicleParts.Services.AI
                         });
 
                     // Rule 6: Diesel + 7+ years
-                    if (vehicle.EngineType == "Diesel" && vehicleAge >= 7)
+                    if (string.Equals(vehicle.EngineType, "Diesel", StringComparison.OrdinalIgnoreCase) && vehicleAge >= 7)
                         alerts.Add(new PredictionAlertDto {
                             Severity = "MEDIUM",
                             Title = "Diesel Filter Replacement Likely Needed",
@@ -116,7 +122,7 @@ namespace VehicleParts.Services.AI
                         });
 
                     // Rule 7: Electric battery (5+ years)
-                    if (vehicle.EngineType == "Electric" && vehicleAge >= 5)
+                    if (string.Equals(vehicle.EngineType, "Electric", StringComparison.OrdinalIgnoreCase) && vehicleAge >= 5)
                         alerts.Add(new PredictionAlertDto {
                             Severity = "MEDIUM",
                             Title = "Battery Health Check Recommended",

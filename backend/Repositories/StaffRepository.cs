@@ -31,9 +31,10 @@ namespace VehicleParts.Repositories
             await _db.Staffs.AddAsync(staff);
         }
 
-        public async Task UpdateAsync(Staff staff)
+        public Task UpdateAsync(Staff staff)
         {
             _db.Staffs.Update(staff);
+            return Task.CompletedTask;
         }
 
         public async Task<int> CountAsync()

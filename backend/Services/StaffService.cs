@@ -40,8 +40,7 @@ namespace VehicleParts.Services
                 FullName = request.FullName,
                 Email = request.Email,
                 PasswordHash = passwordHash,
-                Role = "Staff",
-                Phone = request.Phone,
+                Role = UserRole.Staff,
                 IsActive = true
             };
             var staff = new Staff
@@ -75,7 +74,6 @@ namespace VehicleParts.Services
             if (staff == null)
                 throw new KeyNotFoundException("Staff not found.");
             staff.User.FullName = request.FullName;
-            staff.User.Phone = request.Phone;
             staff.Department = request.Department;
             await _staffRepo.UpdateAsync(staff);
             await _staffRepo.SaveChangesAsync();

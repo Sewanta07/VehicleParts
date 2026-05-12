@@ -12,7 +12,7 @@ public class VendorRepository : IVendorRepository {
   public async Task<List<Vendor>> GetAllAsync() =>
     await _db.Vendors.ToListAsync();
 
-  public async Task<Vendor> GetByIdAsync(int id) =>
+  public async Task<Vendor?> GetByIdAsync(int id) =>
     await _db.Vendors.FindAsync(id);
 
   public async Task<Vendor> CreateAsync(Vendor vendor) {

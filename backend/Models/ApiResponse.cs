@@ -10,7 +10,7 @@ namespace VehicleParts.Models
         public T? Data { get; set; }
         public string[] Errors { get; set; } = [];
 
-        public static ApiResponse<T> Success(T? data, string message = "") => new()
+        public static ApiResponse<T> Ok(T? data, string message = "") => new()
         {
             Success = true,
             Data = data,

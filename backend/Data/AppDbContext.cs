@@ -26,16 +26,17 @@ namespace VehicleParts.Data
         public DbSet<Staff> Staffs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
-                    modelBuilder.Entity<Staff>()
-                        .HasOne(s => s.User)
-                        .WithMany()
-                        .HasForeignKey(s => s.UserId)
-                        .OnDelete(DeleteBehavior.Cascade);
         {
             modelBuilder.Entity<Part>()
                 .HasOne(p => p.Vendor)
                 .WithMany()
                 .HasForeignKey(p => p.VendorId);
+
+            modelBuilder.Entity<Staff>()
+                .HasOne(s => s.User)
+                .WithMany()
+                .HasForeignKey(s => s.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Vehicle>()
                 .HasOne(v => v.Customer)

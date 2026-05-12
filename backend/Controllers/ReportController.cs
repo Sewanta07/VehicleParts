@@ -30,7 +30,7 @@ namespace VehicleParts.Controllers
         public async Task<IActionResult> GetDailyReport([FromQuery] DateTime date)
         {
             try {
-                var report = await _reportService.GetDailyReportAsync(date);
+                var report = await _financialReportService.GenerateReportAsync("daily", date, null, null);
                 return Ok(report);
             } catch (Exception ex) {
                 return BadRequest(new { message = ex.Message });
@@ -42,7 +42,7 @@ namespace VehicleParts.Controllers
         public async Task<IActionResult> GetMonthlyReport([FromQuery] int year, [FromQuery] int month)
         {
             try {
-                var report = await _reportService.GetMonthlyReportAsync(year, month);
+                var report = await _financialReportService.GenerateReportAsync("monthly", null, month, year);
                 return Ok(report);
             } catch (Exception ex) {
                 return BadRequest(new { message = ex.Message });
@@ -54,7 +54,7 @@ namespace VehicleParts.Controllers
         public async Task<IActionResult> GetYearlyReport([FromQuery] int year)
         {
             try {
-                var report = await _reportService.GetYearlyReportAsync(year);
+                var report = await _financialReportService.GenerateReportAsync("yearly", null, null, year);
                 return Ok(report);
             } catch (Exception ex) {
                 return BadRequest(new { message = ex.Message });
@@ -82,18 +82,18 @@ namespace VehicleParts.Controllers
             var validationResult = _validator.Validate(query);
             if (!validationResult.IsValid)
             {
-                return BadRequest(Models.ApiResponse.Fail<DTOs.Reports.FinancialReportDto>(validationResult.ToDictionary()));
+                return BadRequest(Models.ApiResponse<DTOs.Reports.FinancialReportDto>.Fail(validationResult.ToDictionary()));
             }
 
             try
             {
                 var report = await _financialReportService.GenerateReportAsync(type, date, month, year);
-                return Ok(Models.ApiResponse.Success(report));
+                return Ok(Models.ApiResponse<DTOs.Reports.FinancialReportDto>.Ok(report));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to generate financial report");
-                return StatusCode(500, Models.ApiResponse.Fail<DTOs.Reports.FinancialReportDto>("An error occurred while generating the report."));
+                return StatusCode(500, Models.ApiResponse<DTOs.Reports.FinancialReportDto>.Fail("An error occurred while generating the report."));
             }
         }
     }

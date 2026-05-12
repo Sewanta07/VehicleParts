@@ -1,14 +1,35 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { 
+  FileText, 
+  Search, 
+  Filter, 
+  Download, 
+  ExternalLink, 
+  Clock, 
+  CheckCircle2, 
+  AlertCircle,
+  TrendingUp,
+  DollarSign,
+  User,
+  Calendar as CalendarIcon
+} from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import Layout from '../../components/Layout'
 import { getInvoices } from '../../services/api'
+import Card from '../../components/ui/Card'
+import Badge from '../../components/ui/Badge'
+import Table from '../../components/ui/Table'
+import Button from '../../components/ui/Button'
+import Input from '../../components/ui/Input'
 
 const SalesInvoices = () => {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [invoices, setInvoices] = useState([])
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -17,9 +38,9 @@ const SalesInvoices = () => {
       setError('')
       try {
         const res = await getInvoices()
-        setInvoices(res.data)
+        setInvoices(res.data || [])
       } catch (err) {
-        setError(err?.response?.data?.message || 'Failed to load invoices.')
+        setError('Failed to load sales history. Please check your connection.')
       } finally {
         setLoading(false)
       }
@@ -27,66 +48,148 @@ const SalesInvoices = () => {
     loadInvoices()
   }, [])
 
+  const filtered = invoices.filter(inv => 
+    (inv.customerName || inv.customer?.fullName || '').toLowerCase().includes(search.toLowerCase()) ||
+    inv.id.toString().includes(search)
+  )
+
+  const stats = [
+    { label: 'Total Revenue', value: `Rs ${invoices.reduce((s, i) => s + i.finalAmount, 0).toLocaleString()}`, icon: TrendingUp, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+    { label: 'Pending Collections', value: `Rs ${invoices.filter(i => !i.isPaid).reduce((s, i) => s + i.finalAmount, 0).toLocaleString()}`, icon: Clock, color: 'text-amber-500', bg: 'bg-amber-500/10' },
+    { label: 'Total Invoices', value: invoices.length, icon: FileText, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+    { label: 'Discounted', value: invoices.filter(i => i.discountApplied).length, icon: DollarSign, color: 'text-rose-500', bg: 'bg-rose-500/10' }
+  ]
+
+  const tableColumns = [
+    { 
+      header: 'Invoice ID', 
+      accessor: (row) => (
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500">
+            <FileText size={16} />
+          </div>
+          <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">#{row.id}</span>
+        </div>
+      ) 
+    },
+    { 
+      header: 'Customer', 
+      accessor: (row) => (
+        <div className="flex items-center gap-2">
+          <User size={14} className="text-orange-500" />
+          <span className="font-bold text-slate-900 dark:text-white">{row.customerName || row.customer?.fullName || 'Walk-in'}</span>
+        </div>
+      ) 
+    },
+    { 
+      header: 'Date', 
+      accessor: (row) => (
+        <div className="flex items-center gap-2 text-slate-500 text-xs">
+          <CalendarIcon size={14} />
+          {new Date(row.date || row.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+        </div>
+      ) 
+    },
+    { 
+      header: 'Total Amount', 
+      accessor: (row) => (
+        <div className="flex flex-col">
+          <span className="font-black text-slate-900 dark:text-white">Rs {row.finalAmount?.toLocaleString()}</span>
+          {row.discountApplied && (
+            <span className="text-[10px] text-emerald-500 font-bold uppercase tracking-tighter">
+              Save Rs {row.discountAmount?.toLocaleString()}
+            </span>
+          )}
+        </div>
+      ) 
+    },
+    { 
+      header: 'Status', 
+      accessor: (row) => (
+        <Badge variant={row.isPaid ? 'success' : 'danger'}>
+          {row.isPaid ? 'Paid' : 'Unpaid'}
+        </Badge>
+      ) 
+    },
+    { 
+      header: 'Action', 
+      accessor: (row) => (
+        <Button 
+          variant="outline" 
+          size="sm" 
+          icon={ExternalLink}
+          onClick={() => navigate(`/staff/invoice/${row.id}`)}
+        >
+          Details
+        </Button>
+      ) 
+    }
+  ]
+
   return (
-    <Layout role={user?.role}>
-      <div style={{ padding: '2rem' }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#1e293b', marginBottom: '1.5rem' }}>🧾 Sales Invoices</h1>
-        {loading ? (
-          <p style={{ textAlign: 'center', color: '#94a3b8', padding: '3rem' }}>Loading...</p>
-        ) : error ? (
-          <p style={{ textAlign: 'center', color: '#dc2626', padding: '3rem', background: '#fef2f2', borderRadius: '0.75rem' }}>{error}</p>
-        ) : invoices.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#94a3b8', padding: '3rem', background: '#f8fafc', borderRadius: '0.75rem' }}>No invoices found.</p>
-        ) : (
-          <div style={{ overflowX: 'auto', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-              <thead>
-                <tr style={{ background: '#f8fafc' }}>
-                  <th style={th}>#</th>
-                  <th style={th}>Customer</th>
-                  <th style={th}>Date</th>
-                  <th style={{...th, textAlign: 'right'}}>Total</th>
-                  <th style={{...th, textAlign: 'right'}}>Discount</th>
-                  <th style={{...th, textAlign: 'right'}}>Final</th>
-                  <th style={th}>Status</th>
-                  <th style={th}>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.map(inv => (
-                  <tr key={inv.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={td}>{inv.id}</td>
-                    <td style={td}><strong>{inv.customerName || inv.customer?.fullName || 'N/A'}</strong></td>
-                    <td style={td}>{new Date(inv.date || inv.createdAt).toLocaleDateString()}</td>
-                    <td style={{...td, textAlign: 'right'}}>Rs. {inv.totalAmount?.toLocaleString()}</td>
-                    <td style={{...td, textAlign: 'right', color: inv.discountApplied ? '#059669' : '#94a3b8'}}>
-                      {inv.discountApplied ? `-Rs. ${inv.discountAmount?.toLocaleString()}` : '-'}
-                    </td>
-                    <td style={{...td, textAlign: 'right', fontWeight: 600}}>Rs. {inv.finalAmount?.toLocaleString()}</td>
-                    <td style={td}>
-                      <span style={{ padding: '0.25rem 0.75rem', borderRadius: '1rem', fontSize: '0.75rem', fontWeight: 600,
-                        background: inv.isPaid ? '#dcfce7' : '#fef2f2', color: inv.isPaid ? '#16a34a' : '#dc2626' }}>
-                        {inv.isPaid ? 'Paid' : 'Unpaid'}
-                      </span>
-                    </td>
-                    <td style={td}>
-                      <button onClick={() => navigate(`/staff/invoice/${inv.id}`)}
-                        style={{ padding: '0.375rem 0.75rem', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '0.375rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}>
-                        View
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+    <Layout 
+      title="Sales Invoices" 
+      subtitle="View and manage all sales transactions."
+    >
+      <div className="space-y-8">
+        {/* Stats Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {stats.map((stat, i) => (
+            <Card key={i} className="py-4 px-6 flex items-center gap-4">
+              <div className={`p-3 rounded-xl ${stat.bg} ${stat.color}`}>
+                <stat.icon size={22} />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">{stat.label}</p>
+                <p className="text-xl font-black text-slate-900 dark:text-white leading-tight">{stat.value}</p>
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        {/* Toolbar */}
+        <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+          <div className="relative w-full sm:w-96 group">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-orange-500 transition-colors" size={18} />
+            <input 
+              value={search} 
+              onChange={(e) => setSearch(e.target.value)} 
+              placeholder="Search by ID or customer name..." 
+              className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:outline-none focus:border-orange-500 transition-all shadow-sm"
+            />
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Button variant="secondary" icon={Download}>Export PDF</Button>
+            <Button variant="outline" icon={Filter}>Filters</Button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-100 dark:border-rose-500/20 text-rose-500 flex items-center gap-3">
+            <AlertCircle size={20} />
+            <p className="text-sm font-bold">{error}</p>
           </div>
         )}
+
+        <Card className="p-0 border-none shadow-xl overflow-hidden">
+          <Table 
+            columns={tableColumns} 
+            data={filtered} 
+            loading={loading}
+          />
+          {!loading && filtered.length === 0 && (
+            <div className="text-center py-20">
+              <div className="w-16 h-16 bg-slate-50 dark:bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
+                <FileText size={24} />
+              </div>
+              <p className="text-sm font-bold text-slate-400 italic">No matching records found.</p>
+            </div>
+          )}
+        </Card>
       </div>
     </Layout>
   )
 }
 
-const th = { padding: '0.75rem 1rem', textAlign: 'left', fontWeight: 600, color: '#475569', borderBottom: '2px solid #e2e8f0' }
-const td = { padding: '0.75rem 1rem', color: '#334155' }
-
 export default SalesInvoices
+

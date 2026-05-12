@@ -118,7 +118,7 @@ builder.Services.AddHostedService<CreditReminderBackgroundService>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend",
-        policy => policy.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod());
+        policy => policy.WithOrigins("http://localhost:5173", "http://localhost:5004", "https://localhost:5005").AllowAnyHeader().AllowAnyMethod());
 });
 
 var app = builder.Build();

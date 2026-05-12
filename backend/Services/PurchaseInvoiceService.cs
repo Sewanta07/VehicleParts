@@ -27,7 +27,7 @@ namespace VehicleParts.Services
             return invoices.Select(MapToDto).ToList();
         }
 
-        public async Task<PurchaseInvoiceDto> GetByIdAsync(int id)
+        public async Task<PurchaseInvoiceDto?> GetByIdAsync(int id)
         {
             var invoice = await _purchaseInvoiceRepository.GetByIdAsync(id);
             if (invoice == null) return null;
@@ -83,6 +83,8 @@ namespace VehicleParts.Services
             await _purchaseInvoiceRepository.SaveChangesAsync();
 
             var createdInvoice = await _purchaseInvoiceRepository.GetByIdAsync(invoice.Id);
+            if (createdInvoice == null)
+                throw new Exception("Failed to load created purchase invoice.");
             return MapToDto(createdInvoice);
         }
 

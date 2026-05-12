@@ -1,11 +1,32 @@
 import { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { 
+  Users, 
+  TrendingUp, 
+  AlertCircle, 
+  ChevronRight, 
+  Search, 
+  FileText, 
+  DollarSign, 
+  Clock, 
+  Calendar,
+  BarChart3,
+  PieChart as PieChartIcon,
+  Filter,
+  Download
+} from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import Layout from '../../components/Layout'
 import { getRegularCustomers, getHighSpenders, getPendingCredits } from '../../services/customerReportService'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import Card from '../../components/ui/Card'
+import Badge from '../../components/ui/Badge'
+import Table from '../../components/ui/Table'
+import Button from '../../components/ui/Button'
 
 const CustomerReports = () => {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('regulars')
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
@@ -20,103 +41,209 @@ const CustomerReports = () => {
       else if (type === 'highSpenders') res = await getHighSpenders()
       else if (type === 'pendingCredits') res = await getPendingCredits()
       
-      setData(res.data)
+      setData(res.data || [])
     } catch (err) {
-      console.error(err)
       setError(err.response?.data?.message || 'Failed to load report data.')
       setData([])
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => { fetchReport(activeTab) }, [activeTab])
 
   const tabs = [
-    { id: 'regulars', label: '🔄 Regular Customers', desc: 'Customers with 5+ purchases' },
-    { id: 'highSpenders', label: '💰 High Spenders', desc: 'Top 10 by total spent' },
-    { id: 'pendingCredits', label: '⚠️ Pending Credits', desc: 'Customers with outstanding balance' }
+    { id: 'regulars', label: 'Regular Clients', icon: Users, desc: 'Frequent customers with 5+ lifetime purchases' },
+    { id: 'highSpenders', label: 'High Spenders', icon: TrendingUp, desc: 'Top 10 tier clients by accumulated transaction value' },
+    { id: 'pendingCredits', label: 'Credit Risk', icon: AlertCircle, desc: 'Active accounts with outstanding ledger balances' }
   ]
 
-  return (
-    <Layout role={user?.role}>
-      <div style={{ padding: '2rem' }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.5rem', color: '#1e293b' }}>
-          📊 Customer Reports
-        </h1>
-        <p style={{ color: '#64748b', marginBottom: '1.5rem' }}>Analyze customer purchase patterns and credit status</p>
+  const getColumns = () => {
+    const base = [
+      { 
+        header: 'Full Name', 
+        accessor: (row) => (
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-500 flex items-center justify-center font-bold text-xs">
+              {row.fullName.charAt(0)}
+            </div>
+            <span className="font-bold text-slate-900 dark:text-white">{row.fullName}</span>
+          </div>
+        ) 
+      },
+      { header: 'Contact', accessor: (row) => <span className="text-slate-500 text-xs font-medium">{row.phone}</span> }
+    ]
 
-        {/* Tabs */}
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
-          {tabs.map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-              style={{
-                padding: '0.75rem 1.25rem', borderRadius: '0.5rem', border: 'none', cursor: 'pointer',
-                fontWeight: 600, fontSize: '0.875rem', transition: 'all 0.2s',
-                background: activeTab === tab.id ? 'linear-gradient(135deg, #3b82f6, #1d4ed8)' : '#f1f5f9',
-                color: activeTab === tab.id ? '#fff' : '#475569',
-                boxShadow: activeTab === tab.id ? '0 4px 12px rgba(59,130,246,0.3)' : 'none'
-              }}>
-              {tab.label}
-            </button>
-          ))}
+    if (activeTab === 'regulars') {
+      base.push(
+        { header: 'Total Visits', accessor: (row) => <Badge variant="secondary">{row.totalVisits} sessions</Badge> },
+        { header: 'Last Visit', accessor: (row) => <span className="text-slate-500 text-xs">{new Date(row.lastVisit).toLocaleDateString()}</span> }
+      )
+    } else if (activeTab === 'highSpenders') {
+      base.push(
+        { header: 'Total Spent', accessor: (row) => <span className="font-black text-slate-900 dark:text-white">Rs {row.totalSpent?.toLocaleString()}</span> },
+        { header: 'Volume', accessor: (row) => <Badge variant="secondary">{row.totalInvoices} Invoices</Badge> }
+      )
+    } else if (activeTab === 'pendingCredits') {
+      base.push(
+        { header: 'Email', accessor: (row) => <span className="text-slate-500 text-xs">{row.email}</span> },
+        { header: 'Outstanding', accessor: (row) => <span className="font-black text-rose-500">Rs {row.creditBalance?.toLocaleString()}</span> },
+        { header: 'Aging', accessor: (row) => <Badge variant="danger">{row.daysOverdue} Days</Badge> }
+      )
+    }
+
+    base.push({
+      header: 'Audit',
+      accessor: (row) => (
+        <Button 
+          variant="outline" 
+          size="sm" 
+          icon={ChevronRight}
+          onClick={() => navigate(`/staff/customer/${row.customerId}/history`)}
+        >
+          View Records
+        </Button>
+      )
+    })
+
+    return base
+  }
+
+  const container = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: 0.05 }
+    }
+  }
+
+  const item = {
+    hidden: { opacity: 0, y: 10 },
+    show: { opacity: 1, y: 0 }
+  }
+
+  return (
+    <Layout 
+      title="Customer Reports" 
+      subtitle="Detailed analysis of customer behavior, spending, and credit status."
+    >
+      <div className="space-y-8">
+        {/* Navigation Tabs */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+          <div className="flex p-1 bg-slate-100 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 self-start">
+            {tabs.map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  activeTab === tab.id 
+                    ? 'bg-white dark:bg-slate-800 text-orange-500 shadow-sm' 
+                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                <tab.icon size={14} />
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" icon={Download} size="sm">Export Report</Button>
+            <Button variant="outline" icon={Filter} size="sm">Adjust Filters</Button>
+          </div>
         </div>
 
-        <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginBottom: '1rem' }}>
-          {tabs.find(t => t.id === activeTab)?.desc}
-        </p>
+        {/* Highlights Row */}
+        <motion.div 
+          variants={container}
+          initial="hidden"
+          animate="show"
+          key={activeTab}
+          className="grid grid-cols-1 md:grid-cols-3 gap-6"
+        >
+          <motion.div variants={item}>
+            <Card className="p-6 border-none shadow-xl bg-gradient-to-br from-orange-500 to-rose-600 text-white overflow-hidden relative">
+              <BarChart3 className="absolute -bottom-4 -right-4 opacity-10" size={120} />
+              <p className="text-[10px] font-bold uppercase tracking-widest opacity-80 mb-1">Active Metric</p>
+              <h3 className="text-xl font-black mb-4">{tabs.find(t => t.id === activeTab)?.label}</h3>
+              <p className="text-sm font-medium opacity-90 leading-relaxed">
+                {tabs.find(t => t.id === activeTab)?.desc}
+              </p>
+            </Card>
+          </motion.div>
 
-        {/* Results Table */}
-        {error && <p style={{ color:'red', background:'#fff0f0', padding:'10px', borderRadius:6 }}>{error}</p>}
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>Loading...</div>
-        ) : data.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8', background: '#f8fafc', borderRadius: '0.75rem' }}>
-            No data found for this report type.
-          </div>
-        ) : (
-          <div style={{ overflowX: 'auto', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-              <thead>
-                <tr style={{ background: '#f8fafc' }}>
-                  <th style={thStyle}>Name</th>
-                  <th style={thStyle}>Phone</th>
-                  {activeTab === 'regulars' && <th style={thStyle}>Total Visits</th>}
-                  {activeTab === 'regulars' && <th style={thStyle}>Last Visit</th>}
-                  
-                  {activeTab === 'highSpenders' && <th style={thStyle}>Total Spent</th>}
-                  {activeTab === 'highSpenders' && <th style={thStyle}>Total Invoices</th>}
-                  
-                  {activeTab === 'pendingCredits' && <th style={thStyle}>Email</th>}
-                  {activeTab === 'pendingCredits' && <th style={thStyle}>Credit Balance</th>}
-                  {activeTab === 'pendingCredits' && <th style={thStyle}>Days Overdue</th>}
-                  <th style={thStyle}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.map((c, i) => (
-                  <tr key={c.customerId || i} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={tdStyle}><strong>{c.fullName}</strong></td>
-                    <td style={tdStyle}>{c.phone}</td>
-                    
-                    {activeTab === 'regulars' && <td style={tdStyle}>{c.totalVisits}</td>}
-                    {activeTab === 'regulars' && <td style={tdStyle}>{new Date(c.lastVisit).toLocaleDateString()}</td>}
+          <motion.div variants={item}>
+            <Card className="p-6 flex items-center gap-4 h-full">
+              <div className="p-3 rounded-2xl bg-blue-500/10 text-blue-500">
+                <Users size={24} />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-1">Segment Count</p>
+                <p className="text-2xl font-black text-slate-900 dark:text-white">{data.length}</p>
+                <p className="text-[10px] text-slate-400 font-medium">Qualified profiles</p>
+              </div>
+            </Card>
+          </motion.div>
 
-                    {activeTab === 'highSpenders' && <td style={{ ...tdStyle, color: '#059669', fontWeight: 600 }}>Rs. {c.totalSpent?.toLocaleString()}</td>}
-                    {activeTab === 'highSpenders' && <td style={tdStyle}>{c.totalInvoices}</td>}
+          <motion.div variants={item}>
+            <Card className="p-6 flex items-center gap-4 h-full">
+              <div className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-500">
+                <PieChartIcon size={24} />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-1">Share of Total</p>
+                <p className="text-2xl font-black text-slate-900 dark:text-white">
+                  {((data.length / 50) * 100).toFixed(1)}%
+                </p>
+                <p className="text-[10px] text-slate-400 font-medium">Of active registry</p>
+              </div>
+            </Card>
+          </motion.div>
+        </motion.div>
 
-                    {activeTab === 'pendingCredits' && <td style={tdStyle}>{c.email}</td>}
-                    {activeTab === 'pendingCredits' && <td style={{ ...tdStyle, color: '#ef4444', fontWeight: 700 }}>Rs. {c.creditBalance?.toLocaleString()}</td>}
-                    {activeTab === 'pendingCredits' && <td style={{ ...tdStyle, color: '#ef4444' }}>{c.daysOverdue} days</td>}
-                    
-                    <td style={tdStyle}>
-                      <Link to={`/staff/customer/${c.customerId}/history`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none', background:'transparent', color:'#0C447C', border:'1px solid #0C447C', padding:'6px 12px', borderRadius:6, cursor:'pointer', fontSize:12 }}>
-                        View History
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {/* Report Data Table */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+          >
+            <Card className="p-0 border-none shadow-2xl overflow-hidden">
+              <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col md:flex-row items-center justify-between gap-4">
+                <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <FileText size={18} className="text-orange-500" /> Customer List
+                </h4>
+                <div className="relative w-full md:w-64">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                  <input 
+                    placeholder="Search in segment..." 
+                    className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs focus:outline-none focus:border-orange-500 transition-all"
+                  />
+                </div>
+              </div>
+
+              <Table 
+                columns={getColumns()} 
+                data={data} 
+                loading={loading}
+              />
+
+              {!loading && data.length === 0 && (
+                <div className="text-center py-20">
+                  <div className="w-16 h-16 bg-slate-50 dark:bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
+                    <Filter size={24} />
+                  </div>
+                  <p className="text-sm font-bold text-slate-400 italic">No records qualified for this segment criteria.</p>
+                </div>
+              )}
+            </Card>
+          </motion.div>
+        </AnimatePresence>
+
+        {error && (
+          <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-100 dark:border-rose-500/20 text-rose-500 flex items-center gap-3">
+            <AlertCircle size={20} />
+            <p className="text-sm font-bold">{error}</p>
           </div>
         )}
       </div>
@@ -124,7 +251,5 @@ const CustomerReports = () => {
   )
 }
 
-const thStyle = { padding: '0.75rem 1rem', textAlign: 'left', fontWeight: 600, color: '#475569', borderBottom: '2px solid #e2e8f0' }
-const tdStyle = { padding: '0.75rem 1rem', color: '#334155' }
-
 export default CustomerReports
+
