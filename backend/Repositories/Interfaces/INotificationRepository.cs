@@ -11,5 +11,6 @@ namespace VehicleParts.Repositories.Interfaces
         Task<Notification?> GetByIdAsync(int id);
         Task<List<Notification>> GetUnreadByRoleAsync(string role);
         Task SaveChangesAsync();
+        Task AddAsync(Notification notification);
     }
 }

@@ -21,31 +21,13 @@ namespace VehicleParts.Services
         public async Task<List<PartRequestDto>> GetAllAsync()
         {
             var requests = await _partRequestRepository.GetAllAsync();
-            return requests.Select(pr => new PartRequestDto
-            {
-                Id = pr.Id,
-                CustomerId = pr.CustomerId,
-                CustomerName = pr.Customer?.FullName ?? "Unknown",
-                PartName = pr.PartName,
-                Description = pr.Description,
-                RequestedAt = pr.RequestedAt,
-                Status = pr.Status
-            }).ToList();
+            return requests.Select(MapToDto).ToList();
         }
 
         public async Task<List<PartRequestDto>> GetByCustomerIdAsync(int customerId)
         {
             var requests = await _partRequestRepository.GetByCustomerIdAsync(customerId);
-            return requests.Select(pr => new PartRequestDto
-            {
-                Id = pr.Id,
-                CustomerId = pr.CustomerId,
-                CustomerName = "",
-                PartName = pr.PartName,
-                Description = pr.Description,
-                RequestedAt = pr.RequestedAt,
-                Status = pr.Status
-            }).ToList();
+            return requests.Select(MapToDto).ToList();
         }
 
         public async Task<PartRequestDto> CreateAsync(CreatePartRequestDto dto, int customerId)
@@ -59,22 +41,42 @@ namespace VehicleParts.Services
                 PartName = dto.PartName.Trim(),
                 Description = dto.Description?.Trim() ?? string.Empty,
                 RequestedAt = DateTime.UtcNow,
-                Status = "Pending"
+                Status = "Pending",
+                AdminNotes = string.Empty
             };
 
             await _partRequestRepository.AddAsync(request);
             await _partRequestRepository.SaveChangesAsync();
 
-            return new PartRequestDto
-            {
-                Id = request.Id,
-                CustomerId = request.CustomerId,
-                CustomerName = "",
-                PartName = request.PartName,
-                Description = request.Description,
-                RequestedAt = request.RequestedAt,
-                Status = request.Status
-            };
+            return MapToDto(request);
         }
+
+        public async Task<PartRequestDto> UpdateStatusAsync(int id, UpdatePartRequestStatusDto dto)
+        {
+            var validStatuses = new[] { "Pending", "Ordered", "Available", "Rejected" };
+            if (!Array.Exists(validStatuses, s => s.Equals(dto.Status, StringComparison.OrdinalIgnoreCase)))
+                throw new Exception($"Invalid status. Valid values: {string.Join(", ", validStatuses)}");
+
+            var request = await _partRequestRepository.GetByIdAsync(id);
+            if (request == null) throw new Exception("Part request not found");
+
+            request.Status = dto.Status;
+            request.AdminNotes = dto.AdminNotes?.Trim() ?? request.AdminNotes;
+            await _partRequestRepository.SaveChangesAsync();
+
+            return MapToDto(request);
+        }
+
+        private static PartRequestDto MapToDto(PartRequest pr) => new()
+        {
+            Id = pr.Id,
+            CustomerId = pr.CustomerId,
+            CustomerName = pr.Customer?.FullName ?? "Unknown",
+            PartName = pr.PartName,
+            Description = pr.Description,
+            RequestedAt = pr.RequestedAt,
+            Status = pr.Status,
+            AdminNotes = pr.AdminNotes
+        };
     }
 }

@@ -22,9 +22,19 @@ namespace VehicleParts.Repositories
             return await _db.Reviews.Include(r => r.Customer).OrderByDescending(r => r.CreatedAt).ToListAsync();
         }
 
+        public async Task<Review?> GetByIdAsync(int id)
+        {
+            return await _db.Reviews.Include(r => r.Customer).FirstOrDefaultAsync(r => r.Id == id);
+        }
+
         public async Task AddAsync(Review review)
         {
             await _db.Reviews.AddAsync(review);
+        }
+
+        public void Remove(Review review)
+        {
+            _db.Reviews.Remove(review);
         }
 
         public async Task SaveChangesAsync()

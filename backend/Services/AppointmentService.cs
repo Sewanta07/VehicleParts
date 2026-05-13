@@ -37,10 +37,13 @@ namespace VehicleParts.Services
             var appointment = new Appointment
             {
                 CustomerId = customerId,
+                VehicleId = dto.VehicleId,
                 AppointmentDate = dto.AppointmentDate,
+                TimeSlot = dto.TimeSlot?.Trim() ?? string.Empty,
                 ServiceType = dto.ServiceType.Trim(),
                 Notes = dto.Notes?.Trim() ?? string.Empty,
                 Status = "Pending",
+                Remarks = string.Empty,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -64,6 +67,30 @@ namespace VehicleParts.Services
                 throw new Exception("Cannot cancel a completed appointment");
 
             appointment.Status = "Cancelled";
+            await _appointmentRepository.SaveChangesAsync();
+            return appointment;
+        }
+
+        public async Task<Appointment> UpdateStatusAsync(int id, string status)
+        {
+            var validStatuses = new[] { "Pending", "Approved", "Completed", "Rejected", "Cancelled" };
+            if (!Array.Exists(validStatuses, s => s.Equals(status, StringComparison.OrdinalIgnoreCase)))
+                throw new Exception($"Invalid status. Valid values: {string.Join(", ", validStatuses)}");
+
+            var appointment = await _appointmentRepository.GetByIdAsync(id);
+            if (appointment == null) throw new Exception("Appointment not found");
+
+            appointment.Status = status;
+            await _appointmentRepository.SaveChangesAsync();
+            return appointment;
+        }
+
+        public async Task<Appointment> AddRemarksAsync(int id, string remarks)
+        {
+            var appointment = await _appointmentRepository.GetByIdAsync(id);
+            if (appointment == null) throw new Exception("Appointment not found");
+
+            appointment.Remarks = remarks?.Trim() ?? string.Empty;
             await _appointmentRepository.SaveChangesAsync();
             return appointment;
         }

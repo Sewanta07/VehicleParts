@@ -1,67 +1,55 @@
-import { useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { 
-  Car, 
-  Calendar, 
-  Package, 
-  Star, 
-  Wallet, 
-  ChevronRight, 
-  Edit3, 
-  ArrowUpRight,
-  TrendingUp,
-  Settings,
-  Bell,
-  MapPin,
-  Clock
-} from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
-import Layout from '../../components/Layout'
-import { getMyAppointmentsHistory, getMyHistory, getMyProfile } from '../../services/api'
-import { useAuth } from '../../context/AuthContext'
-import Card from '../../components/ui/Card'
-import Badge from '../../components/ui/Badge'
-import Button from '../../components/ui/Button'
+  Car, Calendar, Package, Star, Wallet, ChevronRight, Edit3, 
+  ArrowUpRight, TrendingUp, Settings, Bell, MapPin, Clock, ShieldCheck
+} from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import CustomerLayout from '../../components/CustomerLayout';
+import { getMyAppointmentsHistory, getMyHistory, getMyProfile } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import Card from '../../components/ui/Card';
+import Badge from '../../components/ui/Badge';
+import AvatarCircle from '../../components/ui/AvatarCircle';
 
 export default function CustomerDashboard() {
-  const { user } = useAuth()
-  const navigate = useNavigate()
-  const [data, setData] = useState({ customer: null, invoices: [], appointments: [] })
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [data, setData] = useState({ customer: null, invoices: [], appointments: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const load = async () => {
-      setLoading(true)
+      setLoading(true);
       try {
         const [profileRes, invoiceRes, appointmentRes] = await Promise.all([
           getMyProfile(),
           getMyHistory(),
           getMyAppointmentsHistory()
-        ])
+        ]);
 
         setData({
           customer: profileRes.data || null,
           invoices: Array.isArray(invoiceRes.data) ? invoiceRes.data : [],
           appointments: Array.isArray(appointmentRes.data) ? appointmentRes.data : []
-        })
+        });
       } catch {
-        setData({ customer: null, invoices: [], appointments: [] })
-        setError('Failed to load dashboard data. Please try again.')
+        setData({ customer: null, invoices: [], appointments: [] });
+        setError('Failed to load dashboard data. Please try again.');
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
-    load()
-  }, [])
+    };
+    load();
+  }, []);
 
   const totalSpent = useMemo(
     () => (data.invoices || []).reduce((sum, inv) => sum + (inv.finalAmount || 0), 0),
     [data.invoices]
-  )
+  );
 
-  const vehicle = data.customer?.vehicles?.[0]
-  const initials = (data.customer?.fullName || user?.fullName || 'C').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+  const vehicle = data.customer?.vehicles?.[0];
 
   const container = {
     hidden: { opacity: 0 },
@@ -69,217 +57,234 @@ export default function CustomerDashboard() {
       opacity: 1,
       transition: { staggerChildren: 0.1 }
     }
-  }
+  };
 
   const item = {
     hidden: { opacity: 0, y: 20 },
     show: { opacity: 1, y: 0 }
-  }
+  };
 
   return (
-    <Layout 
-      title="My Dashboard" 
-      subtitle="Your personal hub for vehicle care and maintenance history."
-    >
+    <CustomerLayout>
       <motion.div 
         variants={container}
         initial="hidden"
         animate="show"
-        className="space-y-8"
+        className="space-y-8 max-w-6xl mx-auto"
       >
-        {/* Profile & Loyalty Card */}
+        {/* Header / VIP Card */}
         <motion.div variants={item}>
-          <Card className="overflow-hidden border-none bg-gradient-to-r from-orange-500 to-rose-500 text-white relative">
-            <div className="absolute top-0 right-0 p-8 opacity-10">
+          <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-8 opacity-5">
               <Star size={120} />
             </div>
-            <div className="flex flex-col md:flex-row items-center gap-6 relative z-10 p-2">
-              <div className="w-20 h-20 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-3xl font-black shadow-xl">
-                {initials}
-              </div>
+            <div className="flex flex-col md:flex-row items-center gap-6 relative z-10">
+              <AvatarCircle name={data.customer?.fullName || user?.fullName} size="xl" className="bg-surface-2 text-white border-2 border-border" />
               <div className="flex-1 text-center md:text-left">
-                <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-                  <h2 className="text-2xl font-black tracking-tight">{data.customer?.fullName || user?.fullName}</h2>
-                  <Badge variant="success" className="bg-white/20 text-white border-none backdrop-blur-sm">VIP Member</Badge>
+                <div className="flex flex-col sm:flex-row items-center gap-3 mb-2">
+                  <h2 className="text-2xl font-display font-bold text-white tracking-tight">{data.customer?.fullName || user?.fullName}</h2>
+                  <Badge variant="success" className="gap-1">
+                    <ShieldCheck size={12} /> VIP Member
+                  </Badge>
                 </div>
-                <div className="flex flex-wrap justify-center md:justify-start gap-x-4 gap-y-1 text-sm font-medium text-white/80">
-                  <span className="flex items-center gap-1"><Bell size={14}/> {data.customer?.email}</span>
-                  {data.customer?.phone && <span className="flex items-center gap-1"><MapPin size={14}/> {data.customer.phone}</span>}
+                <div className="flex flex-wrap justify-center md:justify-start gap-x-4 gap-y-2 text-sm text-text-muted">
+                  <span className="flex items-center gap-1.5"><Bell size={14} className="text-brand" /> {data.customer?.email}</span>
+                  {data.customer?.phone && <span className="flex items-center gap-1.5"><MapPin size={14} className="text-brand" /> {data.customer.phone}</span>}
                 </div>
               </div>
-              <Button 
-                variant="outline" 
-                className="bg-white/10 hover:bg-white/20 text-white border-white/30 backdrop-blur-sm"
-                icon={Edit3}
+              <button 
                 onClick={() => navigate('/customer/profile')}
+                className="vps-button-secondary flex items-center gap-2"
               >
-                Edit Profile
-              </Button>
+                <Edit3 size={16} /> Edit Profile
+              </button>
             </div>
-          </Card>
+          </div>
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Info Column */}
           <div className="lg:col-span-2 space-y-8">
+            
             {/* Vehicle Section */}
             <motion.div variants={item}>
-              <Card 
-                title="My Car" 
-                subtitle="Details of your main vehicle"
-                action={<Button variant="ghost" size="sm" icon={Settings}>Manage</Button>}
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6">
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/50 group hover:border-orange-500/30 transition-all">
+              <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+                <div className="flex justify-between items-center mb-6">
+                  <div>
+                    <h3 className="text-lg font-bold text-white">My Car</h3>
+                    <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Primary vehicle details</p>
+                  </div>
+                  <button className="text-xs font-bold text-brand hover:underline flex items-center gap-1">
+                    <Settings size={14} /> Manage
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {/* Vehicle Info */}
+                  <div className="p-4 rounded-xl bg-surface-2 border border-border group hover:border-brand/30 transition-colors">
                     <div className="flex items-center gap-4 mb-4">
-                      <div className="p-3 rounded-xl bg-orange-500/10 text-orange-500 group-hover:scale-110 transition-transform">
+                      <div className="p-3 rounded-lg bg-brand/10 text-brand group-hover:scale-110 transition-transform">
                         <Car size={24} />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Model & Make</p>
-                        <h4 className="text-lg font-black text-slate-900 dark:text-white leading-tight">
+                        <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Model & Make</p>
+                        <h4 className="text-sm font-bold text-white leading-tight mt-0.5">
                           {vehicle ? `${vehicle.make} ${vehicle.model}` : 'Not Registered'}
                         </h4>
                       </div>
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-500">Plate Number</span>
-                        <span className="font-bold text-slate-900 dark:text-white">{vehicle?.vehicleNumber || '—'}</span>
+                        <span className="text-text-muted font-medium">Plate Number</span>
+                        <span className="font-mono font-bold text-white">{vehicle?.vehicleNumber || '—'}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-500">Model Year</span>
-                        <span className="font-bold text-slate-900 dark:text-white">{vehicle?.year || '—'}</span>
+                        <span className="text-text-muted font-medium">Model Year</span>
+                        <span className="font-mono font-bold text-white">{vehicle?.year || '—'}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/50 group hover:border-emerald-500/30 transition-all">
+                  {/* Service Status */}
+                  <div className="p-4 rounded-xl bg-surface-2 border border-border group hover:border-success/30 transition-colors">
                     <div className="flex items-center gap-4 mb-4">
-                      <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 group-hover:scale-110 transition-transform">
+                      <div className="p-3 rounded-lg bg-success/10 text-success group-hover:scale-110 transition-transform">
                         <Clock size={24} />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Service Status</p>
-                        <h4 className="text-lg font-black text-slate-900 dark:text-white leading-tight">
+                        <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Service Status</p>
+                        <h4 className="text-sm font-bold text-white leading-tight mt-0.5">
                           {data.appointments[0] ? 'Scheduled' : 'Optimal'}
                         </h4>
                       </div>
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-500">Last Service</span>
-                        <span className="font-bold text-slate-900 dark:text-white">
+                        <span className="text-text-muted font-medium">Last Service</span>
+                        <span className="font-bold text-white">
                           {data.appointments[0]?.appointmentDate 
-                            ? new Date(data.appointments[0].appointmentDate).toLocaleDateString() 
+                            ? new Date(data.appointments[0].appointmentDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) 
                             : 'N/A'}
                         </span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-500">Next Recommended</span>
-                        <span className="font-bold text-emerald-500">Flexible</span>
+                        <span className="text-text-muted font-medium">Next Recommended</span>
+                        <span className="font-bold text-success">Flexible</span>
                       </div>
                     </div>
                   </div>
                 </div>
-              </Card>
+              </div>
             </motion.div>
 
             {/* Purchases List */}
             <motion.div variants={item}>
-              <Card 
-                title="Recent Purchases" 
-                subtitle="Your latest part orders and services"
-                action={<Link to="/customer/history" className="text-xs font-bold text-orange-500 hover:underline flex items-center gap-1">See All Orders <ArrowUpRight size={14}/></Link>}
-              >
-                <div className="space-y-4 mt-6">
+              <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+                <div className="flex justify-between items-center mb-6">
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Recent Purchases</h3>
+                    <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Latest parts and services</p>
+                  </div>
+                  <Link to="/customer/purchase-history" className="text-xs font-bold text-brand hover:underline flex items-center gap-1">
+                    See All <ArrowUpRight size={14}/>
+                  </Link>
+                </div>
+
+                <div className="space-y-3">
                   {(data.invoices || []).slice(0, 3).map((p, i) => (
                     <div 
                       key={i} 
-                      className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/50 hover:shadow-md transition-all group"
+                      className="flex items-center gap-4 p-4 rounded-xl bg-surface-2 border border-border hover:border-brand/30 transition-all group"
                     >
-                      <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-orange-500 shadow-sm">
+                      <div className="w-12 h-12 rounded-lg bg-brand/10 flex items-center justify-center text-brand shrink-0">
                         <Package size={24} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-orange-500 mb-0.5">INV-{(p.id || p.invoiceId)}</p>
-                        <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        <p className="text-[10px] font-mono font-bold text-brand uppercase tracking-widest mb-1">INV-{(p.id || p.invoiceId)}</p>
+                        <p className="text-sm font-bold text-white truncate">
                           {(p.items || []).map((item) => item.part?.name || item.partName || 'Part').join(', ')}
                         </p>
-                        <p className="text-[10px] text-slate-500 font-medium">Purchased on {new Date(p.date || p.createdAt).toLocaleDateString()}</p>
+                        <p className="text-xs text-text-muted mt-0.5">
+                          {new Date(p.date || p.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </p>
                       </div>
-                      <div className="text-right">
-                        <p className="text-base font-black text-slate-900 dark:text-white">Rs {Number(p.finalAmount || 0).toLocaleString()}</p>
-                        <Badge variant="success" size="sm">Completed</Badge>
+                      <div className="text-right shrink-0">
+                        <p className="text-base font-mono font-bold text-white">Rs {Number(p.finalAmount || 0).toLocaleString()}</p>
+                        <Badge variant="success" size="sm" className="mt-1">Completed</Badge>
                       </div>
-                      <ChevronRight size={18} className="text-slate-300 group-hover:text-orange-500 group-hover:translate-x-1 transition-all" />
+                      <ChevronRight size={18} className="text-text-muted group-hover:text-brand transition-colors shrink-0" />
                     </div>
                   ))}
                   {(!data.invoices || data.invoices.length === 0) && (
                     <div className="text-center py-12">
-                      <p className="text-sm font-bold text-slate-500">No purchase records found.</p>
+                      <div className="w-12 h-12 bg-surface-2 rounded-full flex items-center justify-center mx-auto mb-3 text-text-muted">
+                        <Package size={20} />
+                      </div>
+                      <p className="text-sm font-bold text-text-muted">No purchase records found.</p>
                     </div>
                   )}
                 </div>
-              </Card>
+              </div>
             </motion.div>
           </div>
 
           {/* Sidebar Column */}
           <div className="space-y-8">
-            {/* Quick Stats Cards */}
+            
+            {/* Wallet / Spend Card */}
             <motion.div variants={item}>
-              <Card className="bg-slate-900 text-white border-none shadow-2xl overflow-hidden relative">
+              <div className="bg-gradient-to-br from-surface to-surface-2 border border-border rounded-2xl p-6 shadow-sm relative overflow-hidden">
                 <div className="absolute -bottom-4 -right-4 text-white/5">
                   <TrendingUp size={120} />
                 </div>
                 <div className="relative z-10">
-                  <div className="p-3 rounded-xl bg-white/10 w-fit mb-4">
-                    <Wallet size={24} className="text-emerald-400" />
+                  <div className="w-12 h-12 rounded-lg bg-success/10 flex items-center justify-center text-success mb-6">
+                    <Wallet size={24} />
                   </div>
-                  <h3 className="text-slate-400 text-sm font-bold uppercase tracking-widest mb-1">Total Spent</h3>
-                  <p className="text-3xl font-black tracking-tight">Rs {totalSpent.toLocaleString()}</p>
-                  <p className="text-xs text-slate-500 mt-2">Lifetime spending across {data.invoices.length} invoices</p>
+                  <h3 className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-1">Total Lifetime Spend</h3>
+                  <p className="text-3xl font-mono font-black text-white">Rs {totalSpent.toLocaleString()}</p>
+                  <p className="text-xs font-medium text-text-muted mt-2">Across {data.invoices.length} invoices</p>
                 </div>
-              </Card>
+              </div>
             </motion.div>
 
             {/* Quick Actions */}
             <motion.div variants={item}>
-              <Card title="Quick Actions">
-                <div className="grid grid-cols-1 gap-3 mt-4">
-                  <Button 
-                    className="w-full justify-between group" 
-                    variant="outline"
-                    onClick={() => navigate('/customer/appointments')}
-                  >
-                    <span className="flex items-center gap-3"><Calendar size={18}/> Book Service</span>
-                    <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                  </Button>
-                  <Button 
-                    className="w-full justify-between group" 
-                    variant="outline"
-                    onClick={() => navigate('/customer/part-requests')}
-                  >
-                    <span className="flex items-center gap-3"><Package size={18}/> Request Part</span>
-                    <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                  </Button>
-                  <Button 
-                    className="w-full justify-between group" 
-                    variant="outline"
-                    onClick={() => navigate('/customer/reviews')}
-                  >
-                    <span className="flex items-center gap-3"><Star size={18}/> Write Review</span>
-                    <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                  </Button>
+              <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+                <div className="mb-6">
+                  <h3 className="text-lg font-bold text-white">Quick Actions</h3>
+                  <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Shortcuts</p>
                 </div>
-              </Card>
+                
+                <div className="space-y-3">
+                  <button 
+                    onClick={() => navigate('/customer/appointments')}
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-surface-2 hover:bg-brand/5 border border-transparent hover:border-brand/30 text-text-muted hover:text-white transition-all group"
+                  >
+                    <span className="flex items-center gap-3 text-sm font-bold"><Calendar size={18} className="text-brand" /> Book Service</span>
+                    <ChevronRight size={16} className="group-hover:text-brand group-hover:translate-x-1 transition-all" />
+                  </button>
+                  <button 
+                    onClick={() => navigate('/customer/part-requests')}
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-surface-2 hover:bg-brand/5 border border-transparent hover:border-brand/30 text-text-muted hover:text-white transition-all group"
+                  >
+                    <span className="flex items-center gap-3 text-sm font-bold"><Package size={18} className="text-brand" /> Request Part</span>
+                    <ChevronRight size={16} className="group-hover:text-brand group-hover:translate-x-1 transition-all" />
+                  </button>
+                  <button 
+                    onClick={() => navigate('/customer/reviews')}
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-surface-2 hover:bg-brand/5 border border-transparent hover:border-brand/30 text-text-muted hover:text-white transition-all group"
+                  >
+                    <span className="flex items-center gap-3 text-sm font-bold"><Star size={18} className="text-brand" /> Write Review</span>
+                    <ChevronRight size={16} className="group-hover:text-brand group-hover:translate-x-1 transition-all" />
+                  </button>
+                </div>
+              </div>
             </motion.div>
 
-            {/* Removed dummy Loyalty Info */}
           </div>
         </div>
       </motion.div>
-    </Layout>
-  )
+    </CustomerLayout>
+  );
 }

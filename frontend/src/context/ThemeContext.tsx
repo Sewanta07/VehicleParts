@@ -7,22 +7,16 @@ interface ThemeContextType {
   toggleTheme: () => void;
 }
 
-const ThemeContext = createContext<ThemeContextType>({
-  theme: 'dark',
-  toggleTheme: () => {},
-});
+const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<Theme>(() => {
-    return (localStorage.getItem('vps-theme') as Theme) || 'dark';
+    const saved = localStorage.getItem('vps-theme');
+    return (saved as Theme) || 'dark';
   });
 
   useEffect(() => {
-    const root = window.document.documentElement;
-    root.setAttribute('data-theme', theme);
-    // Also keep class for potential tailwind class-based logic
-    root.classList.remove('light', 'dark');
-    root.classList.add(theme);
+    document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('vps-theme', theme);
   }, [theme]);
 
@@ -37,4 +31,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 };
 
-export const useTheme = () => useContext(ThemeContext);
+export const useTheme = () => {
+  const context = useContext(ThemeContext);
+  if (context === undefined) {
+    throw new Error('useTheme must be used within a ThemeProvider');
+  }
+  return context;
+};

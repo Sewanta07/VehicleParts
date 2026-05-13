@@ -23,19 +23,26 @@ namespace VehicleParts.Services
 
         private async Task SendEmailAsync(string toEmail, string subject, string htmlBody)
         {
-            var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(_settings.FromName, _settings.Username));
-            message.To.Add(new MailboxAddress("", toEmail));
-            message.Subject = subject;
-            
-            var bodyBuilder = new BodyBuilder { HtmlBody = htmlBody };
-            message.Body = bodyBuilder.ToMessageBody();
+            try
+            {
+                var message = new MimeMessage();
+                message.From.Add(new MailboxAddress(_settings.FromName, _settings.Username));
+                message.To.Add(new MailboxAddress("", toEmail));
+                message.Subject = subject;
+                
+                var bodyBuilder = new BodyBuilder { HtmlBody = htmlBody };
+                message.Body = bodyBuilder.ToMessageBody();
 
-            using var client = new SmtpClient();
-            await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls);
-            await client.AuthenticateAsync(_settings.Username, _settings.Password);
-            await client.SendAsync(message);
-            await client.DisconnectAsync(true);
+                using var client = new SmtpClient();
+                await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls);
+                await client.AuthenticateAsync(_settings.Username, _settings.Password);
+                await client.SendAsync(message);
+                await client.DisconnectAsync(true);
+            }
+            catch (System.Exception ex)
+            {
+                System.Console.WriteLine($"Email Service Warning: Failed to send email to {toEmail}. Error: {ex.Message}");
+            }
         }
 
         public async Task SendInvoiceEmailAsync(string toEmail, string customerName, InvoiceDto invoice)

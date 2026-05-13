@@ -53,7 +53,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
       ]},
       { label: 'Records', items: [
         { label: 'Sales History', path: '/staff/invoices', icon: History },
-        { label: 'Search Records', path: '/staff/search', icon: Search },
+        { label: 'Search Records', path: '/staff/customers/search', icon: Search },
         { label: 'Daily Reports', path: '/staff/reports', icon: BarChart3 },
         { label: 'Assistance', path: '/help', icon: HelpCircle },
       ]}

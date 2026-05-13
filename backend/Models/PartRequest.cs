@@ -10,5 +10,6 @@ namespace VehicleParts.Models
         public string Description { get; set; } = string.Empty;
         public DateTime RequestedAt { get; set; } = DateTime.UtcNow;
         public string Status { get; set; } = "Pending";
+        public string AdminNotes { get; set; } = string.Empty;
     }
 }

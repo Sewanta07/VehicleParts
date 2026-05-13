@@ -1,46 +1,50 @@
-import React from 'react'
+import React from 'react';
 
 interface AvatarCircleProps {
-  name: string
-  size?: 'sm' | 'md' | 'lg' | 'xl'
-  className?: string
+  name: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  className?: string;
 }
 
 const AvatarCircle: React.FC<AvatarCircleProps> = ({ name, size = 'md', className = '' }) => {
-  const getInitials = (n: string) => {
-    return n.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)
-  }
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
 
-  const getColor = (n: string) => {
+  const getColorFromName = (name: string) => {
     const colors = [
-      'bg-blue-500', 'bg-emerald-500', 'bg-orange-500', 
-      'bg-rose-500', 'bg-purple-500', 'bg-amber-500', 
-      'bg-teal-500', 'bg-indigo-500'
-    ]
-    let hash = 0
-    for (let i = 0; i < n.length; i++) {
-      hash = n.charCodeAt(i) + ((hash << 5) - hash)
+      'bg-brand',
+      'bg-info',
+      'bg-success',
+      'bg-warning',
+      'bg-indigo-500',
+      'bg-purple-500',
+      'bg-rose-500',
+    ];
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = name.charCodeAt(i) + ((hash << 5) - hash);
     }
-    return colors[Math.abs(hash) % colors.length]
-  }
+    return colors[Math.abs(hash) % colors.length];
+  };
 
   const sizes = {
-    sm: 'w-8 h-8 text-[10px]',
-    md: 'w-10 h-10 text-xs',
-    lg: 'w-16 h-16 text-lg',
-    xl: 'w-24 h-24 text-2xl'
-  }
+    sm: 'w-7 h-7 text-[10px]',
+    md: 'w-9 h-9 text-xs',
+    lg: 'w-13 h-13 text-base',
+    xl: 'w-18 h-18 text-xl',
+  };
 
   return (
-    <div className={`
-      ${sizes[size]} 
-      ${getColor(name)} 
-      rounded-full flex items-center justify-center text-white font-black shadow-inner
-      ${className}
-    `}>
+    <div className={`flex items-center justify-center rounded-full font-bold text-white shadow-sm shrink-0 ${sizes[size]} ${getColorFromName(name)} ${className}`}>
       {getInitials(name)}
     </div>
-  )
-}
+  );
+};
 
-export default AvatarCircle
+export default AvatarCircle;

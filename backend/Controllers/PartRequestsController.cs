@@ -78,6 +78,22 @@ public class PartRequestsController : ControllerBase
         }
     }
 
+    /// <summary>Updates part request status (Admin/Staff only).</summary>
+    [HttpPut("{id}/status")]
+    [Authorize(Roles = "Admin,Staff")]
+    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdatePartRequestStatusDto dto)
+    {
+        try
+        {
+            var result = await _partRequestService.UpdateStatusAsync(id, dto);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     private int? ResolveCustomerFromClaims()
     {
         var customerIdClaim = User.FindFirstValue("customerId");

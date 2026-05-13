@@ -64,43 +64,58 @@ namespace VehicleParts.Services
                 throw new Exception("Customer email already exists.");
 
             await using var transaction = await db.Database.BeginTransactionAsync();
-
-            var user = new User
+            try
             {
-                FullName = normalizedName,
-                Email = normalizedEmail,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
-                Role = UserRole.Customer,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true
-            };
-            await db.Users.AddAsync(user);
+                var user = new User
+                {
+                    FullName = normalizedName,
+                    Email = normalizedEmail,
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+                    Role = UserRole.Customer,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true
+                };
+                await db.Users.AddAsync(user);
 
-            var customer = new Customer
+                var customer = new Customer
+                {
+                    FullName = normalizedName,
+                    Phone = dto.Phone,
+                    Email = normalizedEmail,
+                    Address = dto.Address,
+                    RegisteredByStaffId = staffId,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _customerRepository.AddAsync(customer);
+                await db.SaveChangesAsync(); // Save to get customer.Id
+
+                if (dto.Vehicles != null && dto.Vehicles.Any())
+                {
+                    foreach (var vehicleDto in dto.Vehicles)
+                    {
+                        var vehicle = new Vehicle
+                        {
+                            CustomerId = customer.Id,
+                            Make = vehicleDto.Make,
+                            Model = vehicleDto.Model,
+                            Year = vehicleDto.Year,
+                            VehicleNumber = vehicleDto.VehicleNumber,
+                            CreatedAt = DateTime.UtcNow
+                        };
+                        await db.Vehicles.AddAsync(vehicle);
+                    }
+                }
+                
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return await BuildCustomerWithVehicle(customer);
+            }
+            catch
             {
-                FullName = normalizedName,
-                Phone = dto.Phone,
-                Email = normalizedEmail,
-                Address = dto.Address,
-                RegisteredByStaffId = staffId,
-                CreatedAt = DateTime.UtcNow
-            };
-            await _customerRepository.AddAsync(customer);
-
-            var vehicle = new Vehicle
-            {
-                CustomerId = customer.Id,
-                Make = dto.Vehicle.Make,
-                Model = dto.Vehicle.Model,
-                Year = dto.Vehicle.Year,
-                VehicleNumber = dto.Vehicle.VehicleNumber,
-                CreatedAt = DateTime.UtcNow
-            };
-            await db.Vehicles.AddAsync(vehicle);
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
-
-            return await BuildCustomerWithVehicle(customer);
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
 
         public async Task<CustomerDto?> UpdateCustomer(int id, UpdateCustomerDto dto)

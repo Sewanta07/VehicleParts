@@ -13,12 +13,14 @@ namespace VehicleParts.Services
         private readonly IPurchaseInvoiceRepository _purchaseInvoiceRepository;
         private readonly IPartRepository _partRepository;
         private readonly IVendorRepository _vendorRepository;
+        private readonly VehicleParts.Data.AppDbContext _db;
 
-        public PurchaseInvoiceService(IPurchaseInvoiceRepository purchaseInvoiceRepository, IPartRepository partRepository, IVendorRepository vendorRepository)
+        public PurchaseInvoiceService(IPurchaseInvoiceRepository purchaseInvoiceRepository, IPartRepository partRepository, IVendorRepository vendorRepository, VehicleParts.Data.AppDbContext db)
         {
             _purchaseInvoiceRepository = purchaseInvoiceRepository;
             _partRepository = partRepository;
             _vendorRepository = vendorRepository;
+            _db = db;
         }
 
         public async Task<List<PurchaseInvoiceDto>> GetAllAsync()
@@ -43,49 +45,58 @@ namespace VehicleParts.Services
             if (vendor == null)
                 throw new Exception("Vendor not found");
 
-            decimal total = 0;
-            var invoiceItems = new List<PurchaseInvoiceItem>();
-
-            foreach (var item in dto.Items)
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            try
             {
-                var part = await _partRepository.GetByIdAsync(item.PartId);
-                if (part == null)
-                    throw new Exception($"Part {item.PartId} not found");
+                decimal total = 0;
+                var invoiceItems = new List<PurchaseInvoiceItem>();
 
-                part.StockQuantity += item.Quantity;
-                part.UpdatedAt = DateTime.UtcNow;
-                _partRepository.Update(part);
-                
-                var subTotal = item.Quantity * item.UnitCost;
-                total += subTotal;
-
-                invoiceItems.Add(new PurchaseInvoiceItem
+                foreach (var item in dto.Items)
                 {
-                    PartId = item.PartId,
-                    Quantity = item.Quantity,
-                    UnitCost = item.UnitCost,
-                    SubTotal = subTotal
-                });
+                    var part = await _partRepository.GetByIdAsync(item.PartId);
+                    if (part == null)
+                        throw new Exception($"Part {item.PartId} not found");
+
+                    part.StockQuantity += item.Quantity;
+                    part.UpdatedAt = DateTime.UtcNow;
+                    _partRepository.Update(part);
+                    
+                    var subTotal = item.Quantity * item.UnitCost;
+                    total += subTotal;
+
+                    invoiceItems.Add(new PurchaseInvoiceItem
+                    {
+                        PartId = item.PartId,
+                        Quantity = item.Quantity,
+                        UnitCost = item.UnitCost
+                    });
+                }
+
+                var invoice = new PurchaseInvoice
+                {
+                    VendorId = dto.VendorId,
+                    AdminId = adminId,
+                    Date = DateTime.UtcNow,
+                    PurchaseDate = DateTime.UtcNow,
+                    TotalAmount = total,
+                    Notes = dto.Notes ?? string.Empty,
+                    Items = invoiceItems
+                };
+
+                await _purchaseInvoiceRepository.AddAsync(invoice);
+                await _db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                var createdInvoice = await _purchaseInvoiceRepository.GetByIdAsync(invoice.Id);
+                if (createdInvoice == null)
+                    throw new Exception("Failed to load created purchase invoice.");
+                return MapToDto(createdInvoice);
             }
-
-            var invoice = new PurchaseInvoice
+            catch
             {
-                VendorId = dto.VendorId,
-                AdminId = adminId,
-                Date = DateTime.UtcNow,
-                PurchaseDate = DateTime.UtcNow,
-                TotalAmount = total,
-                Notes = dto.Notes ?? string.Empty,
-                Items = invoiceItems
-            };
-
-            await _purchaseInvoiceRepository.AddAsync(invoice);
-            await _purchaseInvoiceRepository.SaveChangesAsync();
-
-            var createdInvoice = await _purchaseInvoiceRepository.GetByIdAsync(invoice.Id);
-            if (createdInvoice == null)
-                throw new Exception("Failed to load created purchase invoice.");
-            return MapToDto(createdInvoice);
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
 
         private PurchaseInvoiceDto MapToDto(PurchaseInvoice invoice)

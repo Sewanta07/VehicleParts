@@ -17,5 +17,6 @@ namespace VehicleParts.Services.Interfaces
         /// <param name="month">Used for monthly reports</param>
         /// <param name="year">Used for monthly and yearly reports</param>
         Task<FinancialReportDto> GenerateReportAsync(string type, DateTime? date, int? month, int? year);
+        Task<object> GenerateSummaryAsync();
     }
 }

@@ -14,10 +14,17 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => {
-    if (response?.data && Object.prototype.hasOwnProperty.call(response.data, 'success') && Object.prototype.hasOwnProperty.call(response.data, 'data')) {
-      return { ...response, data: response.data.data }
+    // Standard unwrap if the response is wrapped in ApiResponse<T>
+    const data = response?.data;
+    if (data && typeof data === 'object') {
+      const hasSuccess = Object.prototype.hasOwnProperty.call(data, 'success') || Object.prototype.hasOwnProperty.call(data, 'Success');
+      const hasData = Object.prototype.hasOwnProperty.call(data, 'data') || Object.prototype.hasOwnProperty.call(data, 'Data');
+      
+      if (hasSuccess && hasData) {
+        return { ...response, data: data.data || data.Data };
+      }
     }
-    return response
+    return response;
   },
   (error) => {
     if (error.response?.status === 401) {
@@ -93,7 +100,7 @@ export const searchCustomersByMode = (params) => api.get('/customers/search', { 
 /** Fetches customer history by id. */
 export const getCustomerHistory = (id) => api.get(`/customers/${id}/history`)
 /** Fetches logged-in customer purchase history. */
-export const getMyHistory = () => api.get('/customers/me/purchase-history')
+export const getMyHistory = () => api.get('/customers/my-history')
 /** Fetches all customers. */
 export const getCustomers = () => api.get('/customers')
 /** Fetches logged in customer profile. */
@@ -106,6 +113,8 @@ export const addMyVehicle = (payload) => api.post('/customers/me/vehicles', payl
 export const removeMyVehicle = (vehicleId) => api.delete(`/customers/me/vehicles/${vehicleId}`)
 /** Gets logged-in customer appointment history. */
 export const getMyAppointmentsHistory = () => api.get('/customers/me/appointments')
+/** Gets logged-in customer purchase history with items. */
+export const getMyPurchaseHistory = () => api.get('/customers/me/purchase-history')
 
 // ===== Invoices (Sales) =====
 /** Creates a new invoice. */
@@ -118,8 +127,8 @@ export const getInvoiceById = (id) => api.get(`/invoices/${id}`)
 export const getInvoicesByCustomer = (customerId) => api.get(`/invoices/customer/${customerId}`)
 /** Sends invoice email to customer (F11). */
 export const sendInvoiceEmail = (id) => api.post(`/invoices/${id}/send-email`)
-/** Marks invoice as paid via required endpoint. */
-export const markInvoicePaid = (id) => api.patch(`/sales-invoices/${id}/mark-paid`)
+/** Marks invoice as paid. */
+export const markInvoicePaid = (id) => api.put(`/invoices/${id}/pay`)
 
 // ===== Purchase Invoices =====
 /** Creates purchase invoice and updates stock. */
@@ -130,12 +139,18 @@ export const getPurchaseInvoices = () => api.get('/purchase-invoices')
 export const getPurchaseInvoiceById = (id) => api.get(`/purchase-invoices/${id}`)
 
 // ===== Appointments =====
-/** Fetches my appointments. */
+/** Fetches my appointments (customer). */
 export const getMyAppointments = () => api.get('/appointments/my')
+/** Fetches all appointments (admin/staff). */
+export const getAllAppointments = () => api.get('/appointments')
 /** Books service appointment. */
 export const bookAppointment = (payload) => api.post('/appointments', payload)
-/** Cancels an appointment (F13). */
+/** Cancels an appointment. */
 export const cancelAppointment = (id) => api.put(`/appointments/${id}/cancel`)
+/** Updates appointment status (admin/staff). */
+export const updateAppointmentStatus = (id, status) => api.put(`/appointments/${id}/status`, JSON.stringify(status), { headers: { 'Content-Type': 'application/json' } })
+/** Adds remarks to appointment (admin/staff). */
+export const addAppointmentRemarks = (id, remarks) => api.put(`/appointments/${id}/remarks`, JSON.stringify(remarks), { headers: { 'Content-Type': 'application/json' } })
 
 // ===== Notifications (F15) =====
 /** Fetches all notifications for admin. */
@@ -147,16 +162,28 @@ export const markNotificationRead = (id) => api.put(`/notifications/${id}/read`)
 /** Marks all notifications as read. */
 export const markAllNotificationsRead = () => api.put('/notifications/read-all')
 
-// ===== Part Requests (F13) =====
+// ===== Part Requests =====
 /** Creates a part request from customer. */
 export const createPartRequest = (payload) => api.post('/partrequests', payload)
 /** Gets customer's own part requests. */
 export const getMyPartRequests = () => api.get('/partrequests/me')
+/** Gets all part requests (admin/staff). */
+export const getAllPartRequests = () => api.get('/partrequests')
+/** Updates part request status (admin/staff). */
+export const updatePartRequestStatus = (id, payload) => api.put(`/partrequests/${id}/status`, payload)
 
-// ===== Reviews (F13) =====
+// ===== Reviews =====
 /** Submits a new review. */
 export const createReview = (payload) => api.post('/reviews', payload)
 /** Gets all reviews. */
 export const getReviews = () => api.get('/reviews')
+/** Toggles review visibility (admin). */
+export const toggleReviewVisibility = (id) => api.put(`/reviews/${id}/visibility`)
+/** Deletes a review (admin). */
+export const deleteReview = (id) => api.delete(`/reviews/${id}`)
+
+// ===== Credits / Payments =====
+/** Gets unpaid invoices for credit management. */
+export const getUnpaidInvoices = () => api.get('/invoices?unpaid=true')
 
 export default api

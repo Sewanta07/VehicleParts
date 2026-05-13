@@ -1,155 +1,143 @@
-import React, { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import React from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { 
-  Settings2, 
-  Home, 
-  User, 
-  Calendar, 
-  Search, 
-  Star, 
-  History, 
-  Cpu, 
-  LogOut,
+  Settings,
+  Bell,
   Menu,
   X,
-  ChevronDown,
-  Bell
-} from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
-import ThemeToggle from './ui/ThemeToggle'
-import AvatarCircle from './ui/AvatarCircle'
-
-interface NavLink {
-  label: string
-  icon: any
-  path: string
-}
+  User,
+  History,
+  Calendar,
+  MessageSquare,
+  Activity,
+  Star,
+  LogOut
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import ThemeToggle from './ui/ThemeToggle';
+import AvatarCircle from './ui/AvatarCircle';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const CustomerLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, logout } = useAuth()
-  const location = useLocation()
-  const [isMobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { user, logout } = useAuth();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
-  const navLinks = [
-    { label: 'Dashboard', icon: Home, path: '/customer/dashboard' },
-    { label: 'Purchase History', icon: History, path: '/customer/history' },
-    { label: 'Appointments', icon: Calendar, path: '/customer/appointments' },
-    { label: 'Part Requests', icon: Search, path: '/customer/part-requests' },
-    { label: 'My Reviews', icon: Star, path: '/customer/reviews' },
-    { label: 'AI Predictions', icon: Cpu, path: '/customer/predictions' },
-  ] as NavLink[]
-
-  const initials = user?.fullName?.split(' ').map((n: string) => n[0]).join('').toUpperCase() || 'CU'
+  const navItems = [
+    { label: 'Home', path: '/customer/dashboard' },
+    { label: 'Profile', path: '/customer/profile' },
+    { label: 'Appointments', path: '/customer/appointments' },
+    { label: 'Part Requests', path: '/customer/part-requests' },
+    { label: 'Reviews', path: '/customer/reviews' },
+    { label: 'History', path: '/customer/history' },
+    { label: 'AI Health', path: '/customer/predictions', icon: Activity },
+  ];
 
   return (
-    <div className="min-h-screen bg-bg transition-colors duration-200 flex flex-col">
+    <div className="min-h-screen bg-bg">
       {/* Top Navbar */}
-      <header className="h-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-50 px-4 sm:px-8 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-8">
-          <Link to="/customer/dashboard" className="flex items-center gap-2">
-            <div className="p-1.5 bg-orange-500 rounded-lg shadow-lg shadow-orange-500/20">
-              <Settings2 size={20} className="text-white" />
+      <nav className="h-16 bg-[#0d0d0f] border-b border-border sticky top-0 z-50 px-6">
+        <div className="max-w-7xl mx-auto h-full flex items-center justify-between">
+          {/* Logo */}
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-brand rounded-lg flex items-center justify-center shadow-glow">
+              <Settings className="w-5 h-5 text-white" />
             </div>
-            <span className="font-display font-black text-xl tracking-tight text-slate-900 dark:text-white">Vehicle<span className="text-orange-500">Parts</span></span>
-          </Link>
+            <div className="hidden sm:block">
+              <h1 className="font-display font-bold text-white text-lg leading-tight tracking-tight uppercase">
+                AUTOPARTS
+              </h1>
+              <p className="text-[9px] font-bold text-brand tracking-[0.15em] uppercase -mt-0.5">
+                PRO SYSTEM
+              </p>
+            </div>
+          </div>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-1">
-            {navLinks.map((link) => {
-              const isActive = location.pathname === link.path
-              return (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
-                    isActive 
-                      ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/20' 
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5'
-                  }`}
-                >
-                  <link.icon size={16} />
-                  {link.label}
-                </Link>
-              )
-            })}
-          </nav>
-        </div>
+          <div className="hidden lg:flex items-center gap-8">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) => `
+                  text-sm font-medium transition-colors
+                  ${isActive ? 'text-brand' : 'text-text-muted hover:text-white'}
+                `}
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
 
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:block">
+          {/* Right Actions */}
+          <div className="flex items-center gap-4">
             <ThemeToggle />
-          </div>
-          
-          <div className="relative group">
-            <button className="flex items-center gap-3 pl-3 py-1.5 rounded-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:border-orange-500/30 transition-all">
-              <AvatarCircle name={user?.fullName || 'CU'} size="sm" />
-              <span className="hidden md:block text-sm font-bold pr-1 text-slate-900 dark:text-white">{user?.fullName?.split(' ')[0]}</span>
-              <ChevronDown size={14} className="text-slate-400 dark:text-white/40 mr-2" />
-            </button>
-            
-            {/* Simple Dropdown Logic would go here, for now using direct buttons or a portal */}
-            <div className="absolute right-0 mt-2 w-48 bg-surface border border-border rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 overflow-hidden">
-              <Link to="/customer/profile" className="flex items-center gap-2 px-4 py-3 text-sm text-text hover:bg-surface-2">
-                <User size={16} /> My Profile
-              </Link>
-              <button onClick={logout} className="w-full flex items-center gap-2 px-4 py-3 text-sm text-danger hover:bg-danger/5">
-                <LogOut size={16} /> Logout
-              </button>
+            <div className="hidden sm:flex items-center gap-3 pl-4 border-l border-border">
+              <AvatarCircle name={user?.fullName || 'C'} size="sm" className="bg-brand text-white" />
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-white leading-none">{user?.fullName?.split(' ')[0]}</span>
+                <button onClick={logout} className="text-[10px] text-text-dim hover:text-danger text-left">Logout</button>
+              </div>
             </div>
+            <button 
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="lg:hidden p-2 text-text-muted hover:text-white"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
           </div>
-
-          <button 
-            onClick={() => setMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-2 text-slate-500 dark:text-white/60 hover:text-slate-900 dark:hover:text-white"
-          >
-            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
         </div>
-      </header>
+      </nav>
 
-      {/* Mobile Menu */}
+      {/* Mobile Menu Overlay */}
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="lg:hidden fixed inset-0 top-20 bg-white dark:bg-[#0f172a] z-40 p-6 flex flex-col gap-2"
+            className="fixed inset-0 z-[60] bg-[#0d0d0f] p-6 flex flex-col"
           >
-            {navLinks.map((link) => (
-              <Link
-                key={link.path}
-                to={link.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-4 px-6 py-4 rounded-xl text-slate-500 dark:text-white/60 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5 font-medium transition-all"
+            <div className="flex items-center justify-between mb-12">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-brand rounded-lg flex items-center justify-center">
+                  <Settings className="w-5 h-5 text-white" />
+                </div>
+                <h1 className="font-display font-bold text-white text-lg uppercase">AUTOPARTS</h1>
+              </div>
+              <button onClick={() => setIsMobileMenuOpen(false)} className="text-text-muted">
+                <X className="w-8 h-8" />
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              {navItems.map((item) => (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="block text-2xl font-display font-bold text-text-muted hover:text-brand transition-colors"
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+              <button 
+                onClick={logout}
+                className="w-full mt-8 vps-button-primary bg-danger flex items-center justify-center gap-2"
               >
-                <link.icon size={20} />
-                {link.label}
-              </Link>
-            ))}
-            <div className="mt-auto pt-6 border-t border-white/10 flex justify-between items-center">
-              <ThemeToggle />
-              <button onClick={logout} className="flex items-center gap-2 text-danger font-bold">
-                <LogOut size={20} /> Logout
+                <LogOut className="w-5 h-5" />
+                Logout
               </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <main className="flex-1 p-4 sm:p-8">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: "easeOut" }}
-          className="max-w-7xl mx-auto"
-        >
-          {children}
-        </motion.div>
+      {/* Content */}
+      <main className="max-w-7xl mx-auto p-6 md:p-8 animate-fade-in">
+        {children}
       </main>
     </div>
-  )
-}
+  );
+};
 
-export default CustomerLayout
+export default CustomerLayout;

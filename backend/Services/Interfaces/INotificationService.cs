@@ -10,5 +10,6 @@ namespace VehicleParts.Services.Interfaces
         Task<int> GetAdminUnreadCountAsync();
         Task<NotificationDto?> MarkAsReadAsync(int id);
         Task<int> MarkAllAdminAsReadAsync();
+        Task CreateNotificationAsync(string type, string message, string targetRole);
     }
 }

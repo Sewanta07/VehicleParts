@@ -9,7 +9,11 @@ namespace VehicleParts.Models
         public int PartId { get; set; }
         public Part Part { get; set; } = null!;
         public int Quantity { get; set; }
+        
+        [System.ComponentModel.DataAnnotations.Schema.Column("UnitPrice")]
         public decimal UnitCost { get; set; }
-        public decimal SubTotal { get; set; }
+        
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public decimal SubTotal => Quantity * UnitCost;
     }
 }

@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  Users, 
-  TrendingUp, 
-  AlertCircle, 
-  ChevronRight, 
-  Search, 
-  FileText, 
-  DollarSign, 
-  Clock, 
+import {
+  Users,
+  TrendingUp,
+  AlertCircle,
+  ChevronRight,
+  Search,
+  FileText,
+  DollarSign,
+  Clock,
   Calendar,
   BarChart3,
   PieChart as PieChartIcon,
@@ -40,7 +40,7 @@ const CustomerReports = () => {
       if (type === 'regulars') res = await getRegularCustomers()
       else if (type === 'highSpenders') res = await getHighSpenders()
       else if (type === 'pendingCredits') res = await getPendingCredits()
-      
+
       setData(res.data || [])
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load report data.')
@@ -60,8 +60,8 @@ const CustomerReports = () => {
 
   const getColumns = () => {
     const base = [
-      { 
-        header: 'Full Name', 
+      {
+        header: 'Full Name',
         accessor: (row) => (
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-500 flex items-center justify-center font-bold text-xs">
@@ -69,7 +69,7 @@ const CustomerReports = () => {
             </div>
             <span className="font-bold text-slate-900 dark:text-white">{row.fullName}</span>
           </div>
-        ) 
+        )
       },
       { header: 'Contact', accessor: (row) => <span className="text-slate-500 text-xs font-medium">{row.phone}</span> }
     ]
@@ -95,11 +95,11 @@ const CustomerReports = () => {
     base.push({
       header: 'Audit',
       accessor: (row) => (
-        <Button 
-          variant="outline" 
-          size="sm" 
+        <Button
+          variant="outline"
+          size="sm"
           icon={ChevronRight}
-          onClick={() => navigate(`/staff/customer/${row.customerId}/history`)}
+          onClick={() => navigate(`/staff/customers/${row.customerId}`)}
         >
           View Records
         </Button>
@@ -123,8 +123,8 @@ const CustomerReports = () => {
   }
 
   return (
-    <Layout 
-      title="Customer Reports" 
+    <Layout
+      title="Customer Reports"
       subtitle="Detailed analysis of customer behavior, spending, and credit status."
     >
       <div className="space-y-8">
@@ -135,11 +135,10 @@ const CustomerReports = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                  activeTab === tab.id 
-                    ? 'bg-white dark:bg-slate-800 text-orange-500 shadow-sm' 
-                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === tab.id
+                  ? 'bg-white dark:bg-slate-800 text-orange-500 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                  }`}
               >
                 <tab.icon size={14} />
                 {tab.label}
@@ -153,7 +152,7 @@ const CustomerReports = () => {
         </div>
 
         {/* Highlights Row */}
-        <motion.div 
+        <motion.div
           variants={container}
           initial="hidden"
           animate="show"
@@ -215,16 +214,16 @@ const CustomerReports = () => {
                 </h4>
                 <div className="relative w-full md:w-64">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                  <input 
-                    placeholder="Search in segment..." 
+                  <input
+                    placeholder="Search in segment..."
                     className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs focus:outline-none focus:border-orange-500 transition-all"
                   />
                 </div>
               </div>
 
-              <Table 
-                columns={getColumns()} 
-                data={data} 
+              <Table
+                columns={getColumns()}
+                data={data}
                 loading={loading}
               />
 

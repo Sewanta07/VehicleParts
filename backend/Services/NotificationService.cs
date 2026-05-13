@@ -61,5 +61,19 @@ namespace VehicleParts.Services
             await _notificationRepository.SaveChangesAsync();
             return unread.Count;
         }
+
+        public async Task CreateNotificationAsync(string type, string message, string targetRole)
+        {
+            var notification = new VehicleParts.Models.Notification
+            {
+                Type = type,
+                Message = message,
+                TargetRole = targetRole,
+                IsRead = false,
+                CreatedAt = System.DateTime.UtcNow
+            };
+            await _notificationRepository.AddAsync(notification);
+            await _notificationRepository.SaveChangesAsync();
+        }
     }
 }

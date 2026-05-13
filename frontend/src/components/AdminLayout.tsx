@@ -1,42 +1,31 @@
-import React, { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import React from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { 
-  Settings2, 
   LayoutDashboard, 
-  Package, 
-  Truck, 
-  FileText, 
+  Wrench, 
+  Factory, 
+  ShoppingCart, 
   Users, 
-  PieChart, 
+  BarChart3, 
   Bell, 
+  Settings,
   LogOut,
+  ChevronRight,
   Menu,
   X,
-  ChevronRight
-} from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
-import ThemeToggle from './ui/ThemeToggle'
-import NotificationBell from './ui/NotificationBell'
-import AvatarCircle from './ui/AvatarCircle'
+  Calendar,
+  Package,
+  Star,
+  CreditCard
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import ThemeToggle from './ui/ThemeToggle';
+import AvatarCircle from './ui/AvatarCircle';
+import { motion, AnimatePresence } from 'framer-motion';
 
-interface NavItem {
-  label: string
-  icon: any
-  path: string
-  badge?: string | number
-}
-
-interface NavSection {
-  label: string
-  items: NavItem[]
-}
-
-const AdminLayout: React.FC<{ children: React.ReactNode; title?: string }> = ({ children }) => {
-  const { user, logout } = useAuth()
-  const location = useLocation()
-  const navigate = useNavigate()
-  const [isSidebarOpen, setSidebarOpen] = useState(true)
+const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, logout } = useAuth();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
   const navSections = [
     {
@@ -48,134 +37,166 @@ const AdminLayout: React.FC<{ children: React.ReactNode; title?: string }> = ({ 
     {
       label: 'INVENTORY',
       items: [
-        { label: 'Parts', icon: Package, path: '/admin/parts' },
-        { label: 'Vendors', icon: Truck, path: '/admin/vendors' },
-        { label: 'Purchase Invoices', icon: FileText, path: '/admin/purchase-invoices' },
+        { label: 'Parts Management', icon: Wrench, path: '/admin/parts' },
+        { label: 'Vendors', icon: Factory, path: '/admin/vendors' },
+        { label: 'Purchase Invoices', icon: ShoppingCart, path: '/admin/purchase-invoices' },
       ]
     },
     {
-      label: 'PEOPLE',
+      label: 'OPERATIONS',
       items: [
         { label: 'Staff', icon: Users, path: '/admin/staff' },
+        { label: 'Appointments', icon: Calendar, path: '/admin/appointments' },
+        { label: 'Part Requests', icon: Package, path: '/admin/part-requests' },
+        { label: 'Reviews', icon: Star, path: '/admin/reviews' },
       ]
     },
     {
-      label: 'FINANCE',
+      label: 'ANALYTICS',
       items: [
-        { label: 'Financial Reports', icon: PieChart, path: '/admin/reports/financial' },
+        { label: 'Financial Reports', icon: BarChart3, path: '/admin/reports/financial' },
+        { label: 'Credit Management', icon: CreditCard, path: '/admin/credits' },
       ]
     },
     {
       label: 'SYSTEM',
       items: [
-        { label: 'Notifications', icon: Bell, path: '/admin/notifications' },
+        { label: 'Notifications', icon: Bell, path: '/admin/notifications', badge: true },
       ]
     }
-  ] as NavSection[]
+  ];
 
-  const initials = user?.fullName?.split(' ').map((n: string) => n[0]).join('').toUpperCase() || 'AD'
+  const Sidebar = () => (
+    <div className="w-60 h-full flex flex-col bg-gradient-to-b from-[#0d0d0f] to-[#141418] border-r border-[#1f1f28]">
+      {/* Logo */}
+      <div className="h-20 flex items-center px-6 gap-3">
+        <div className="w-8 h-8 bg-brand rounded-lg flex items-center justify-center shadow-glow">
+          <Settings className="w-5 h-5 text-white" />
+        </div>
+        <div>
+          <h1 className="font-display font-bold text-white text-lg leading-tight tracking-tight uppercase">
+            AUTOPARTS
+          </h1>
+          <p className="text-[9px] font-bold text-brand tracking-[0.15em] uppercase -mt-0.5">
+            PRO SYSTEM
+          </p>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        {navSections.map((section, idx) => (
+          <div key={idx} className="space-y-1">
+            <h3 className="px-3 text-[10px] font-bold text-text-dim tracking-widest uppercase">
+              ── {section.label} ──
+            </h3>
+            {section.items.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) => `
+                  flex items-center justify-between px-3 py-2 rounded-md transition-all duration-200 group
+                  ${isActive 
+                    ? 'bg-brand/10 text-white border-l-[3px] border-brand' 
+                    : 'text-text-muted hover:text-white hover:translate-x-1'}
+                `}
+              >
+                <div className="flex items-center gap-3">
+                  <item.icon className={`w-4 h-4 transition-colors ${item.badge ? 'relative' : ''}`} />
+                  <span className="text-[13px] font-medium">{item.label}</span>
+                </div>
+                {item.badge && (
+                  <div className="w-1.5 h-1.5 rounded-full bg-brand shadow-glow" />
+                )}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {/* Staff Info Card */}
+      <div className="p-4 border-t border-[#1f1f28]">
+        <div className="bg-surface-2/50 rounded-xl p-3 flex items-center gap-3">
+          <AvatarCircle name={user?.fullName || 'Admin'} size="sm" className="bg-brand text-white" />
+          <div className="flex-1 min-w-0">
+            <p className="text-[13px] font-bold text-white truncate">{user?.fullName || 'Administrator'}</p>
+            <p className="text-[11px] text-text-muted">Administrator</p>
+          </div>
+          <button 
+            onClick={logout}
+            className="p-1.5 rounded-md hover:bg-danger/10 text-text-muted hover:text-danger transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="flex min-h-screen bg-bg transition-colors duration-200">
-      <motion.aside
-        initial={false}
-        animate={{ width: isSidebarOpen ? 260 : 0, x: isSidebarOpen ? 0 : -260 }}
-        className="fixed lg:relative z-50 h-screen bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-r border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col shadow-xl"
-      >
-        <div className="p-6 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
-          <div className="p-2 bg-orange-500 rounded-lg shadow-lg shadow-orange-500/20">
-            <Settings2 size={24} className="text-white" />
-          </div>
-          <div>
-            <h1 className="font-display font-black text-lg leading-tight text-slate-900 dark:text-white tracking-tight">Vehicle<span className="text-orange-500">Parts</span></h1>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-widest font-bold">Admin Portal</p>
-          </div>
-        </div>
+    <div className="min-h-screen bg-bg">
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:block fixed inset-y-0 left-0 z-40">
+        <Sidebar />
+      </aside>
 
-        <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-8 custom-scrollbar">
-          {navSections.map((section, idx) => (
-            <div key={idx} className="space-y-2">
-              <h4 className="px-4 text-[10px] font-bold text-slate-400 tracking-[0.2em] uppercase">
-                {section.label}
-              </h4>
-              <div className="space-y-1">
-                {section.items.map((item) => {
-                  const isActive = location.pathname === item.path
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className={`group flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 ${
-                        isActive 
-                          ? 'bg-orange-50 dark:bg-orange-500/10 border-l-4 border-orange-500 text-orange-600 dark:text-orange-400' 
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5'
-                      }`}
-                    >
-                      <item.icon size={20} className={isActive ? 'text-orange-500' : 'group-hover:translate-x-1 transition-transform'} />
-                      <span className="text-sm font-medium">{item.label}</span>
-                      {item.badge && (
-                        <span className="ml-auto bg-danger text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
+      {/* Mobile Sidebar Overlay */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 md:hidden"
+            />
+            <motion.aside
+              initial={{ x: -240 }}
+              animate={{ x: 0 }}
+              exit={{ x: -240 }}
+              className="fixed inset-y-0 left-0 z-50 md:hidden"
+            >
+              <Sidebar />
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
-        <div className="p-4 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-            <AvatarCircle name={user?.fullName || 'AD'} size="md" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold truncate">{user?.fullName}</p>
-              <p className="text-[10px] text-slate-400 uppercase font-bold">Administrator</p>
-            </div>
-            <button onClick={logout} className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-colors">
-              <LogOut size={18} />
-            </button>
-          </div>
-        </div>
-      </motion.aside>
-
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-8 shadow-sm">
+      <div className="md:ml-60 flex flex-col min-h-screen">
+        {/* Topbar */}
+        <header className="h-[60px] bg-[#0d0d0f] border-b border-border sticky top-0 z-30 px-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button 
-              onClick={() => setSidebarOpen(!isSidebarOpen)}
-              className="lg:hidden p-2 hover:bg-white/10 rounded-lg"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="p-2 -ml-2 text-text-muted hover:text-white md:hidden"
             >
-              <Menu size={20} />
+              <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-              <span>Home</span>
-              <ChevronRight size={14} />
-              <span className="text-slate-900 dark:text-white font-medium capitalize">{location.pathname.split('/').pop()?.replace(/-/g, ' ')}</span>
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <span className="text-text-muted">Admin</span>
+              <ChevronRight className="w-4 h-4 text-text-dim" />
+              <span className="text-white capitalize">{window.location.pathname.split('/').pop()?.replace('-', ' ')}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            <NotificationBell />
-            <AvatarCircle name={user?.fullName || 'AD'} size="sm" />
+            <div className="relative">
+              <Bell className="w-5 h-5 text-text-muted cursor-pointer hover:text-white transition-colors" />
+              <span className="absolute -top-1 -right-1 w-2 h-2 bg-brand rounded-full border-2 border-[#0d0d0f]" />
+            </div>
+            <div className="h-8 w-[1px] bg-border mx-2" />
+            <AvatarCircle name={user?.fullName || 'A'} size="sm" className="bg-brand text-white" />
           </div>
         </header>
 
-        <main className="flex-1 p-8 overflow-y-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-          >
-            {children}
-          </motion.div>
+        {/* Content */}
+        <main className="flex-1 p-6 md:p-8 animate-fade-in">
+          {children}
         </main>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default AdminLayout
+export default AdminLayout;

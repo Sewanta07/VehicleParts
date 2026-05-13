@@ -1,52 +1,37 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  AlertTriangle, 
-  AlertCircle, 
-  Info, 
-  CheckCircle, 
-  Zap, 
-  CircleDot, 
-  Battery, 
-  Wrench, 
-  Car,
-  Cpu,
-  ShieldCheck,
-  Activity,
-  ArrowRight,
-  TrendingUp,
-  Sparkles,
-  ChevronRight,
-  Gauge
+  AlertTriangle, AlertCircle, Info, CheckCircle, Zap, 
+  CircleDot, Battery, Wrench, Car, Cpu, ShieldCheck,
+  Activity, TrendingUp, Sparkles, ChevronRight, Gauge
 } from 'lucide-react';
 import { getVehiclePredictions } from '../../api/predictions';
 import { VehiclePrediction, PredictionAlert } from '../../types/ai';
-import Layout from '../../components/Layout';
+import CustomerLayout from '../../components/CustomerLayout';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
-import Button from '../../components/ui/Button';
 
 const severityConfig = {
   HIGH: { 
-    styles: 'border-rose-500 bg-rose-50/50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400',
-    badge: 'destructive',
+    styles: 'border-danger bg-danger/10 text-danger',
+    badge: 'danger',
     icon: AlertTriangle,
     label: 'Immediate Attention'
   },
   MEDIUM: { 
-    styles: 'border-orange-500 bg-orange-50/50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-400',
+    styles: 'border-warning bg-warning/10 text-warning',
     badge: 'warning',
     icon: AlertCircle,
     label: 'Needs Service Soon'
   },
   LOW: { 
-    styles: 'border-blue-500 bg-blue-50/50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400',
+    styles: 'border-info bg-info/10 text-info',
     badge: 'info',
     icon: Info,
     label: 'Keep an Eye On'
   },
   SUCCESS: { 
-    styles: 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    styles: 'border-success bg-success/10 text-success',
     badge: 'success',
     icon: CheckCircle,
     label: 'Everything Good'
@@ -75,64 +60,69 @@ const PredictionsPage: React.FC = () => {
   }, []);
 
   if (loading) return (
-    <Layout title="Vehicle Health Check" subtitle="Scanning your vehicle for potential issues...">
-      <div className="flex flex-col items-center justify-center py-24 space-y-6">
+    <CustomerLayout>
+      <div className="flex flex-col items-center justify-center py-32 space-y-6">
         <div className="relative">
-          <div className="w-20 h-20 border-4 border-orange-500/20 border-t-orange-500 rounded-full animate-spin" />
-          <Cpu className="absolute inset-0 m-auto text-orange-500 animate-pulse" size={32} />
+          <div className="w-20 h-20 border-4 border-brand/20 border-t-brand rounded-full animate-spin" />
+          <Cpu className="absolute inset-0 m-auto text-brand animate-pulse" size={32} />
         </div>
-        <p className="text-sm font-black text-slate-400 uppercase tracking-widest animate-pulse">Checking system...</p>
+        <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest animate-pulse">Scanning vehicle systems...</p>
       </div>
-    </Layout>
+    </CustomerLayout>
   );
 
   if (error) return (
-    <Layout title="Vehicle Health Check" subtitle="Error loading diagnostic data.">
+    <CustomerLayout>
       <div className="max-w-md mx-auto py-24 text-center space-y-6">
-        <div className="w-16 h-16 bg-rose-500/10 text-rose-500 rounded-3xl flex items-center justify-center mx-auto shadow-xl shadow-rose-500/10">
+        <div className="w-16 h-16 bg-danger/10 text-danger rounded-2xl flex items-center justify-center mx-auto shadow-xl shadow-danger/10">
           <AlertTriangle size={32} />
         </div>
         <div>
-          <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2 tracking-tight">Connection Error</h3>
-          <p className="text-sm text-slate-500 font-medium">{error}</p>
+          <h3 className="text-xl font-bold text-white mb-2 tracking-tight">Connection Error</h3>
+          <p className="text-sm text-text-muted">{error}</p>
         </div>
-        <Button onClick={() => window.location.reload()} variant="outline" className="px-8">Try Again</Button>
+        <button onClick={() => window.location.reload()} className="vps-button-secondary px-8">Try Again</button>
       </div>
-    </Layout>
+    </CustomerLayout>
   );
 
   return (
-    <Layout 
-      title="Smart Health Monitor" 
-      subtitle="Smart analysis of your vehicle parts and service history."
-    >
-      <div className="max-w-5xl mx-auto space-y-12">
+    <CustomerLayout>
+      <div className="max-w-6xl mx-auto space-y-12">
+        {/* Header */}
+        <div>
+          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Smart Health Monitor</h1>
+          <p className="text-text-muted mt-1">Smart analysis of your vehicle parts and service history.</p>
+        </div>
+
         {/* AI Insight Header */}
-        <Card className="p-0 border-none shadow-2xl overflow-hidden bg-slate-900 text-white relative">
-          <div className="absolute top-0 right-0 p-8 opacity-10">
+        <div className="bg-gradient-to-br from-surface to-surface-2 border border-border rounded-2xl p-0 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-8 opacity-5">
             <Sparkles size={120} />
           </div>
           <div className="p-8 flex flex-col md:flex-row items-center gap-8 relative z-10">
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center shadow-2xl ring-4 ring-white/10 shrink-0">
+            <div className="w-20 h-20 rounded-2xl bg-brand/10 border border-brand/20 flex items-center justify-center shadow-lg shrink-0 text-brand">
               <Cpu size={40} />
             </div>
             <div className="text-center md:text-left flex-1">
-              <div className="flex items-center justify-center md:justify-start gap-2 mb-2">
-                <Badge className="bg-orange-500 text-white border-none text-[10px] uppercase tracking-widest font-black">AI Enabled</Badge>
-                <Badge className="bg-blue-500 text-white border-none text-[10px] uppercase tracking-widest font-black">Beta Engine</Badge>
+              <div className="flex items-center justify-center md:justify-start gap-2 mb-3">
+                <Badge className="bg-brand text-white border-none gap-1">
+                  <Sparkles size={12} /> AI Enabled
+                </Badge>
+                <Badge variant="secondary" className="gap-1">Beta Engine</Badge>
               </div>
-              <h3 className="text-2xl font-black tracking-tight mb-2">Vehicle Health Insights</h3>
-              <p className="text-sm text-slate-400 font-medium leading-relaxed max-w-xl">
+              <h3 className="text-2xl font-bold tracking-tight text-white mb-2">Vehicle Health Insights</h3>
+              <p className="text-sm text-text-muted leading-relaxed max-w-2xl">
                 These projections use smart analysis to predict part life and service needs. 
                 Always cross-verify with authorized technicians for critical safety decisions.
               </p>
             </div>
-            <div className="flex flex-col items-center gap-2 p-4 bg-white/5 rounded-2xl backdrop-blur-sm border border-white/10">
-              <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Global Accuracy</p>
-              <h4 className="text-2xl font-black text-orange-400">94.2%</h4>
+            <div className="flex flex-col items-center gap-2 p-5 bg-surface rounded-xl border border-border">
+              <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Global Accuracy</p>
+              <h4 className="text-3xl font-mono font-black text-success">94.2%</h4>
             </div>
           </div>
-        </Card>
+        </div>
 
         {/* Vehicle Sections */}
         <div className="space-y-16">
@@ -144,30 +134,32 @@ const PredictionsPage: React.FC = () => {
               transition={{ delay: vi * 0.2 }}
               className="space-y-6"
             >
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 px-4">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-surface p-6 rounded-2xl border border-border shadow-sm">
                 <div className="flex items-center gap-5">
-                  <div className="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center text-orange-500 shadow-xl group">
-                    <Car size={28} className="group-hover:scale-110 transition-transform" />
+                  <div className="w-14 h-14 rounded-xl bg-brand/10 flex items-center justify-center text-brand">
+                    <Car size={28} />
                   </div>
                   <div>
-                    <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
-                      {vehicle.make} {vehicle.model} <span className="text-slate-400 font-bold">({vehicle.year})</span>
+                    <h2 className="text-xl font-bold text-white tracking-tight">
+                      {vehicle.make} {vehicle.model} <span className="text-text-muted font-normal">({vehicle.year})</span>
                     </h2>
-                    <div className="flex items-center gap-3 text-[10px] font-black text-slate-500 uppercase tracking-widest mt-1">
-                      <span className="flex items-center gap-1"><Hash size={12}/> {vehicle.vehicleNumber}</span>
-                      <span className="w-1 h-1 rounded-full bg-slate-300" />
-                      <span className="flex items-center gap-1"><Gauge size={12}/> {vehicle.engineType}</span>
-                      <span className="w-1 h-1 rounded-full bg-slate-300" />
-                      <span className="flex items-center gap-1 text-orange-500">
-                        <Activity size={12}/> Age: {new Date().getFullYear() - vehicle.year}Y
+                    <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-text-muted uppercase tracking-widest mt-2">
+                      <span className="flex items-center gap-1.5"><Hash size={14}/> {vehicle.vehicleNumber}</span>
+                      <span className="w-1 h-1 rounded-full bg-border" />
+                      <span className="flex items-center gap-1.5"><Gauge size={14}/> {vehicle.engineType}</span>
+                      <span className="w-1 h-1 rounded-full bg-border" />
+                      <span className="flex items-center gap-1.5 text-brand">
+                        <Activity size={14}/> Age: {new Date().getFullYear() - vehicle.year}Y
                       </span>
                     </div>
                   </div>
                 </div>
-                {getHealthStatus(vehicle.predictions)}
+                <div className="shrink-0">
+                  {getHealthStatus(vehicle.predictions)}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AnimatePresence mode="popLayout">
                   {vehicle.predictions.map((alert, ai) => {
                     const config = severityConfig[alert.severity as keyof typeof severityConfig] || severityConfig.LOW;
@@ -181,43 +173,40 @@ const PredictionsPage: React.FC = () => {
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: vi * 0.1 + ai * 0.1 }}
                       >
-                        <Card className={`p-0 overflow-hidden border-none shadow-xl h-full group hover:shadow-2xl transition-all ${config.styles}`}>
-                          <div className="p-6 h-full flex flex-col">
-                            <div className="flex items-start justify-between mb-4">
-                              <div className="flex items-center gap-3">
-                                <div className="p-3 rounded-xl bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-white">
+                        <div className={`h-full flex flex-col bg-surface rounded-2xl border shadow-sm transition-all hover:shadow-md ${alert.severity === 'HIGH' ? 'border-danger/30 hover:border-danger/50' : alert.severity === 'MEDIUM' ? 'border-warning/30 hover:border-warning/50' : 'border-border hover:border-text-muted'}`}>
+                          <div className="p-6 flex-1 flex flex-col">
+                            <div className="flex items-start justify-between mb-5">
+                              <div className="flex items-center gap-4">
+                                <div className={`p-3 rounded-xl ${config.styles} shadow-sm`}>
                                   <CategoryIcon size={20} />
                                 </div>
                                 <div>
-                                  <h4 className="font-black text-sm uppercase tracking-tight">{alert.title}</h4>
-                                  <p className="text-[10px] font-bold opacity-60 uppercase tracking-widest">{alert.category} Ecosystem</p>
+                                  <h4 className="font-bold text-sm text-white uppercase tracking-wider">{alert.title}</h4>
+                                  <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mt-0.5">{alert.category} Ecosystem</p>
                                 </div>
                               </div>
-                              <Badge variant={config.badge as any} className="text-[9px] px-1.5 h-5 shadow-sm border-none font-black uppercase tracking-widest">
-                                {config.label}
-                              </Badge>
                             </div>
 
-                            <p className="text-sm font-medium leading-relaxed flex-1 opacity-90 mb-6">
+                            <p className="text-sm text-text-muted leading-relaxed flex-1 mb-6">
                               {alert.message}
                             </p>
 
-                            <div className="pt-4 border-t border-black/5 flex items-center justify-between">
-                              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest opacity-60">
-                                <TrendingUp size={12} />
+                            <div className="pt-5 border-t border-border flex items-center justify-between mt-auto">
+                              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-text-muted">
+                                <TrendingUp size={14} className="text-success" />
                                 High Confidence
                               </div>
                               {(alert.severity === 'HIGH' || alert.severity === 'MEDIUM') && (
                                 <a 
                                   href="/customer/appointments" 
-                                  className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-900 dark:text-white hover:gap-3 transition-all"
+                                  className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-brand hover:text-white transition-colors"
                                 >
                                   Book Service <ChevronRight size={14} />
                                 </a>
                               )}
                             </div>
                           </div>
-                        </Card>
+                        </div>
                       </motion.div>
                     );
                   })}
@@ -225,30 +214,40 @@ const PredictionsPage: React.FC = () => {
               </div>
             </motion.section>
           ))}
+          {data.length === 0 && (
+            <div className="py-24 text-center bg-surface-2 rounded-2xl border border-dashed border-border">
+              <div className="w-16 h-16 bg-surface border border-border rounded-2xl flex items-center justify-center mx-auto mb-4 text-text-muted">
+                <Car size={24} />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">No Vehicles Registered</h3>
+              <p className="text-sm text-text-muted font-medium">Add a vehicle to your profile to get AI health predictions.</p>
+              <a href="/customer/profile" className="vps-button-secondary inline-flex mt-6">Go to Profile</a>
+            </div>
+          )}
         </div>
       </div>
-    </Layout>
+    </CustomerLayout>
   );
 };
 
 function getHealthStatus(predictions: PredictionAlert[]) {
   const high = predictions.filter(p => p.severity === 'HIGH').length;
   if (high === 0) return (
-    <div className="flex items-center gap-3 px-4 py-2 bg-emerald-500/10 text-emerald-500 rounded-2xl border border-emerald-500/20">
+    <div className="flex items-center gap-3 px-4 py-2.5 bg-success/10 text-success rounded-xl border border-success/20">
       <ShieldCheck size={18} />
-      <span className="text-xs font-black uppercase tracking-widest">All Systems OK</span>
+      <span className="text-xs font-bold uppercase tracking-widest">All Systems OK</span>
     </div>
   );
   if (high === 1) return (
-    <div className="flex items-center gap-3 px-4 py-2 bg-amber-500/10 text-amber-500 rounded-2xl border border-amber-500/20">
+    <div className="flex items-center gap-3 px-4 py-2.5 bg-warning/10 text-warning rounded-xl border border-warning/20">
       <AlertCircle size={18} />
-      <span className="text-xs font-black uppercase tracking-widest">Needs Checking</span>
+      <span className="text-xs font-bold uppercase tracking-widest">Needs Checking</span>
     </div>
   );
   return (
-    <div className="flex items-center gap-3 px-4 py-2 bg-rose-500/10 text-rose-500 rounded-2xl border border-rose-500/20 shadow-lg shadow-rose-500/5">
+    <div className="flex items-center gap-3 px-4 py-2.5 bg-danger/10 text-danger rounded-xl border border-danger/20 shadow-lg shadow-danger/10">
       <AlertTriangle size={18} className="animate-pulse" />
-      <span className="text-xs font-black uppercase tracking-widest">Urgent Repair Needed</span>
+      <span className="text-xs font-bold uppercase tracking-widest">Urgent Repair Needed</span>
     </div>
   );
 }
@@ -261,4 +260,3 @@ const Hash: React.FC<{ size?: number }> = ({ size = 16 }) => (
 );
 
 export default PredictionsPage;
-

@@ -83,6 +83,12 @@ namespace VehicleParts.Data
                 .WithMany()
                 .HasForeignKey(a => a.CustomerId);
 
+            modelBuilder.Entity<Appointment>()
+                .HasOne(a => a.Vehicle)
+                .WithMany()
+                .HasForeignKey(a => a.VehicleId)
+                .IsRequired(false);
+
             modelBuilder.Entity<CreditPayment>()
                 .HasOne(cp => cp.Customer)
                 .WithMany()

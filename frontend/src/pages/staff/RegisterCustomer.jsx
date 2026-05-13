@@ -51,12 +51,12 @@ export default function RegisterCustomer() {
         password: form.password,
         phone: form.phone.trim(),
         address: form.address.trim(),
-        vehicle: {
+        vehicles: [{
           make: form.vehicleMake.trim(),
           model: form.vehicleModel.trim(),
           year: Number(form.vehicleYear),
           vehicleNumber: form.vehicleNumber.trim()
-        }
+        }]
       })
       setSuccess(`Customer "${form.fullName.trim()}" has been successfully registered.`)
       setForm({

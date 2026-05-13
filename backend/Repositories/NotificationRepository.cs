@@ -48,5 +48,10 @@ namespace VehicleParts.Repositories
         {
             await _db.SaveChangesAsync();
         }
+
+        public async Task AddAsync(Notification notification)
+        {
+            await _db.Notifications.AddAsync(notification);
+        }
     }
 }

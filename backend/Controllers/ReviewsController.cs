@@ -58,6 +58,40 @@ public class ReviewsController : ControllerBase
         }
     }
 
+    /// <summary>Toggles review visibility (Admin only).</summary>
+    [HttpPut("{id}/visibility")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ToggleVisibility(int id)
+    {
+        try
+        {
+            var review = await _reviewService.ToggleVisibilityAsync(id);
+            if (review == null) return NotFound(new { message = "Review not found" });
+            return Ok(review);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Deletes a review (Admin only).</summary>
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        try
+        {
+            var result = await _reviewService.DeleteAsync(id);
+            if (!result) return NotFound(new { message = "Review not found" });
+            return Ok(new { message = "Review deleted successfully" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     private int? ResolveCustomerFromClaims()
     {
         var customerIdClaim = User.FindFirstValue("customerId");

@@ -1,196 +1,231 @@
-import { useMemo, useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import React, { useMemo, useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { 
-  BarChart3, 
-  TrendingUp, 
-  TrendingDown, 
-  DollarSign, 
-  ShoppingBag, 
-  Percent, 
-  Calendar, 
-  ArrowUpRight, 
-  ArrowDownRight,
-  Filter,
-  Download,
-  PieChart,
-  Activity,
-  Layers,
-  ChevronRight,
-  Search,
-  PackageCheck,
-  AlertCircle,
-  FileBarChart
-} from 'lucide-react'
-import Layout from '../../components/Layout'
-import { getFinancialReport } from '../../services/api'
-import Card from '../../components/ui/Card'
-import Badge from '../../components/ui/Badge'
-import Table from '../../components/ui/Table'
-import Button from '../../components/ui/Button'
-import Input from '../../components/ui/Input'
+  BarChart3, TrendingUp, DollarSign, ShoppingBag, Percent, Calendar, 
+  Download, Activity, Layers, FileBarChart, AlertCircle
+} from 'lucide-react';
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell
+} from 'recharts';
+import AdminLayout from '../../components/AdminLayout';
+import { getFinancialReport } from '../../services/api';
+import Card from '../../components/ui/Card';
+import Badge from '../../components/ui/Badge';
+import DataTable from '../../components/ui/DataTable';
+import StatCard from '../../components/ui/StatCard';
 
 export default function FinancialReports() {
-  const [type, setType] = useState('daily')
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
-  const [month, setMonth] = useState(new Date().getMonth() + 1)
-  const [year, setYear] = useState(new Date().getFullYear())
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [report, setReport] = useState(null)
+  const [type, setType] = useState('daily');
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [month, setMonth] = useState(new Date().getMonth() + 1);
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [report, setReport] = useState(null);
 
   const generate = async () => {
-    setLoading(true)
-    setError('')
+    setLoading(true);
+    setError('');
     try {
       const params = type === 'daily'
         ? { type, date }
         : type === 'monthly'
           ? { type, year: Number(year), month: Number(month) }
-          : { type, year: Number(year) }
-      const res = await getFinancialReport(params)
-      setReport(res.data)
+          : { type, year: Number(year) };
+      const res = await getFinancialReport(params);
+      setReport(res.data);
     } catch (e) {
-      setError(e?.response?.data?.message || 'Failed to generate report.')
+      setError(e?.response?.data?.message || 'Failed to generate financial report.');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  // Auto-generate on load
   useEffect(() => {
-    generate()
-  }, [])
+    generate();
+  }, [type, date, month, year]); // Auto-refresh when parameters change
 
-  const topParts = report?.topSellingParts || []
-  const breakdown = report?.revenueBreakdown || []
-  const maxBreakdown = useMemo(() => Math.max(100, ...breakdown.map((x) => Number(x.amount || x.revenue || 0))), [breakdown])
+  const topParts = report?.topSellingParts || [];
+  const breakdown = report?.revenueBreakdown || [];
+
+  const handleExportCSV = () => {
+    if (!topParts || topParts.length === 0) return;
+    
+    const headers = ['Rank', 'Part Name', 'Units Sold', 'Revenue Generated'];
+    const csvRows = [headers.join(',')];
+    
+    topParts.forEach((part, idx) => {
+      const rank = idx + 1;
+      const name = `"${part.partName}"`;
+      const units = part.quantitySold || 0;
+      const revenue = part.revenue || 0;
+      
+      csvRows.push([rank, name, units, revenue].join(','));
+    });
+    
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `financial-report-${type}-${date}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  };
+
+  // Transform breakdown data for Recharts
+  const chartData = breakdown.map(d => ({
+    name: d.label,
+    amount: Number(d.amount || d.revenue || 0)
+  }));
 
   const stats = [
     { 
-      label: 'Gross Revenue', 
-      value: `Rs ${Number(report?.totalRevenue || 0).toLocaleString()}`, 
-      icon: DollarSign, 
-      color: 'text-orange-500', 
-      bg: 'bg-orange-500/10'
+      title: 'Gross Revenue', 
+      value: report?.totalRevenue || 0, 
+      prefix: 'Rs ',
+      icon: DollarSign 
     },
     { 
-      label: 'Total Invoices', 
+      title: 'Total Invoices', 
       value: report?.totalInvoices || 0, 
-      icon: ShoppingBag, 
-      color: 'text-blue-500', 
-      bg: 'bg-blue-500/10'
+      icon: ShoppingBag 
     },
     { 
-      label: 'Loyalty Discounts', 
-      value: `Rs ${Number(report?.totalDiscountsGiven || 0).toLocaleString()}`, 
-      icon: Percent, 
-      color: 'text-rose-500', 
-      bg: 'bg-rose-500/10'
+      title: 'Loyalty Discounts', 
+      value: report?.totalDiscountsGiven || 0, 
+      prefix: 'Rs ',
+      icon: Percent,
+      trend: { value: 'Given to Customers', isPositive: false }
     },
     { 
-      label: 'Total Units Sold', 
-      value: topParts.reduce((sum, x) => sum + Number(x.quantitySold || 0), 0).toLocaleString(), 
-      icon: Activity, 
-      color: 'text-emerald-500', 
-      bg: 'bg-emerald-500/10'
+      title: 'Units Sold', 
+      value: topParts.reduce((sum, x) => sum + Number(x.quantitySold || 0), 0), 
+      icon: Activity 
     }
-  ]
+  ];
 
   const tableColumns = [
     {
       header: 'Rank',
-      accessor: (row, idx) => (
-        <div className="flex items-center gap-3">
-          <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black ${idx === 0 ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
-            #{idx + 1}
-          </div>
+      id: 'rank',
+      cell: (row, idx) => (
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${idx === 0 ? 'bg-brand text-white shadow-lg shadow-brand/20' : 'bg-surface-2 text-text-muted'}`}>
+          #{idx + 1}
         </div>
       )
     },
     {
-      header: 'Part Name',
-      accessor: (row) => (
+      header: 'Part Details',
+      accessorKey: 'partName',
+      cell: (row) => (
         <div className="flex flex-col">
-          <span className="font-bold text-slate-900 dark:text-white">{row.partName}</span>
-          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">Part Item</span>
+          <span className="font-bold text-white">{row.partName}</span>
+          <span className="text-[10px] text-text-muted font-bold uppercase tracking-wider">Inventory Item</span>
         </div>
       )
     },
     {
-      header: 'Quantity Sold',
-      accessor: (row) => (
+      header: 'Units Sold',
+      accessorKey: 'quantitySold',
+      cell: (row) => (
         <div className="flex items-center gap-2">
-          <Layers size={14} className="text-slate-400" />
-          <span className="font-black text-slate-700 dark:text-slate-300">{row.quantitySold}</span>
+          <Layers size={14} className="text-text-muted" />
+          <span className="font-mono font-bold text-white">{row.quantitySold}</span>
         </div>
       )
     },
     {
-      header: 'Revenue',
-      accessor: (row) => (
+      header: 'Revenue Generated',
+      accessorKey: 'revenue',
+      cell: (row) => (
         <div className="flex flex-col items-end">
-          <span className="font-black text-slate-900 dark:text-white">Rs {Number(row.revenue || 0).toLocaleString()}</span>
-          <div className="w-24 h-1 bg-slate-100 dark:bg-slate-800 rounded-full mt-1 overflow-hidden">
+          <span className="font-mono font-bold text-brand">Rs {Number(row.revenue || 0).toLocaleString()}</span>
+          <div className="w-24 h-1.5 bg-surface-2 rounded-full mt-1.5 overflow-hidden">
             <motion.div 
               initial={{ width: 0 }}
               animate={{ width: `${(Number(row.revenue || 0) / (report?.totalRevenue || 1)) * 100}%` }}
-              className="h-full bg-orange-500"
+              className="h-full bg-brand"
             />
           </div>
         </div>
       )
     }
-  ]
+  ];
+
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-surface-2 border border-border p-3 rounded-lg shadow-xl">
+          <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-1">{label}</p>
+          <p className="text-sm font-mono font-bold text-brand">
+            Rs {payload[0].value.toLocaleString()}
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
 
   return (
-    <Layout 
-      title="Financial Reports" 
-      subtitle="Detailed analysis of sales, revenue, and inventory performance."
-    >
+    <AdminLayout>
       <div className="space-y-8">
-        {/* Controls Toolbar */}
-        <Card className="p-4 border-none shadow-xl bg-slate-900 text-white">
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6">
-            <div className="flex items-center gap-2 p-1 bg-slate-800 rounded-xl">
+        
+        {/* Header & Controls */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+          <div>
+            <h1 className="text-3xl font-display font-bold text-white tracking-tight">Financial Reports</h1>
+            <p className="text-text-muted mt-1">Detailed analysis of sales, revenue, and inventory performance.</p>
+          </div>
+          
+          <div className="flex flex-wrap items-center gap-3 bg-surface p-2 rounded-2xl border border-border shadow-sm">
+            <div className="flex items-center gap-1 bg-surface-2 p-1 rounded-xl">
               {['daily', 'monthly', 'yearly'].map((t) => (
                 <button 
                   key={t} 
                   onClick={() => setType(t)}
-                  className={`px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${type === t ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/20' : 'text-slate-400 hover:text-white'}`}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                    type === t 
+                      ? 'bg-brand text-white shadow-md' 
+                      : 'text-text-muted hover:text-white'
+                  }`}
                 >
                   {t}
                 </button>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="h-8 w-[1px] bg-border mx-1 hidden sm:block" />
+
+            <div className="flex items-center gap-2">
               {type === 'daily' && (
-                <div className="flex items-center gap-3">
-                  <Calendar size={18} className="text-orange-500" />
+                <div className="relative">
+                  <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand" />
                   <input 
                     type="date" 
                     value={date} 
                     onChange={(e) => setDate(e.target.value)} 
-                    className="bg-slate-800 border-none rounded-xl px-4 py-2 text-sm font-bold focus:ring-1 ring-orange-500 transition-all outline-none text-white"
+                    className="vps-input pl-9 py-1.5 text-xs h-9 w-36"
                   />
                 </div>
               )}
               {type === 'monthly' && (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <select 
                     value={month} 
                     onChange={(e) => setMonth(e.target.value)}
-                    className="bg-slate-800 border-none rounded-xl px-4 py-2 text-sm font-bold outline-none"
+                    className="vps-input py-1.5 px-3 text-xs h-9 w-28 appearance-none"
                   >
                     {Array.from({ length: 12 }, (_, i) => (
-                      <option key={i+1} value={i+1}>{new Date(2000, i).toLocaleString('default', { month: 'long' })}</option>
+                      <option key={i+1} value={i+1}>{new Date(2000, i).toLocaleString('default', { month: 'short' })}</option>
                     ))}
                   </select>
                   <input 
                     type="number" 
                     value={year} 
                     onChange={(e) => setYear(e.target.value)} 
-                    className="w-24 bg-slate-800 border-none rounded-xl px-4 py-2 text-sm font-bold outline-none text-white"
+                    className="vps-input py-1.5 px-3 text-xs h-9 w-20"
                   />
                 </div>
               )}
@@ -199,171 +234,155 @@ export default function FinancialReports() {
                   type="number" 
                   value={year} 
                   onChange={(e) => setYear(e.target.value)} 
-                  className="w-32 bg-slate-800 border-none rounded-xl px-4 py-2 text-sm font-bold outline-none text-white"
+                  className="vps-input py-1.5 px-3 text-xs h-9 w-24"
                 />
               )}
               
-              <Button 
+              <button 
                 onClick={generate} 
-                loading={loading}
-                className="bg-white text-slate-900 hover:bg-slate-100 px-8 shadow-none"
-                icon={BarChart3}
+                disabled={loading}
+                className="w-9 h-9 flex items-center justify-center bg-surface-2 hover:bg-brand/10 hover:text-brand text-text-muted rounded-xl transition-colors border border-border disabled:opacity-50"
+                title="Refresh Data"
               >
-                Sync Data
-              </Button>
+                <BarChart3 size={16} />
+              </button>
             </div>
           </div>
-        </Card>
+        </div>
 
         {error && (
-          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center gap-3">
-            <AlertCircle size={20} />
+          <div className="p-4 rounded-xl bg-danger/10 border border-danger/20 text-danger flex items-center gap-3">
+            <AlertCircle size={20} className="shrink-0" />
             <p className="text-sm font-bold">{error}</p>
           </div>
         )}
 
         {/* Stats Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {stats.map((stat, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-            >
-              <Card className="p-6 border-none shadow-xl flex flex-col h-full group hover:shadow-2xl hover:shadow-orange-500/5 transition-all">
-                <div className="flex justify-between items-start mb-4">
-                  <div className={`p-3 rounded-2xl ${stat.bg} ${stat.color} group-hover:scale-110 transition-transform`}>
-                    <stat.icon size={24} />
-                  </div>
-                </div>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{stat.label}</p>
-                <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{stat.value}</h3>
-              </Card>
-            </motion.div>
+            <StatCard key={i} {...stat} delay={i * 0.1} />
           ))}
         </div>
 
-        {/* Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <Card className="lg:col-span-8 p-0 border-none shadow-2xl overflow-hidden bg-white dark:bg-slate-900">
-            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
-                  <Activity size={20} />
-                </div>
-                <div>
-                  <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">Revenue Breakdown</h4>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{report?.period || 'Total Distribution'}</p>
-                </div>
+        {/* Charts Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Revenue Chart */}
+          <div className="lg:col-span-2 bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col">
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  Revenue Breakdown
+                </h3>
+                <p className="text-[10px] text-brand font-bold uppercase tracking-widest mt-0.5">
+                  {report?.period || 'Total Distribution'}
+                </p>
               </div>
-              <Badge variant="secondary">Update Live</Badge>
+              <Badge variant="secondary">Live Data</Badge>
             </div>
             
-            <div className="p-8 h-[340px] flex items-end justify-between gap-2 md:gap-4 lg:gap-6 relative">
-              {/* Grid Lines */}
-              <div className="absolute inset-x-8 top-8 bottom-16 flex flex-col justify-between pointer-events-none opacity-50">
-                {[...Array(5)].map((_, i) => (
-                  <div key={i} className="border-t border-slate-100 dark:border-slate-800 w-full h-0" />
-                ))}
-              </div>
-
-              {breakdown.length === 0 && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <p className="text-xs font-bold text-slate-400 italic">Insufficient data for visualization.</p>
+            <div className="flex-1 min-h-[300px] w-full">
+              {chartData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+                    <XAxis 
+                      dataKey="name" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 10, fill: 'var(--text-muted)' }} 
+                      dy={10}
+                    />
+                    <YAxis 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 10, fill: 'var(--text-muted)' }} 
+                      tickFormatter={(val) => `Rs ${val >= 1000 ? (val/1000).toFixed(0) + 'k' : val}`}
+                    />
+                    <RechartsTooltip cursor={{ fill: 'rgba(255,255,255,0.02)' }} content={<CustomTooltip />} />
+                    <Bar dataKey="amount" radius={[4, 4, 0, 0]} maxBarSize={50}>
+                      {chartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill="var(--brand)" />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center text-center">
+                  <div className="w-12 h-12 rounded-full bg-surface-2 flex items-center justify-center text-text-muted mb-3">
+                    <Activity size={20} />
+                  </div>
+                  <p className="text-sm font-bold text-text-muted">Insufficient data for visualization.</p>
                 </div>
               )}
-
-              {breakdown.map((d, i) => {
-                const height = (Number(d.amount || d.revenue || 0) / maxBreakdown) * 200
-                return (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-4 group relative z-10">
-                    <div className="absolute bottom-full mb-2 opacity-0 group-hover:opacity-100 transition-all scale-95 group-hover:scale-100 pointer-events-none">
-                      <div className="bg-slate-900 text-white text-[10px] font-black px-2 py-1 rounded shadow-xl whitespace-nowrap">
-                        Rs {Number(d.amount || d.revenue || 0).toLocaleString()}
-                      </div>
-                    </div>
-                    <motion.div 
-                      initial={{ height: 0 }}
-                      animate={{ height: `${Math.max(4, height)}px` }}
-                      transition={{ type: 'spring', damping: 20, stiffness: 100, delay: i * 0.05 }}
-                      className="w-full max-w-[40px] rounded-t-xl bg-gradient-to-t from-orange-600 to-orange-400 shadow-lg shadow-orange-500/20 group-hover:from-orange-500 group-hover:to-orange-300 transition-all cursor-pointer"
-                    />
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-tighter text-center h-4 line-clamp-1">{d.label}</span>
-                  </div>
-                )
-              })}
             </div>
-          </Card>
+          </div>
 
-          <Card className="lg:col-span-4 p-0 border-none shadow-2xl overflow-hidden">
-            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+          {/* Top Sellers Overview */}
+          <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center">
                 <TrendingUp size={20} />
               </div>
               <div>
-                <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">Top Sellers</h4>
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">High Demand Parts</p>
+                <h4 className="text-sm font-bold text-white uppercase tracking-wider">Top Sellers</h4>
+                <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest">High Demand Parts</p>
               </div>
             </div>
             
-            <div className="p-6 space-y-6">
+            <div className="flex-1 space-y-5 overflow-y-auto pr-2">
               {topParts.slice(0, 5).map((p, i) => (
-                <div key={i} className="flex items-center gap-4">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-black ${i === 0 ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/20' : 'bg-slate-50 dark:bg-slate-800 text-slate-400'}`}>
+                <div key={i} className="flex items-center gap-4 group">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-colors ${i === 0 ? 'bg-brand text-white shadow-lg shadow-brand/20' : 'bg-surface-2 text-text-muted group-hover:bg-brand/10 group-hover:text-brand'}`}>
                     0{i + 1}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-black text-slate-900 dark:text-white truncate">{p.partName}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <div className="flex-1 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <p className="text-sm font-bold text-white truncate">{p.partName}</p>
+                    <div className="flex items-center gap-3 mt-1.5">
+                      <div className="flex-1 h-1.5 bg-surface-2 rounded-full overflow-hidden">
                         <motion.div 
                           initial={{ width: 0 }}
                           animate={{ width: `${(p.quantitySold / (topParts[0]?.quantitySold || 1)) * 100}%` }}
-                          className="h-full bg-emerald-500"
+                          className="h-full bg-success"
                         />
                       </div>
-                      <span className="text-[10px] font-black text-slate-400">{p.quantitySold}</span>
+                      <span className="text-xs font-mono font-bold text-text-muted">{p.quantitySold} units</span>
                     </div>
                   </div>
                 </div>
               ))}
               {topParts.length === 0 && (
-                <div className="py-12 text-center">
-                  <p className="text-xs font-bold text-slate-300 italic">No sales activity recorded.</p>
+                <div className="py-8 text-center">
+                  <p className="text-sm font-bold text-text-muted italic">No sales activity recorded.</p>
                 </div>
               )}
-              <Button variant="ghost" size="sm" className="w-full text-xs font-black uppercase tracking-widest" icon={ChevronRight}>
-                View Details
-              </Button>
             </div>
-          </Card>
+          </div>
         </div>
 
         {/* Full Breakdown Table */}
-        <Card className="p-0 border-none shadow-2xl overflow-hidden">
-          <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+          <div className="flex justify-between items-center mb-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-surface-2 flex items-center justify-center text-text-muted">
                 <FileBarChart size={20} />
               </div>
               <div>
-                <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">Report Details</h4>
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Comprehensive Financial Breakdown</p>
+                <h4 className="text-lg font-bold text-white">Report Details</h4>
+                <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Comprehensive Financial Breakdown</p>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" icon={Download}>Export CSV</Button>
-            </div>
+            <button className="vps-button-secondary flex items-center gap-2" onClick={handleExportCSV}>
+              <Download size={16} /> Export CSV
+            </button>
           </div>
-          <Table 
+          <DataTable 
             columns={tableColumns} 
             data={topParts} 
-            loading={loading}
+            isLoading={loading}
           />
-        </Card>
-      </div>
-    </Layout>
-  )
-}
+        </div>
 
+      </div>
+    </AdminLayout>
+  );
+}

@@ -23,6 +23,9 @@ builder.Services.AddScoped<VehicleParts.Services.AI.IVehiclePredictionService, V
 builder.Services.AddControllers(options =>
 {
     options.Filters.Add<ApiResponseWrapperFilter>();
+}).AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
 });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -100,7 +103,9 @@ builder.Services.AddScoped<IVendorService, VendorService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 builder.Services.AddScoped<IPurchaseInvoiceService, PurchaseInvoiceService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IFinancialReportService, FinancialReportService>();
 builder.Services.AddScoped<ICustomerReportService, CustomerReportService>();
+builder.Services.AddScoped<VehicleParts.Validators.Reports.FinancialReportQueryValidator>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IPartRequestService, PartRequestService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
@@ -118,7 +123,17 @@ builder.Services.AddHostedService<CreditReminderBackgroundService>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend",
-        policy => policy.WithOrigins("http://localhost:5173", "http://localhost:5004", "https://localhost:5005").AllowAnyHeader().AllowAnyMethod());
+        policy => policy.WithOrigins(
+            "http://localhost:5173",
+            "http://localhost:5174",
+            "http://localhost:5175",
+            "http://localhost:3000",
+            "http://localhost:4173",
+            "http://localhost:5004",
+            "https://localhost:5005",
+            "http://localhost:5002",
+            "https://localhost:5002"
+        ).AllowAnyHeader().AllowAnyMethod().AllowCredentials());
 });
 
 var app = builder.Build();
@@ -297,13 +312,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // Serve React frontend from ../frontend/dist
-var frontendPath = Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "dist");
+var frontendPath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "dist"));
 if (Directory.Exists(frontendPath))
 {
     app.UseStaticFiles(new StaticFileOptions
     {
-        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(
-            Path.GetFullPath(frontendPath)),
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(frontendPath),
         RequestPath = ""
     });
 }
@@ -313,7 +327,16 @@ app.MapControllers();
 // SPA fallback: serve index.html for all non-API routes (React Router handles them)
 app.MapFallback(async context =>
 {
-    var indexPath = Path.Combine(Path.GetFullPath(frontendPath), "index.html");
+    // Don't intercept API calls or swagger
+    var path = context.Request.Path.Value ?? "";
+    if (path.StartsWith("/api", StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = 404;
+        return;
+    }
+
+    var indexPath = Path.Combine(frontendPath, "index.html");
     if (File.Exists(indexPath))
     {
         context.Response.ContentType = "text/html";
@@ -326,3 +349,4 @@ app.MapFallback(async context =>
 });
 
 app.Run();
+

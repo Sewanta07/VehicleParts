@@ -1,9 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
-import ProtectedRoute from './components/ProtectedRoute'
-import { ShieldCheck, Search, Home, LogOut } from 'lucide-react'
-import Button from './components/ui/Button'
+import PrivateRoute from './components/PrivateRoute'
+import { ShieldAlert, Ghost } from 'lucide-react'
 
 import Login from './pages/Login'
 import Landing from './pages/Landing'
@@ -17,6 +16,10 @@ import PartsManagement from './pages/admin/Parts'
 import VendorManagement from './pages/admin/Vendors'
 import Notifications from './pages/admin/Notifications'
 import PurchaseInvoices from './pages/admin/PurchaseInvoices'
+import AdminAppointments from './pages/admin/AppointmentManagement'
+import AdminPartRequests from './pages/admin/PartRequestManagement'
+import AdminReviews from './pages/admin/ReviewManagement'
+import AdminCredits from './pages/admin/CreditManagement'
 
 import StaffDashboard from './pages/staff/Dashboard'
 import RegisterCustomer from './pages/staff/RegisterCustomer'
@@ -28,6 +31,8 @@ import SalesInvoices from './pages/staff/SalesInvoices'
 import InvoiceDetail from './pages/staff/InvoiceDetail'
 import UserProfile from './pages/shared/UserProfile'
 import AllCustomers from './pages/staff/AllCustomers'
+import StaffAppointments from './pages/staff/AppointmentManagement'
+import StaffPartRequests from './pages/staff/PartRequestView'
 
 import CustomerDashboard from './pages/customer/Dashboard'
 import CustomerRegister from './pages/customer/Register'
@@ -41,33 +46,32 @@ import PredictionsPage from './pages/customer/PredictionsPage'
 import HelpSupport from './pages/shared/HelpSupport'
 
 const Unauthorized = () => (
-  <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-8 text-center">
-    <div className="w-24 h-24 bg-rose-500/10 text-rose-500 rounded-3xl flex items-center justify-center mb-6 shadow-xl shadow-rose-500/5">
-      <ShieldCheck size={48} />
+  <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-8 text-center animate-fade-in">
+    <div className="w-24 h-24 bg-danger/10 text-danger rounded-3xl flex items-center justify-center mb-6 shadow-xl shadow-danger/5">
+      <ShieldAlert size={48} />
     </div>
-    <h1 className="text-4xl font-display font-black text-slate-900 dark:text-white mb-4 tracking-tight">Access Restricted</h1>
-    <p className="text-slate-500 dark:text-slate-400 max-w-md mb-8 font-medium">
-      You don't have the required permissions to view this page. 
-      Please contact your administrator if you believe this is an error.
+    <h1 className="text-4xl font-display font-black text-text mb-4 tracking-tight">403 ACCESS DENIED</h1>
+    <p className="text-text-muted max-w-md mb-8 font-medium">
+      You don't have permission to view this page. Please contact your administrator if you believe this is an error.
     </p>
-    <Button onClick={() => window.location.href = '/login'} icon={LogOut}>
-      Back to Login
-    </Button>
+    <button onClick={() => window.location.href = '/login'} className="vps-button-primary">
+      Go to Login
+    </button>
   </div>
 )
 
 const NotFound = () => (
-  <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-8 text-center">
-    <div className="w-24 h-24 bg-slate-200 dark:bg-slate-800 text-slate-400 rounded-3xl flex items-center justify-center mb-6 shadow-xl">
-      <Search size={48} />
+  <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-8 text-center animate-fade-in">
+    <div className="w-24 h-24 bg-brand/10 text-brand rounded-3xl flex items-center justify-center mb-6 shadow-xl shadow-brand/5">
+      <Ghost size={48} />
     </div>
-    <h1 className="text-4xl font-display font-black text-slate-900 dark:text-white mb-4 tracking-tight">Page Not Found</h1>
-    <p className="text-slate-500 dark:text-slate-400 max-w-md mb-8 font-medium">
-      We couldn't find the page you're looking for. It might have been moved or deleted.
+    <h1 className="text-4xl font-display font-black text-text mb-4 tracking-tight">404 NOT FOUND</h1>
+    <p className="text-text-muted max-w-md mb-8 font-medium">
+      The page you're looking for doesn't exist. It might have been moved or deleted.
     </p>
-    <Button onClick={() => window.location.href = '/'} icon={Home}>
-      Return Home
-    </Button>
+    <button onClick={() => window.location.href = '/'} className="vps-button-primary">
+      Go Back Home
+    </button>
   </div>
 )
 
@@ -81,54 +85,51 @@ const App = () => (
           <Route path="/unauthorized" element={<Unauthorized />} />
           <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="/staff" element={<Navigate to="/staff/dashboard" replace />} />
-          <Route path="/student" element={<Navigate to="/staff/dashboard" replace />} />
           <Route path="/customer/register" element={<CustomerRegister />} />
           <Route path="/register" element={<CustomerRegister />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
 
           {/* Admin Routes */}
-          <Route path="/admin/dashboard" element={<ProtectedRoute allowedRoles={['Admin']}><AdminDashboard /></ProtectedRoute>} />
-          <Route path="/admin/reports" element={<ProtectedRoute allowedRoles={['Admin']}><FinancialReports /></ProtectedRoute>} />
-          <Route path="/admin/reports/financial" element={<ProtectedRoute allowedRoles={['Admin']}><FinancialReports /></ProtectedRoute>} />
-          <Route path="/admin/staff" element={<ProtectedRoute allowedRoles={['Admin']}><StaffManagement /></ProtectedRoute>} />
-          <Route path="/admin/parts" element={<ProtectedRoute allowedRoles={['Admin']}><PartsManagement /></ProtectedRoute>} />
-          <Route path="/admin/vendors" element={<ProtectedRoute allowedRoles={['Admin']}><VendorManagement /></ProtectedRoute>} />
-          <Route path="/admin/purchase-invoices" element={<ProtectedRoute allowedRoles={['Admin']}><PurchaseInvoices /></ProtectedRoute>} />
-          <Route path="/admin/notifications" element={<ProtectedRoute allowedRoles={['Admin']}><Notifications /></ProtectedRoute>} />
-          <Route path="/admin/profile" element={<ProtectedRoute allowedRoles={['Admin']}><UserProfile /></ProtectedRoute>} />
+          <Route path="/admin/dashboard" element={<PrivateRoute allowedRoles={['Admin']}><AdminDashboard /></PrivateRoute>} />
+          <Route path="/admin/reports" element={<PrivateRoute allowedRoles={['Admin']}><FinancialReports /></PrivateRoute>} />
+          <Route path="/admin/reports/financial" element={<PrivateRoute allowedRoles={['Admin']}><FinancialReports /></PrivateRoute>} />
+          <Route path="/admin/staff" element={<PrivateRoute allowedRoles={['Admin']}><StaffManagement /></PrivateRoute>} />
+          <Route path="/admin/parts" element={<PrivateRoute allowedRoles={['Admin']}><PartsManagement /></PrivateRoute>} />
+          <Route path="/admin/vendors" element={<PrivateRoute allowedRoles={['Admin']}><VendorManagement /></PrivateRoute>} />
+          <Route path="/admin/purchase-invoices" element={<PrivateRoute allowedRoles={['Admin']}><PurchaseInvoices /></PrivateRoute>} />
+          <Route path="/admin/notifications" element={<PrivateRoute allowedRoles={['Admin']}><Notifications /></PrivateRoute>} />
+          <Route path="/admin/profile" element={<PrivateRoute allowedRoles={['Admin']}><UserProfile /></PrivateRoute>} />
+          <Route path="/admin/appointments" element={<PrivateRoute allowedRoles={['Admin']}><AdminAppointments /></PrivateRoute>} />
+          <Route path="/admin/part-requests" element={<PrivateRoute allowedRoles={['Admin']}><AdminPartRequests /></PrivateRoute>} />
+          <Route path="/admin/reviews" element={<PrivateRoute allowedRoles={['Admin']}><AdminReviews /></PrivateRoute>} />
+          <Route path="/admin/credits" element={<PrivateRoute allowedRoles={['Admin']}><AdminCredits /></PrivateRoute>} />
 
           {/* Staff Routes */}
-          <Route path="/staff/dashboard" element={<ProtectedRoute allowedRoles={['Staff']}><StaffDashboard /></ProtectedRoute>} />
-          <Route path="/student/dashboard" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><StaffDashboard /></ProtectedRoute>} />
-          <Route path="/staff/register-customer" element={<ProtectedRoute allowedRoles={['Staff']}><RegisterCustomer /></ProtectedRoute>} />
-          <Route path="/staff/customers/new" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><RegisterCustomer /></ProtectedRoute>} />
-          <Route path="/staff/create-invoice" element={<ProtectedRoute allowedRoles={['Staff']}><CreateInvoice /></ProtectedRoute>} />
-          <Route path="/staff/sales-invoices/new" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><CreateInvoice /></ProtectedRoute>} />
-          <Route path="/staff/customer/:id/history" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><CustomerHistory /></ProtectedRoute>} />
-          <Route path="/staff/customers/:id" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><CustomerHistory /></ProtectedRoute>} />
-          <Route path="/staff/search" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><SearchCustomer /></ProtectedRoute>} />
-          <Route path="/staff/customers/search" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><SearchCustomer /></ProtectedRoute>} />
-          <Route path="/staff/customers" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><AllCustomers /></ProtectedRoute>} />
-          <Route path="/staff/reports" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><CustomerReports /></ProtectedRoute>} />
-          <Route path="/staff/invoices" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><SalesInvoices /></ProtectedRoute>} />
-          <Route path="/staff/profile" element={<ProtectedRoute allowedRoles={['Staff']}><UserProfile /></ProtectedRoute>} />
-          <Route path="/staff/invoice/:id" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><InvoiceDetail /></ProtectedRoute>} />
-          <Route path="/staff/sales-invoices/:id" element={<ProtectedRoute allowedRoles={['Staff','Admin']}><InvoiceDetail /></ProtectedRoute>} />
+          <Route path="/staff/dashboard" element={<PrivateRoute allowedRoles={['Staff']}><StaffDashboard /></PrivateRoute>} />
+          <Route path="/staff/customers/new" element={<PrivateRoute allowedRoles={['Staff','Admin']}><RegisterCustomer /></PrivateRoute>} />
+          <Route path="/staff/sales-invoices/new" element={<PrivateRoute allowedRoles={['Staff','Admin']}><CreateInvoice /></PrivateRoute>} />
+          <Route path="/staff/customers/:id" element={<PrivateRoute allowedRoles={['Staff','Admin']}><CustomerHistory /></PrivateRoute>} />
+          <Route path="/staff/customers/search" element={<PrivateRoute allowedRoles={['Staff','Admin']}><SearchCustomer /></PrivateRoute>} />
+          <Route path="/staff/customers" element={<PrivateRoute allowedRoles={['Staff','Admin']}><AllCustomers /></PrivateRoute>} />
+          <Route path="/staff/reports" element={<PrivateRoute allowedRoles={['Staff','Admin']}><CustomerReports /></PrivateRoute>} />
+          <Route path="/staff/invoices" element={<PrivateRoute allowedRoles={['Staff','Admin']}><SalesInvoices /></PrivateRoute>} />
+          <Route path="/staff/profile" element={<PrivateRoute allowedRoles={['Staff']}><UserProfile /></PrivateRoute>} />
+          <Route path="/staff/sales-invoices/:id" element={<PrivateRoute allowedRoles={['Staff','Admin']}><InvoiceDetail /></PrivateRoute>} />
+          <Route path="/staff/appointments" element={<PrivateRoute allowedRoles={['Staff','Admin']}><StaffAppointments /></PrivateRoute>} />
+          <Route path="/staff/part-requests" element={<PrivateRoute allowedRoles={['Staff','Admin']}><StaffPartRequests /></PrivateRoute>} />
 
           {/* Customer Routes */}
-          <Route path="/customer/dashboard" element={<ProtectedRoute allowedRoles={['Customer']}><CustomerDashboard /></ProtectedRoute>} />
-          <Route path="/customer/history" element={<ProtectedRoute allowedRoles={['Customer']}><PurchaseHistory /></ProtectedRoute>} />
-          <Route path="/customer/profile" element={<ProtectedRoute allowedRoles={['Customer']}><CustomerProfile /></ProtectedRoute>} />
-          <Route path="/customer/appointments" element={<ProtectedRoute allowedRoles={['Customer']}><CustomerAppointments /></ProtectedRoute>} />
-          <Route path="/customer/part-requests" element={<ProtectedRoute allowedRoles={['Customer']}><PartRequests /></ProtectedRoute>} />
+          <Route path="/customer/dashboard" element={<PrivateRoute allowedRoles={['Customer']}><CustomerDashboard /></PrivateRoute>} />
+          <Route path="/customer/history" element={<PrivateRoute allowedRoles={['Customer']}><PurchaseHistory /></PrivateRoute>} />
+          <Route path="/customer/profile" element={<PrivateRoute allowedRoles={['Customer']}><CustomerProfile /></PrivateRoute>} />
+          <Route path="/customer/appointments" element={<PrivateRoute allowedRoles={['Customer']}><CustomerAppointments /></PrivateRoute>} />
+          <Route path="/customer/part-requests" element={<PrivateRoute allowedRoles={['Customer']}><PartRequests /></PrivateRoute>} />
+          <Route path="/customer/predictions" element={<PrivateRoute allowedRoles={['Customer']}><PredictionsPage /></PrivateRoute>} />
+          <Route path="/customer/reviews" element={<PrivateRoute allowedRoles={['Customer']}><Reviews /></PrivateRoute>} />
+          
+          <Route path="/support" element={<PrivateRoute allowedRoles={['Admin', 'Staff', 'Customer']}><HelpSupport /></PrivateRoute>} />
 
-          <Route path="/customer/predictions" element={<ProtectedRoute allowedRoles={['Customer']}><PredictionsPage /></ProtectedRoute>} />
-          <Route path="/customer/reviews" element={<ProtectedRoute allowedRoles={['Customer']}><Reviews /></ProtectedRoute>} />
-          <Route path="/help" element={<ProtectedRoute allowedRoles={['Admin', 'Staff', 'Customer']}><HelpSupport /></ProtectedRoute>} />
-          <Route path="/support" element={<ProtectedRoute allowedRoles={['Admin', 'Staff', 'Customer']}><HelpSupport /></ProtectedRoute>} />
-
-          {/* Catch-all */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

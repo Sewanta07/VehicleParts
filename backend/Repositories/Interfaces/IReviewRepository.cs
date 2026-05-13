@@ -7,7 +7,9 @@ namespace VehicleParts.Repositories.Interfaces
     public interface IReviewRepository
     {
         Task<List<Review>> GetAllAsync();
+        Task<Review?> GetByIdAsync(int id);
         Task AddAsync(Review review);
+        void Remove(Review review);
         Task SaveChangesAsync();
     }
 }

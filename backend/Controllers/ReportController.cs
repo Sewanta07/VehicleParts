@@ -61,6 +61,22 @@ namespace VehicleParts.Controllers
             }
         }
 
+        /// <summary>Returns a summary for the admin dashboard.</summary>
+        [HttpGet("summary")]
+        public async Task<IActionResult> GetSummary()
+        {
+            try
+            {
+                var report = await _financialReportService.GenerateSummaryAsync();
+                return Ok(report);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to generate summary");
+                return StatusCode(500, new { message = ex.Message });
+            }
+        }
+
         /// <summary>
         /// Generates a financial report for the given period. Only accessible by Admin role.
         /// </summary>

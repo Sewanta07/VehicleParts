@@ -1,83 +1,89 @@
-import React from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import React from 'react';
+import { ChevronUp, ChevronDown, MoreVertical } from 'lucide-react';
 
-interface Column {
-  header: string
-  accessor: string | ((row: any) => React.ReactNode)
+interface Column<T> {
+  header: string;
+  accessor?: keyof T | ((item: T) => React.ReactNode);
+  accessorKey?: keyof T;
+  className?: string;
+  sortable?: boolean;
 }
 
-interface DataTableProps {
-  columns: Column[]
-  data: any[]
-  loading?: boolean
-  emptyMessage?: string
+interface DataTableProps<T> {
+  columns: Column<T>[];
+  data: T[];
+  loading?: boolean;
+  onRowClick?: (item: T) => void;
+  emptyMessage?: string;
 }
 
-const DataTable: React.FC<DataTableProps> = ({ 
+const DataTable = <T extends { id: number | string }>({ 
   columns, 
   data, 
-  loading = false, 
-  emptyMessage = 'No data available.' 
-}) => {
-  return (
-    <div className="w-full overflow-hidden rounded-lg border border-border">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-surface-2 border-b border-border">
-              {columns.map((col, idx) => (
-                <th 
-                  key={idx} 
-                  className="px-6 py-4 text-[10px] font-bold text-text-muted uppercase tracking-[0.2em]"
-                >
-                  {col.header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border bg-surface">
-            <AnimatePresence mode="popLayout">
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={`skeleton-${i}`} className="animate-pulse">
-                    {columns.map((_, j) => (
-                      <td key={j} className="px-6 py-4">
-                        <div className="h-4 bg-surface-2 rounded w-3/4"></div>
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : data.length === 0 ? (
-                <tr>
-                  <td colSpan={columns.length} className="px-6 py-12 text-center text-text-muted italic">
-                    {emptyMessage}
-                  </td>
-                </tr>
-              ) : (
-                data.map((row, i) => (
-                  <motion.tr 
-                    key={row.id || i}
-                    initial={{ opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.05 }}
-                    className="hover:bg-surface-2 transition-colors duration-200"
-                  >
-                    {columns.map((col, j) => (
-                      <td key={j} className="px-6 py-4 text-sm text-text font-medium">
-                        {typeof col.accessor === 'function' 
-                          ? col.accessor(row) 
-                          : row[col.accessor]}
-                      </td>
-                    ))}
-                  </motion.tr>
-                ))
-              )}
-            </AnimatePresence>
-          </tbody>
-        </table>
+  loading, 
+  onRowClick,
+  emptyMessage = "No data found."
+}: DataTableProps<T>) => {
+  if (loading) {
+    return (
+      <div className="w-full space-y-4">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="h-16 w-full bg-surface-2 animate-pulse rounded-lg" />
+        ))}
       </div>
-    </div>
-  )
-}
+    );
+  }
 
-export default DataTable
+  if (data.length === 0) {
+    return (
+      <div className="vps-card flex flex-col items-center justify-center py-12 text-center">
+        <p className="text-text-muted font-medium">{emptyMessage}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <table className="w-full text-left border-collapse">
+        <thead>
+          <tr className="bg-surface-2 border-bottom border-border">
+            {columns.map((col, idx) => (
+              <th 
+                key={idx} 
+                className={`px-6 py-4 text-[11px] uppercase tracking-widest font-bold text-text-muted ${col.className}`}
+              >
+                <div className="flex items-center gap-2">
+                  {col.header}
+                  {col.sortable && <ChevronDown className="w-3 h-3" />}
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {data.map((item, rowIdx) => (
+            <tr 
+              key={item.id} 
+              onClick={() => onRowClick?.(item)}
+              className={`group hover:bg-surface-3 transition-colors cursor-pointer ${rowIdx % 2 === 1 ? 'bg-surface/50' : ''}`}
+            >
+              {columns.map((col, colIdx) => {
+                const cellContent = typeof col.accessor === 'function' 
+                  ? col.accessor(item) 
+                  : (item[(col.accessor || col.accessorKey) as keyof T] as React.ReactNode);
+
+                return (
+                  <td key={colIdx} className={`px-6 py-4 text-sm text-text font-medium ${col.className}`}>
+                    {cellContent}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+export default DataTable;

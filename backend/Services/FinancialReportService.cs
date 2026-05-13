@@ -42,21 +42,21 @@ namespace VehicleParts.Services
 
                 if (type == "daily" && date.HasValue)
                 {
-                    startDate = date.Value.Date;
+                    startDate = DateTime.SpecifyKind(date.Value.Date, DateTimeKind.Utc);
                     endDate = startDate.AddDays(1);
                     periodLabel = startDate.ToString("yyyy-MM-dd");
                     invoices = invoices.Where(i => i.CreatedAt >= startDate && i.CreatedAt < endDate);
                 }
                 else if (type == "monthly" && month.HasValue && year.HasValue)
                 {
-                    startDate = new DateTime(year.Value, month.Value, 1);
+                    startDate = DateTime.SpecifyKind(new DateTime(year.Value, month.Value, 1), DateTimeKind.Utc);
                     endDate = startDate.AddMonths(1);
                     periodLabel = startDate.ToString("yyyy MMMM");
                     invoices = invoices.Where(i => i.CreatedAt >= startDate && i.CreatedAt < endDate);
                 }
                 else if (type == "yearly" && year.HasValue)
                 {
-                    startDate = new DateTime(year.Value, 1, 1);
+                    startDate = DateTime.SpecifyKind(new DateTime(year.Value, 1, 1), DateTimeKind.Utc);
                     endDate = startDate.AddYears(1);
                     periodLabel = startDate.ToString("yyyy");
                     invoices = invoices.Where(i => i.CreatedAt >= startDate && i.CreatedAt < endDate);
@@ -152,6 +152,28 @@ namespace VehicleParts.Services
                 _logger.LogError(ex, "Error generating financial report");
                 throw;
             }
+        }
+
+        public async Task<object> GenerateSummaryAsync()
+        {
+            var totalCustomers = await _dbContext.Customers.CountAsync();
+            var totalSales = await _dbContext.Invoices.SumAsync(i => i.FinalAmount);
+            var totalInvoices = await _dbContext.Invoices.CountAsync();
+            var pendingPayments = await _dbContext.Invoices.Where(i => !i.IsPaid).SumAsync(i => i.FinalAmount);
+            var lowStockItems = await _dbContext.Parts
+                .Where(p => p.StockQuantity < Helpers.Constants.LOW_STOCK_THRESHOLD)
+                .Select(p => new { p.Id, p.Name, p.Category, p.StockQuantity, sku = p.Id.ToString("D6") })
+                .ToListAsync();
+
+            return new
+            {
+                totalCustomers,
+                totalSales,
+                totalInvoices,
+                pendingPayments,
+                lowStockCount = lowStockItems.Count,
+                lowStockItems
+            };
         }
     }
 }

@@ -1,55 +1,48 @@
-import React, { useState, useEffect } from 'react'
-import { Bell } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
-
-import { useAuth } from '../../context/AuthContext'
+import React, { useEffect, useState } from 'react';
+import { Bell } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import api from '../../services/api';
 
 const NotificationBell: React.FC = () => {
-  const { user } = useAuth()
-  const navigate = useNavigate()
-  const [unreadCount, setUnreadCount] = useState(0)
+  const [unreadCount, setUnreadCount] = useState(0);
 
-  // Mock polling logic for unread count
+  const fetchUnreadCount = async () => {
+    try {
+      const response = await api.get('/notifications/unread-count');
+      setUnreadCount(response.data.count);
+    } catch (error) {
+      console.error('Error fetching unread count:', error);
+    }
+  };
+
   useEffect(() => {
-    // In a real app, you would fetch from /api/notifications/unread-count
-    setUnreadCount(0) 
-    
-    const interval = setInterval(() => {
-      // Refresh count every 30s
-    }, 30000)
-    
-    return () => clearInterval(interval)
-  }, [])
+    fetchUnreadCount();
+    const interval = setInterval(fetchUnreadCount, 30000); // Poll every 30s
+    return () => clearInterval(interval);
+  }, []);
 
   return (
-    <button 
-      onClick={() => {
-        const role = user?.role?.toLowerCase() || 'customer'
-        navigate(`/${role}/notifications`)
-      }}
-      className="relative p-2 rounded-xl bg-surface-2 hover:bg-surface-3 text-text transition-all duration-300 group"
-    >
-      <Bell size={20} className="group-hover:rotate-12 transition-transform" />
-      
+    <div className="relative cursor-pointer group" title={`${unreadCount} unread notifications`}>
+      <Bell className="w-5 h-5 text-text-muted group-hover:text-white transition-colors" />
       <AnimatePresence>
         {unreadCount > 0 && (
-          <motion.span
+          <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             exit={{ scale: 0 }}
-            className="absolute top-1.5 right-1.5 w-4 h-4 bg-danger text-white text-[10px] font-bold flex items-center justify-center rounded-full border-2 border-surface shadow-sm"
+            className="absolute -top-1 -right-1 w-4 h-4 bg-brand rounded-full flex items-center justify-center border-2 border-[#0d0d0f]"
           >
-            {unreadCount}
-          </motion.span>
+            <span className="text-[9px] font-bold text-white">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          </motion.div>
         )}
       </AnimatePresence>
-      
       {unreadCount > 0 && (
-        <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-danger rounded-full animate-ping opacity-20" />
+        <span className="absolute -top-1 -right-1 w-4 h-4 bg-brand rounded-full animate-ping opacity-25" />
       )}
-    </button>
-  )
-}
+    </div>
+  );
+};
 
-export default NotificationBell
+export default NotificationBell;

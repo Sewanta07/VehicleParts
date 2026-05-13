@@ -6,20 +6,23 @@ using VehicleParts.Data;
 using VehicleParts.DTOs.Invoices;
 using VehicleParts.Models;
 using VehicleParts.Repositories;
+using VehicleParts.Services.Interfaces;
 
 namespace VehicleParts.Services {
 public class InvoiceService : IInvoiceService {
   private readonly IInvoiceRepository _invoiceRepository;
   private readonly IPartRepository _partRepository;
   private readonly ICustomerRepository _customerRepository;
+  private readonly INotificationService _notificationService;
   private readonly IMapper _mapper;
   private readonly AppDbContext _db;
 
   public InvoiceService(IInvoiceRepository invoiceRepository, IPartRepository partRepository,
-    ICustomerRepository customerRepository, IMapper mapper, AppDbContext db) {
+    ICustomerRepository customerRepository, INotificationService notificationService, IMapper mapper, AppDbContext db) {
     _invoiceRepository = invoiceRepository;
     _partRepository = partRepository;
     _customerRepository = customerRepository;
+    _notificationService = notificationService;
     _mapper = mapper;
     _db = db;
   }
@@ -52,6 +55,16 @@ public class InvoiceService : IInvoiceService {
           throw new Exception($"Insufficient stock for part: {part.Name}");
         part.StockQuantity -= item.Quantity;
         _partRepository.Update(part);
+        
+        // F15 — Notifications: Create LowStock alert if stock < 10
+        if (part.StockQuantity < VehicleParts.Helpers.Constants.LOW_STOCK_THRESHOLD) {
+          await _notificationService.CreateNotificationAsync(
+            "LowStock", 
+            $"Low stock alert: {part.Name} only has {part.StockQuantity} units left.", 
+            "Admin"
+          );
+        }
+
         var subTotal = part.Price * item.Quantity;
         totalAmount += subTotal;
         items.Add(new InvoiceItem {

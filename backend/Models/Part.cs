@@ -8,6 +8,7 @@ namespace VehicleParts.Models
         public string Category { get; set; } = string.Empty;
         public decimal Price { get; set; }
         public int StockQuantity { get; set; }
+        public string ImageUrl { get; set; } = string.Empty;
         public int VendorId { get; set; }
         public Vendor Vendor { get; set; } = null!;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

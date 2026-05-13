@@ -14,12 +14,14 @@ namespace VehicleParts.Services
         private readonly IUserRepository _userRepository;
         private readonly ICustomerRepository _customerRepository;
         private readonly JwtHelper _jwtHelper;
+        private readonly VehicleParts.Data.AppDbContext _db;
 
-        public AuthService(IUserRepository userRepository, ICustomerRepository customerRepository, JwtHelper jwtHelper)
+        public AuthService(IUserRepository userRepository, ICustomerRepository customerRepository, JwtHelper jwtHelper, VehicleParts.Data.AppDbContext db)
         {
             _userRepository = userRepository;
             _customerRepository = customerRepository;
             _jwtHelper = jwtHelper;
+            _db = db;
         }
 
         public async Task<AuthResponseDto> RegisterAsync(RegisterDto dto)
@@ -56,7 +58,23 @@ namespace VehicleParts.Services
                     CreatedAt = DateTime.UtcNow
                 };
                 await _customerRepository.AddAsync(customer);
+                await _db.SaveChangesAsync(); // Save to generate customer.Id
                 customerId = customer.Id;
+
+                if (dto.Vehicle != null && !string.IsNullOrWhiteSpace(dto.Vehicle.VehicleNumber))
+                {
+                    var vehicle = new Vehicle
+                    {
+                        CustomerId = customer.Id,
+                        Make = dto.Vehicle.Make ?? string.Empty,
+                        Model = dto.Vehicle.Model ?? string.Empty,
+                        Year = dto.Vehicle.Year,
+                        VehicleNumber = dto.Vehicle.VehicleNumber,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    await _db.Vehicles.AddAsync(vehicle);
+                    await _db.SaveChangesAsync();
+                }
             }
 
             var token = _jwtHelper.GenerateToken(user, customerId);

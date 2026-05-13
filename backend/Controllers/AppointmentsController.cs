@@ -108,6 +108,38 @@ public class AppointmentsController : ControllerBase
         }
     }
 
+    /// <summary>Updates appointment status (Admin/Staff only).</summary>
+    [HttpPut("{id}/status")]
+    [Authorize(Roles = "Admin,Staff")]
+    public async Task<IActionResult> UpdateStatus(int id, [FromBody] string status)
+    {
+        try
+        {
+            var appointment = await _appointmentService.UpdateStatusAsync(id, status);
+            return Ok(appointment);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Adds remarks to an appointment (Admin/Staff only).</summary>
+    [HttpPut("{id}/remarks")]
+    [Authorize(Roles = "Admin,Staff")]
+    public async Task<IActionResult> AddRemarks(int id, [FromBody] string remarks)
+    {
+        try
+        {
+            var appointment = await _appointmentService.AddRemarksAsync(id, remarks);
+            return Ok(appointment);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     private int? ResolveCustomerFromClaims()
     {
         var customerIdClaim = User.FindFirstValue("customerId");

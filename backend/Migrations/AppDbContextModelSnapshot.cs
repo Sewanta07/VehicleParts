@@ -43,6 +43,10 @@ namespace VehicleParts.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Remarks")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("ServiceType")
                         .IsRequired()
                         .HasColumnType("text");
@@ -51,9 +55,18 @@ namespace VehicleParts.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("TimeSlot")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("VehicleId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("VehicleId");
 
                     b.ToTable("Appointments");
                 });
@@ -279,6 +292,10 @@ namespace VehicleParts.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -308,6 +325,7 @@ namespace VehicleParts.Migrations
                             Category = "Brakes",
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Front brake pad",
+                            ImageUrl = "",
                             Name = "Brake Pad",
                             Price = 1500m,
                             StockQuantity = 25,
@@ -320,6 +338,7 @@ namespace VehicleParts.Migrations
                             Category = "Engine",
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Standard oil filter",
+                            ImageUrl = "",
                             Name = "Oil Filter",
                             Price = 800m,
                             StockQuantity = 8,
@@ -332,6 +351,7 @@ namespace VehicleParts.Migrations
                             Category = "Engine",
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Engine air filter",
+                            ImageUrl = "",
                             Name = "Air Filter",
                             Price = 600m,
                             StockQuantity = 40,
@@ -347,6 +367,10 @@ namespace VehicleParts.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminNotes")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<int>("CustomerId")
                         .HasColumnType("integer");
@@ -424,8 +448,9 @@ namespace VehicleParts.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");
 
-                    b.Property<decimal>("UnitPrice")
-                        .HasColumnType("numeric");
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("numeric")
+                        .HasColumnName("UnitPrice");
 
                     b.HasKey("Id");
 
@@ -454,6 +479,9 @@ namespace VehicleParts.Migrations
                     b.Property<int>("CustomerId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Rating")
                         .HasColumnType("integer");
 
@@ -462,6 +490,35 @@ namespace VehicleParts.Migrations
                     b.HasIndex("CustomerId");
 
                     b.ToTable("Reviews");
+                });
+
+            modelBuilder.Entity("VehicleParts.Models.Staff", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EmployeeCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("HiredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Staffs");
                 });
 
             modelBuilder.Entity("VehicleParts.Models.User", b =>
@@ -514,6 +571,10 @@ namespace VehicleParts.Migrations
 
                     b.Property<int>("CustomerId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("EngineType")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("Make")
                         .IsRequired()
@@ -596,7 +657,13 @@ namespace VehicleParts.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("VehicleParts.Models.Vehicle", "Vehicle")
+                        .WithMany()
+                        .HasForeignKey("VehicleId");
+
                     b.Navigation("Customer");
+
+                    b.Navigation("Vehicle");
                 });
 
             modelBuilder.Entity("VehicleParts.Models.CreditPayment", b =>
@@ -720,6 +787,17 @@ namespace VehicleParts.Migrations
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("VehicleParts.Models.Staff", b =>
+                {
+                    b.HasOne("VehicleParts.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("VehicleParts.Models.Vehicle", b =>

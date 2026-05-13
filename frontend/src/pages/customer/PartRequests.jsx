@@ -1,207 +1,229 @@
-import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Package, 
-  FileText, 
-  Send, 
-  Clock, 
-  CheckCircle2, 
-  AlertCircle, 
-  ChevronRight,
-  ClipboardList,
-  Info,
-  Layers,
-  Search
-} from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
-import Layout from '../../components/Layout'
-import { createPartRequest, getMyPartRequests } from '../../services/api'
-import Card from '../../components/ui/Card'
-import Badge from '../../components/ui/Badge'
-import Button from '../../components/ui/Button'
-import Input from '../../components/ui/Input'
+  Package, FileText, Send, Clock, CheckCircle2, 
+  AlertCircle, ChevronRight, ClipboardList, Info, 
+  Layers, Search
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import CustomerLayout from '../../components/CustomerLayout';
+import { createPartRequest, getMyPartRequests } from '../../services/api';
+import Card from '../../components/ui/Card';
+import Badge from '../../components/ui/Badge';
 
 const PartRequests = () => {
-  const { user } = useAuth()
-  const [requests, setRequests] = useState([])
-  const [form, setForm] = useState({ partName: '', description: '' })
-  const [loading, setLoading] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [feedback, setFeedback] = useState({ message: '', type: '' })
+  const { user } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [form, setForm] = useState({ partName: '', description: '' });
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState({ message: '', type: '' });
 
   const loadRequests = async () => {
-    setLoading(true)
+    setLoading(true);
     try {
-      const res = await getMyPartRequests()
-      setRequests(res.data || [])
+      const res = await getMyPartRequests();
+      setRequests(res.data || []);
     } catch (e) {
-      setFeedback({ message: 'Error: ' + (e.response?.data?.message || e.message), type: 'error' })
+      setFeedback({ message: 'Error: ' + (e.response?.data?.message || e.message), type: 'error' });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  useEffect(() => { loadRequests() }, [])
+  useEffect(() => { loadRequests(); }, []);
 
   const submit = async (e) => {
-    e.preventDefault()
-    setSubmitting(true)
-    setFeedback({ message: '', type: '' })
+    e.preventDefault();
+    setSubmitting(true);
+    setFeedback({ message: '', type: '' });
     try {
       await createPartRequest({
         partName: form.partName.trim(),
         description: form.description.trim()
-      })
-      setFeedback({ message: 'Your part request has been logged. We will notify you soon.', type: 'success' })
-      setForm({ partName: '', description: '' })
-      await loadRequests()
+      });
+      setFeedback({ message: 'Your part request has been logged. We will notify you soon.', type: 'success' });
+      setForm({ partName: '', description: '' });
+      await loadRequests();
     } catch (e) { 
-      setFeedback({ message: 'Submission failed: ' + (e.response?.data?.message || e.message), type: 'error' })
+      setFeedback({ message: 'Submission failed: ' + (e.response?.data?.message || e.message), type: 'error' });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const getStatusBadge = (status) => {
     switch (status) {
-      case 'Pending': return <Badge variant="warning">Awaiting Review</Badge>
-      case 'Approved': return <Badge variant="success">Procurement Active</Badge>
-      case 'Fulfilled': return <Badge variant="info">Ready for Pickup</Badge>
-      default: return <Badge variant="secondary">{status}</Badge>
+      case 'Pending': return <Badge variant="warning">Awaiting Review</Badge>;
+      case 'Ordered': return <Badge variant="info">Ordered</Badge>;
+      case 'Available': return <Badge variant="success">Ready for Pickup</Badge>;
+      case 'Rejected': return <Badge variant="danger">Rejected</Badge>;
+      default: return <Badge variant="secondary">{status}</Badge>;
     }
-  }
+  };
 
   return (
-    <Layout 
-      title="Request a Part" 
-      subtitle="Order parts that are currently out of stock."
-    >
-      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Request Form */}
-        <div className="lg:col-span-5">
-          <Card 
-            title="New Request" 
-            subtitle="Describe the part you need"
-            className="border-none shadow-2xl sticky top-8"
-          >
-            <div className="mt-8 space-y-6">
-              {feedback.message && (
-                <div className={`p-4 rounded-2xl flex items-center gap-3 text-sm font-bold shadow-sm ${feedback.type === 'success' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'}`}>
-                  {feedback.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
-                  <span className="flex-1 leading-snug">{feedback.message}</span>
-                </div>
-              )}
+    <CustomerLayout>
+      <div className="max-w-6xl mx-auto space-y-8">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Request a Part</h1>
+          <p className="text-text-muted mt-1">Order parts that are currently out of stock.</p>
+        </div>
 
-              <form onSubmit={submit} className="space-y-6">
-                <Input 
-                  label="Part Name"
-                  placeholder="e.g. Brake Pads for 2022 Toyota Camry"
-                  icon={Package}
-                  required
-                  value={form.partName}
-                  onChange={(e) => setForm({ ...form, partName: e.target.value })}
-                />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          {/* Request Form */}
+          <div className="lg:col-span-4">
+            <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm sticky top-24">
+              <div className="mb-6">
+                <h3 className="text-lg font-bold text-white">New Request</h3>
+                <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Describe the part you need</p>
+              </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Details</label>
+              <AnimatePresence>
+                {feedback.message && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className={`mb-6 p-4 rounded-xl flex items-start gap-3 text-sm font-bold ${feedback.type === 'success' ? 'bg-success/10 text-success border border-success/20' : 'bg-danger/10 text-danger border border-danger/20'}`}
+                  >
+                    {feedback.type === 'success' ? <CheckCircle2 size={18} className="shrink-0 mt-0.5" /> : <AlertCircle size={18} className="shrink-0 mt-0.5" />}
+                    <span className="flex-1 leading-snug">{feedback.message}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <form onSubmit={submit} className="space-y-5">
+                <div>
+                  <label className="block text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Part Name</label>
                   <div className="relative">
-                    <FileText className="absolute left-3 top-3 text-slate-400" size={16} />
-                    <textarea
-                      value={form.description}
-                      onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      placeholder="Include part number, VIN, or any specific requirements..."
-                      className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:outline-none focus:border-orange-500 transition-all min-h-[120px] resize-none"
+                    <Package className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" size={16} />
+                    <input 
+                      type="text"
+                      placeholder="e.g. Brake Pads for 2022 Toyota Camry"
+                      required
+                      value={form.partName}
+                      onChange={(e) => setForm({ ...form, partName: e.target.value })}
+                      className="vps-input w-full pl-10"
                     />
                   </div>
                 </div>
 
-                <Button 
-                  type="submit" 
-                  className="w-full py-4 shadow-xl shadow-orange-500/20" 
-                  loading={submitting}
-                  icon={Send}
-                >
-                  Send Request
-                </Button>
+                <div>
+                  <label className="block text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Details</label>
+                  <div className="relative">
+                    <FileText className="absolute left-3 top-3 text-text-muted" size={16} />
+                    <textarea
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      placeholder="Include part number, VIN, or any specific requirements..."
+                      className="vps-input w-full pl-10 min-h-[120px] py-2.5 resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button 
+                    type="submit" 
+                    disabled={submitting}
+                    className="vps-button-primary w-full justify-center flex items-center gap-2"
+                  >
+                    {submitting ? (
+                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <><Send size={16} /> Send Request</>
+                    )}
+                  </button>
+                </div>
               </form>
             </div>
-          </Card>
-        </div>
-
-        {/* Request History */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="flex items-center justify-between px-2">
-            <h3 className="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-3">
-              <ClipboardList className="text-orange-500" />
-              My Requests
-            </h3>
-            <Badge variant="secondary">{requests.length} Requests</Badge>
           </div>
 
-          <div className="space-y-4">
-            {loading ? (
-              <div className="py-24 text-center">
-                <div className="w-12 h-12 border-4 border-orange-500/20 border-t-orange-500 rounded-full animate-spin mx-auto" />
-              </div>
-            ) : requests.length === 0 ? (
-              <Card className="py-24 border-none shadow-xl text-center bg-slate-50/50 dark:bg-slate-900/50">
-                <div className="w-16 h-16 bg-white dark:bg-slate-800 rounded-2xl shadow-lg flex items-center justify-center mx-auto mb-6 text-slate-300">
-                  <Package size={24} />
+          {/* Request History */}
+          <div className="lg:col-span-8 space-y-6">
+            <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+              <div className="flex justify-between items-center mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-surface-2 flex items-center justify-center text-text-muted">
+                    <ClipboardList size={20} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">My Requests</h3>
+                    <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Track your orders</p>
+                  </div>
                 </div>
-                <h3 className="text-lg font-black text-slate-900 dark:text-white mb-2">No requests found</h3>
-                <p className="text-sm text-slate-400 font-medium">You haven't requested any custom parts yet.</p>
-              </Card>
-            ) : (
+                <Badge variant="secondary">{requests.length} Requests</Badge>
+              </div>
+
               <div className="space-y-4">
-                <AnimatePresence mode="popLayout">
-                  {requests.map((r, idx) => (
-                    <motion.div
-                      key={r.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ delay: idx * 0.05 }}
-                    >
-                      <Card className="p-0 overflow-hidden border-none shadow-xl group">
-                        <div className="flex">
-                          <div className={`w-1.5 ${r.status === 'Pending' ? 'bg-orange-500' : 'bg-emerald-500'}`} />
+                {loading ? (
+                  <div className="py-24 flex justify-center">
+                    <div className="w-10 h-10 border-4 border-brand/20 border-t-brand rounded-full animate-spin" />
+                  </div>
+                ) : requests.length === 0 ? (
+                  <div className="py-16 text-center bg-surface-2 rounded-xl border border-dashed border-border">
+                    <div className="w-16 h-16 bg-surface border border-border rounded-2xl flex items-center justify-center mx-auto mb-4 text-text-muted">
+                      <Package size={24} />
+                    </div>
+                    <h3 className="text-lg font-bold text-white mb-1">No requests found</h3>
+                    <p className="text-sm text-text-muted">You haven't requested any custom parts yet.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+                    <AnimatePresence mode="popLayout">
+                      {requests.map((r, idx) => (
+                        <motion.div
+                          key={r.id}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.95 }}
+                          transition={{ delay: Math.min(idx * 0.05, 0.3) }}
+                          className="flex flex-col sm:flex-row bg-surface-2 rounded-xl border border-border overflow-hidden hover:border-brand/30 transition-colors group"
+                        >
+                          <div className={`w-full sm:w-1.5 transition-colors ${r.status === 'Pending' ? 'bg-warning' : r.status === 'Approved' ? 'bg-success' : 'bg-brand'}`} />
+                          
                           <div className="flex-1 p-5 flex items-start gap-5">
-                            <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-400 shadow-inner group-hover:scale-110 transition-transform">
+                            <div className="w-12 h-12 rounded-lg bg-surface border border-border flex items-center justify-center text-text-muted shrink-0 group-hover:bg-brand/10 group-hover:border-brand/20 group-hover:text-brand transition-colors">
                               <Layers size={20} />
                             </div>
+                            
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between mb-1.5">
-                                <h4 className="text-base font-black text-slate-900 dark:text-white truncate pr-4">{r.partName}</h4>
+                              <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                                <h4 className="text-base font-bold text-white truncate pr-4">{r.partName}</h4>
                                 {getStatusBadge(r.status)}
                               </div>
+                              
                               {r.description && (
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 leading-relaxed line-clamp-2 italic">
-                                  "{r.description}"
+                                <p className="text-sm text-text-muted mb-3 leading-relaxed line-clamp-2">
+                                  {r.description}
                                 </p>
                               )}
-                              <div className="flex items-center gap-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                <span className="flex items-center gap-1"><Clock size={12}/> {new Date(r.requestedAt).toLocaleDateString()}</span>
-                                <span className="w-1 h-1 rounded-full bg-slate-300" />
-                                <span className="flex items-center gap-1 text-orange-500/70 hover:text-orange-500 cursor-pointer transition-colors"><Info size={12}/> Details</span>
+                              
+                              <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-text-muted uppercase tracking-widest mt-auto">
+                                <span className="flex items-center gap-1.5"><Clock size={14} className="text-brand" /> {new Date(r.requestedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
+                                <span className="w-1 h-1 rounded-full bg-border" />
+                                <button className="flex items-center gap-1 hover:text-brand transition-colors"><Info size={14}/> Details</button>
                               </div>
                             </div>
-                            <div className="self-center">
-                              <Button variant="ghost" size="sm" icon={ChevronRight} className="p-2 h-10 w-10 shrink-0" />
+                            
+                            <div className="self-center shrink-0">
+                              <button className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:bg-surface hover:text-white transition-colors">
+                                <ChevronRight size={16} />
+                              </button>
                             </div>
                           </div>
-                        </div>
-                      </Card>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
-    </Layout>
-  )
-}
+    </CustomerLayout>
+  );
+};
 
-export default PartRequests
-
+export default PartRequests;
