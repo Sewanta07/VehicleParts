@@ -1,23 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar
 } from 'recharts';
 import { 
-  TrendingUp, Users, AlertTriangle, FileText, Download, Calendar, Package, MoreVertical, ArrowUpRight
+  TrendingUp, Users, AlertTriangle, FileText, Download, Calendar, Package, MoreVertical, ArrowUpRight,
+  Clock, CheckCircle2, ShieldAlert
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import AdminLayout from '../../components/AdminLayout';
-import { getInvoices, getSummaryReport } from '../../services/api';
+import { getInvoices, getSummaryReport, getAllAppointments } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import StatCard from '../../components/ui/StatCard';
 import Badge from '../../components/ui/Badge';
 import DataTable from '../../components/ui/DataTable';
+import Card from '../../components/ui/Card';
 
 export default function AdminDashboard() {
   const { user } = useAuth();
   const [summary, setSummary] = useState({ totalCustomers: 0, totalSales: 0, lowStockItems: [], lowStockCount: 0 });
   const [recentSales, setRecentSales] = useState([]);
+  const [recentAppointments, setRecentAppointments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -25,12 +28,17 @@ export default function AdminDashboard() {
     const load = async () => {
       try {
         setLoading(true);
-        const [summaryRes, invoicesRes] = await Promise.all([getSummaryReport(), getInvoices()]);
+        const [summaryRes, invoicesRes, apptsRes] = await Promise.all([
+          getSummaryReport(), 
+          getInvoices(),
+          getAllAppointments()
+        ]);
         setSummary(summaryRes.data);
-        setRecentSales((invoicesRes.data || []).slice(0, 5));
+        setRecentSales((invoicesRes.data || []).slice(0, 8));
+        setRecentAppointments((apptsRes.data || []).slice(0, 8));
       } catch {
         setRecentSales([]);
-        setError('Failed to load data. Please try again.');
+        setError('Failed to synchronize data with the terminal.');
       } finally {
         setLoading(false);
       }
@@ -40,237 +48,284 @@ export default function AdminDashboard() {
 
   const stats = [
     { 
-      title: 'Total Revenue', 
+      title: 'Gross Revenue', 
       value: summary.totalSales || 0, 
       prefix: 'Rs ',
       icon: TrendingUp, 
-      trend: { value: 12.5, isPositive: true },
+      trend: { value: 12.5, isUp: true },
+      color: 'success',
+      description: 'Total earnings from all processed invoices.'
     },
     { 
-      title: 'Total Customers', 
+      title: 'Active Operatives', 
       value: summary.totalCustomers || 0, 
       icon: Users, 
-      trend: { value: 5.2, isPositive: true },
+      trend: { value: 8.2, isUp: true },
+      color: 'primary',
+      description: 'Unique customers registered in the system.'
     },
     { 
-      title: 'Low Stock Alerts', 
+      title: 'Stock Criticality', 
       value: summary.lowStockCount || 0, 
-      icon: AlertTriangle, 
-      trend: { value: 2.1, isPositive: false },
+      icon: ShieldAlert, 
+      trend: { value: 2.1, isUp: false },
+      color: 'destructive',
+      description: 'Items currently below safety threshold.'
     },
     { 
-      title: 'Total Invoices', 
+      title: 'Daily Invoices', 
       value: recentSales.length, 
       icon: FileText, 
+      color: 'info',
+      description: 'New invoices generated in this cycle.'
     }
   ];
 
-  const chartData = recentSales.length > 0 
+  const revenueData = recentSales.length > 0 
     ? recentSales.map(sale => ({ 
-        name: `INV-${sale.id}`, 
-        amount: Number(sale.finalAmount || 0),
-        customers: 1
+        date: new Date(sale.date || sale.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        amount: Number(sale.finalAmount || 0)
       })).reverse()
-    : Array.from({ length: 5 }).map((_, i) => ({ name: `Day ${i+1}`, amount: 0, customers: 0 }));
+    : [
+        { date: 'Jan', amount: 4000 },
+        { date: 'Feb', amount: 3000 },
+        { date: 'Mar', amount: 5000 },
+        { date: 'Apr', amount: 4500 },
+        { date: 'May', amount: 6000 },
+      ];
 
-  const tableColumns = [
+  const salesColumns = [
     { 
-      header: 'Invoice ID', 
-      accessorKey: 'id',
-      cell: (row) => <span className="font-mono text-brand font-bold">#{row.id}</span> 
+      header: 'Operator / ID', 
+      accessor: (row) => (
+        <div className="flex flex-col">
+          <span className="font-bold text-foreground">{row.customer?.fullName || 'Guest'}</span>
+          <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-tighter">INV-#{row.id}</span>
+        </div>
+      )
     },
     { 
-      header: 'Customer', 
-      accessorKey: 'customer',
-      cell: (row) => <span className="font-semibold text-white">{row.customer?.fullName || 'Guest'}</span> 
+      header: 'Value', 
+      accessor: (row) => (
+        <span className="font-bold text-primary">Rs {Number(row.finalAmount || 0).toLocaleString()}</span>
+      )
     },
     { 
-      header: 'Amount', 
-      accessorKey: 'finalAmount',
-      cell: (row) => <span className="font-bold">Rs {Number(row.finalAmount || 0).toFixed(2)}</span> 
-    },
-    { 
-      header: 'Date', 
-      accessorKey: 'date',
-      cell: (row) => <span className="text-text-muted">{new Date(row.date || row.createdAt).toLocaleDateString()}</span> 
-    },
-    { 
-      header: 'Status', 
-      accessorKey: 'isPaid',
-      cell: (row) => (
+      header: 'Protocol', 
+      accessor: (row) => (
         <Badge variant={row.isPaid ? 'success' : 'warning'}>
-          {row.isPaid ? 'Paid' : 'Pending'}
+          {row.isPaid ? 'Processed' : 'Pending'}
         </Badge>
       ) 
     }
   ];
 
+  const apptColumns = [
+    { 
+      header: 'Service / Client', 
+      accessor: (row) => (
+        <div className="flex flex-col">
+          <span className="font-bold text-foreground">{row.serviceType}</span>
+          <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{row.customer?.fullName || 'Unknown'}</span>
+        </div>
+      )
+    },
+    { 
+      header: 'Scheduled', 
+      accessor: (row) => (
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Clock size={12} />
+          <span className="text-xs font-medium">{new Date(row.appointmentDate).toLocaleDateString()}</span>
+        </div>
+      )
+    },
+    { 
+      header: 'Status', 
+      accessor: (row) => (
+        <Badge variant={
+          row.status === 'Completed' ? 'success' : 
+          row.status === 'Approved' ? 'info' : 
+          row.status === 'Pending' ? 'warning' : 'destructive'
+        }>{row.status}</Badge>
+      )
+    }
+  ];
+
   return (
     <AdminLayout>
-      <div className="space-y-8">
-        
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="space-y-8 pb-10">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-display font-bold text-white tracking-tight">Overview</h1>
-            <p className="text-text-muted mt-1">Welcome back, {user?.fullName || 'Admin'}. Here's what's happening today.</p>
+            <h1 className="text-4xl font-bold tracking-tight mb-2">Systems Overview</h1>
+            <p className="text-muted-foreground font-medium flex items-center gap-2">
+              <Calendar size={16} />
+              Protocol active for <span className="text-foreground font-bold">{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+            </p>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 px-4 py-2 bg-surface-2 rounded-lg border border-border">
-              <Calendar className="w-4 h-4 text-brand" />
-              <span className="text-sm font-bold text-white">
-                {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-              </span>
-            </div>
-            <button className="vps-button-primary flex items-center gap-2">
-              <Download className="w-4 h-4" /> Export Report
+          <div className="flex gap-3">
+            <button className="vps-button-secondary h-11 px-6">
+              <Download size={18} className="mr-2" />
+              Export Report
             </button>
+            <Link to="/admin/parts" className="vps-button-primary h-11 px-6">
+              <Package size={18} className="mr-2" />
+              Inventory Control
+            </Link>
           </div>
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
           {stats.map((stat, i) => (
-            <StatCard key={i} {...stat} delay={i * 0.1} />
+            <StatCard key={i} {...stat} />
           ))}
         </div>
 
-        {/* Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Charts and Main Content */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           
-          {/* Revenue Chart */}
-          <div className="lg:col-span-2 bg-surface rounded-2xl border border-border p-6 shadow-sm">
-            <div className="flex justify-between items-center mb-6">
+          {/* Revenue Analytics */}
+          <Card className="xl:col-span-2 p-6 overflow-hidden">
+            <div className="flex items-center justify-between mb-8">
               <div>
-                <h3 className="text-lg font-bold text-white">Revenue Overview</h3>
-                <p className="text-sm text-text-muted">Recent sales performance</p>
+                <h3 className="text-lg font-bold">Financial Performance</h3>
+                <p className="text-xs text-muted-foreground font-medium">Revenue trajectory over active cycles</p>
               </div>
-              <select className="vps-input py-1.5 px-3 text-sm">
-                <option>Last 7 Days</option>
-                <option>Last 30 Days</option>
-                <option>This Year</option>
-              </select>
+              <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-radius-md">
+                <button className="px-3 py-1 text-[10px] font-black uppercase tracking-widest bg-card rounded shadow-sm">Daily</button>
+                <button className="px-3 py-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors">Monthly</button>
+              </div>
             </div>
             
-            <div className="h-[300px] w-full">
+            <div className="h-[350px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <AreaChart data={revenueData}>
                   <defs>
-                    <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--brand)" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="var(--brand)" stopOpacity={0}/>
+                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="var(--primary)" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" opacity={0.5} />
                   <XAxis 
-                    dataKey="name" 
+                    dataKey="date" 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fontSize: 12, fill: 'var(--text-muted)' }} 
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 10, fontWeight: 700 }}
                     dy={10}
                   />
                   <YAxis 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fontSize: 12, fill: 'var(--text-muted)' }} 
-                    tickFormatter={(val) => `Rs ${val >= 1000 ? (val/1000).toFixed(1) + 'k' : val}`}
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 10, fontWeight: 700 }}
                   />
                   <Tooltip 
                     contentStyle={{ 
-                      backgroundColor: 'var(--surface-2)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '8px',
-                      color: '#fff'
-                    }} 
-                    itemStyle={{ color: 'var(--brand)', fontWeight: 'bold' }}
+                      backgroundColor: 'var(--card)', 
+                      borderColor: 'var(--border)',
+                      borderRadius: '12px',
+                      boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
+                      fontSize: '12px',
+                      fontWeight: 'bold'
+                    }}
+                    cursor={{ stroke: 'var(--primary)', strokeWidth: 1 }}
                   />
                   <Area 
                     type="monotone" 
                     dataKey="amount" 
-                    stroke="var(--brand)" 
-                    strokeWidth={3}
+                    stroke="var(--primary)" 
+                    strokeWidth={4}
                     fillOpacity={1} 
-                    fill="url(#colorAmount)" 
+                    fill="url(#colorRevenue)" 
+                    animationDuration={2000}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-          </div>
+          </Card>
 
-          {/* Low Stock Widget */}
-          <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  Stock Alerts <Badge variant="danger">{summary.lowStockCount}</Badge>
-                </h3>
-                <p className="text-sm text-text-muted">Items below threshold</p>
-              </div>
-              <button className="p-1 text-text-muted hover:text-white transition-colors">
-                <MoreVertical className="w-5 h-5" />
-              </button>
-            </div>
+          {/* Quick Actions / Recent Activity */}
+          <Card className="p-6">
+            <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
+              <Clock size={20} className="text-primary" />
+              System Log
+            </h3>
+            <div className="space-y-6">
+              {(() => {
+                const logs = [
+                  ...recentSales.map(s => ({
+                    title: `Invoice Generated: INV-#${s.id}`,
+                    time: new Date(s.date || s.createdAt).toLocaleDateString(),
+                    type: 'success',
+                    icon: FileText
+                  })),
+                  ...recentAppointments.map(a => ({
+                    title: `Service Booked: ${a.serviceType}`,
+                    time: new Date(a.createdAt || a.appointmentDate).toLocaleDateString(),
+                    type: 'primary',
+                    icon: Calendar
+                  }))
+                ].slice(0, 5);
 
-            <div className="flex-1 overflow-y-auto pr-2 space-y-3">
-              {summary.lowStockItems?.length > 0 ? (
-                summary.lowStockItems.slice(0, 5).map((item, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-surface-2 border border-border hover:border-brand/30 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-danger/10 flex items-center justify-center text-danger">
-                        <Package className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-white line-clamp-1">{item.name}</p>
-                        <p className="text-[10px] text-brand font-bold tracking-wider uppercase">SKU: {item.sku || 'N/A'}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xl font-display font-black text-danger">{item.stockQuantity}</span>
-                      <span className="text-[10px] text-text-muted block">LEFT</span>
-                    </div>
+                if (logs.length === 0) {
+                  return <p className="text-sm text-muted-foreground font-medium text-center py-4">No recent system activity.</p>;
+                }
+
+                return logs.map((log, i) => (
+                <div key={i} className="flex gap-4 group cursor-default">
+                  <div className={`w-10 h-10 rounded-radius-md shrink-0 flex items-center justify-center transition-colors
+                    ${log.type === 'success' ? 'bg-success/10 text-success' : 
+                      log.type === 'destructive' ? 'bg-destructive/10 text-destructive' :
+                      log.type === 'info' ? 'bg-info/10 text-info' : 'bg-primary/10 text-primary'}
+                  `}>
+                    <log.icon size={18} />
                   </div>
-                ))
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center">
-                  <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center text-success mb-4">
-                    <TrendingUp className="w-8 h-8" />
+                  <div className="flex-1 min-w-0 border-b border-border/50 pb-4 group-last:border-0">
+                    <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{log.title}</p>
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest mt-1">{log.time}</p>
                   </div>
-                  <p className="text-white font-bold">Inventory is healthy</p>
-                  <p className="text-sm text-text-muted mt-1">No items running low right now.</p>
                 </div>
-              )}
+              ))})()}
             </div>
-
-            {summary.lowStockItems?.length > 5 && (
-              <button className="w-full mt-4 py-2 bg-surface-2 hover:bg-surface border border-border rounded-lg text-sm font-bold text-brand transition-colors">
-                View All Alerts
-              </button>
-            )}
-          </div>
-
+            <button className="w-full mt-4 py-3 text-xs font-bold text-muted-foreground hover:text-primary transition-all uppercase tracking-[0.2em]">View Full Audit Trail</button>
+          </Card>
         </div>
 
-        {/* Recent Invoices */}
-        <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h3 className="text-lg font-bold text-white">Recent Transactions</h3>
-              <p className="text-sm text-text-muted">Latest sales invoices</p>
+        {/* Data Tables */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between px-2">
+              <h3 className="text-xl font-bold">Recent Operative Sales</h3>
+              <Link to="/admin/reports" className="text-xs font-bold text-primary hover:underline flex items-center gap-1 uppercase tracking-widest">
+                Full Ledger <ArrowUpRight size={14} />
+              </Link>
             </div>
-            <Link to="/admin/purchase-invoices" className="text-sm font-bold text-brand flex items-center gap-1 hover:underline">
-              View Ledger <ArrowUpRight className="w-4 h-4" />
-            </Link>
+            <DataTable 
+              columns={salesColumns} 
+              data={recentSales} 
+              loading={loading}
+              emptyMessage="No financial protocols recorded."
+            />
           </div>
-          
-          <DataTable 
-            data={recentSales} 
-            columns={tableColumns} 
-            isLoading={loading}
-            itemsPerPage={5}
-          />
-        </div>
 
+          <div className="space-y-4">
+            <div className="flex items-center justify-between px-2">
+              <h3 className="text-xl font-bold">Upcoming Services</h3>
+              <Link to="/admin/appointments" className="text-xs font-bold text-primary hover:underline flex items-center gap-1 uppercase tracking-widest">
+                Master Schedule <ArrowUpRight size={14} />
+              </Link>
+            </div>
+            <DataTable 
+              columns={apptColumns} 
+              data={recentAppointments} 
+              loading={loading}
+              emptyMessage="No scheduled maintenance detected."
+            />
+          </div>
+        </div>
       </div>
     </AdminLayout>
   );
 }
+

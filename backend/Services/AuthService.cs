@@ -82,7 +82,8 @@ namespace VehicleParts.Services
             {
                 Token = token,
                 Role = user.Role.ToString(),
-                FullName = user.FullName
+                FullName = user.FullName,
+                Email = user.Email
             };
         }
 
@@ -106,7 +107,8 @@ namespace VehicleParts.Services
             {
                 Token = token,
                 Role = user.Role.ToString(),
-                FullName = user.FullName
+                FullName = user.FullName,
+                Email = user.Email
             };
         }
 

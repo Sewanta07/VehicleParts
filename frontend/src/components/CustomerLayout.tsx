@@ -1,140 +1,166 @@
-import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Settings,
-  Bell,
+  Bell, 
+  Search, 
   Menu,
   X,
+  ChevronDown,
   User,
-  History,
-  Calendar,
-  MessageSquare,
-  Activity,
-  Star,
-  LogOut
+  Settings,
+  LogOut,
+  HelpCircle,
+  Car
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import ThemeToggle from './ui/ThemeToggle';
+import Sidebar from './Sidebar';
 import AvatarCircle from './ui/AvatarCircle';
-import { motion, AnimatePresence } from 'framer-motion';
+import NotificationBell from './ui/NotificationBell';
 
 const CustomerLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
-
-  const navItems = [
-    { label: 'Home', path: '/customer/dashboard' },
-    { label: 'Profile', path: '/customer/profile' },
-    { label: 'Appointments', path: '/customer/appointments' },
-    { label: 'Part Requests', path: '/customer/part-requests' },
-    { label: 'Reviews', path: '/customer/reviews' },
-    { label: 'History', path: '/customer/history' },
-    { label: 'AI Health', path: '/customer/predictions', icon: Activity },
-  ];
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-bg">
-      {/* Top Navbar */}
-      <nav className="h-16 bg-[#0d0d0f] border-b border-border sticky top-0 z-50 px-6">
-        <div className="max-w-7xl mx-auto h-full flex items-center justify-between">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-brand rounded-lg flex items-center justify-center shadow-glow">
-              <Settings className="w-5 h-5 text-white" />
-            </div>
-            <div className="hidden sm:block">
-              <h1 className="font-display font-bold text-white text-lg leading-tight tracking-tight uppercase">
-                AUTOPARTS
-              </h1>
-              <p className="text-[9px] font-bold text-brand tracking-[0.15em] uppercase -mt-0.5">
-                PRO SYSTEM
-              </p>
-            </div>
-          </div>
+    <div className="flex h-screen bg-background text-foreground overflow-hidden">
+      {/* Sidebar - Desktop */}
+      <div className="hidden lg:block h-full">
+        <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
+      </div>
 
-          {/* Desktop Nav */}
-          <div className="hidden lg:flex items-center gap-8">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) => `
-                  text-sm font-medium transition-colors
-                  ${isActive ? 'text-brand' : 'text-text-muted hover:text-white'}
-                `}
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </div>
-
-          {/* Right Actions */}
+      {/* Main Content Area */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        
+        {/* Sticky Topbar */}
+        <header className="sticky top-0 z-30 h-20 bg-background/80 backdrop-blur-md border-b border-border flex items-center justify-between px-8">
           <div className="flex items-center gap-4">
-            <ThemeToggle />
-            <div className="hidden sm:flex items-center gap-3 pl-4 border-l border-border">
-              <AvatarCircle name={user?.fullName || 'C'} size="sm" className="bg-brand text-white" />
-              <div className="flex flex-col">
-                <span className="text-xs font-bold text-white leading-none">{user?.fullName?.split(' ')[0]}</span>
-                <button onClick={logout} className="text-[10px] text-text-dim hover:text-danger text-left">Logout</button>
-              </div>
-            </div>
             <button 
               onClick={() => setIsMobileMenuOpen(true)}
-              className="lg:hidden p-2 text-text-muted hover:text-white"
+              className="lg:hidden p-2 rounded-md text-muted-foreground hover:bg-muted transition-all"
             >
-              <Menu className="w-6 h-6" />
+              <Menu size={22} />
             </button>
+            
+            <div className="hidden md:flex flex-1" />
           </div>
-        </div>
-      </nav>
 
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed inset-0 z-[60] bg-[#0d0d0f] p-6 flex flex-col"
-          >
-            <div className="flex items-center justify-between mb-12">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-brand rounded-lg flex items-center justify-center">
-                  <Settings className="w-5 h-5 text-white" />
-                </div>
-                <h1 className="font-display font-bold text-white text-lg uppercase">AUTOPARTS</h1>
+          <div className="flex items-center gap-5">
+
+
+            <div className="flex items-center gap-2">
+              <div className="p-2.5 rounded-md hover:bg-muted transition-all">
+                <NotificationBell />
               </div>
-              <button onClick={() => setIsMobileMenuOpen(false)} className="text-text-muted">
-                <X className="w-8 h-8" />
-              </button>
             </div>
 
-            <div className="space-y-6">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="block text-2xl font-display font-bold text-text-muted hover:text-brand transition-colors"
-                >
-                  {item.label}
-                </NavLink>
-              ))}
+            <div className="w-[1px] h-8 bg-border mx-1" />
+
+            {/* User Profile Dropdown */}
+            <div className="relative">
               <button 
-                onClick={logout}
-                className="w-full mt-8 vps-button-primary bg-danger flex items-center justify-center gap-2"
+                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                className="flex items-center gap-3 p-1 pr-3 rounded-full hover:bg-muted transition-all group"
               >
-                <LogOut className="w-5 h-5" />
-                Logout
+                <div className="relative">
+                  <AvatarCircle name={user?.fullName || 'Customer'} size="sm" className="ring-2 ring-primary/20 group-hover:ring-primary/40 transition-all" />
+                  <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-background rounded-full" />
+                </div>
+                <div className="hidden sm:block text-left">
+                  <p className="text-xs font-bold leading-none truncate max-w-[120px]">{user?.fullName || 'Customer'}</p>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">{user?.role || 'Customer'}</p>
+                </div>
+                <ChevronDown size={14} className={`text-muted-foreground transition-transform duration-300 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
               </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
-      {/* Content */}
-      <main className="max-w-7xl mx-auto p-6 md:p-8 animate-fade-in">
-        {children}
+              <AnimatePresence>
+                {isUserMenuOpen && (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setIsUserMenuOpen(false)} />
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                      className="absolute right-0 mt-3 w-64 bg-card text-card-foreground border border-border shadow-elevated rounded-lg p-2 z-[100]"
+                    >
+                      <div className="p-3 border-b border-border mb-2">
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Customer Account</p>
+                        <p className="text-[11px] text-muted-foreground font-medium truncate">{user?.email}</p>
+                      </div>
+                      <div className="space-y-1">
+                        {[
+                          { label: 'My Garage', icon: Car, path: '/customer/dashboard' },
+                          { label: 'Profile Settings', icon: User, path: '/customer/profile' }
+                        ].map((item, i) => (
+                          <button 
+                            key={i} 
+                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-bold transition-all hover:bg-muted text-foreground"
+                          >
+                            <item.icon size={18} />
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="mt-2 pt-2 border-t border-border">
+                        <button 
+                          onClick={logout}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-bold text-destructive hover:bg-destructive/10 transition-all"
+                        >
+                          <LogOut size={18} />
+                          Log out safely
+                        </button>
+                      </div>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <div className="flex-1 overflow-y-auto p-6 lg:p-10 custom-scrollbar relative">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            {children}
+          </motion.div>
+        </div>
+
+        {/* Mobile Sidebar Overlay */}
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <>
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+              />
+              <motion.div 
+                initial={{ x: -300 }}
+                animate={{ x: 0 }}
+                exit={{ x: -300 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                className="fixed inset-y-0 left-0 z-50 lg:hidden"
+              >
+                <div className="relative">
+                  <button 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="absolute top-6 right-[-50px] w-10 h-10 bg-white dark:bg-card text-foreground rounded-full flex items-center justify-center shadow-lg lg:hidden"
+                  >
+                    <X size={20} />
+                  </button>
+                  <Sidebar isOpen={true} setIsOpen={() => {}} />
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </main>
     </div>
   );

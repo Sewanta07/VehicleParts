@@ -3,7 +3,7 @@ using VehicleParts.DTOs.Vendors;
 
 namespace VehicleParts.Validators.Vendors
 {
-    public class CreateVendorRequestValidator : AbstractValidator<CreateVendorRequest>
+    public class CreateVendorRequestValidator : AbstractValidator<CreateVendorDto>
     {
         public CreateVendorRequestValidator()
         {

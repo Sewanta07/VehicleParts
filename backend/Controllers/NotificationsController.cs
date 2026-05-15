@@ -4,12 +4,14 @@ using System;
 using System.Threading.Tasks;
 using VehicleParts.Services.Interfaces;
 
+using System.Security.Claims;
+
 namespace VehicleParts.Controllers;
 
-/// <summary>Manages system notifications for admin users.</summary>
+/// <summary>Manages system notifications for users.</summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,Staff,Customer")]
 public class NotificationsController : ControllerBase
 {
     private readonly INotificationService _notificationService;
@@ -25,7 +27,8 @@ public class NotificationsController : ControllerBase
     {
         try
         {
-            var notifications = await _notificationService.GetAdminNotificationsAsync();
+            var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Customer";
+            var notifications = await _notificationService.GetNotificationsByRoleAsync(role);
             return Ok(notifications);
         }
         catch (Exception ex)
@@ -40,7 +43,8 @@ public class NotificationsController : ControllerBase
     {
         try
         {
-            var count = await _notificationService.GetAdminUnreadCountAsync();
+            var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Customer";
+            var count = await _notificationService.GetUnreadCountByRoleAsync(role);
             return Ok(new { count });
         }
         catch (Exception ex)
@@ -71,7 +75,8 @@ public class NotificationsController : ControllerBase
     {
         try
         {
-            var marked = await _notificationService.MarkAllAdminAsReadAsync();
+            var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Customer";
+            var marked = await _notificationService.MarkAllAsReadByRoleAsync(role);
             return Ok(new { marked });
         }
         catch (Exception ex)

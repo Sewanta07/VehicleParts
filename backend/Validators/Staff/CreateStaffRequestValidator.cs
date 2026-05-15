@@ -1,9 +1,9 @@
 using FluentValidation;
-using VehicleParts.DTOs.Staff;
+using VehicleParts.DTOs.Auth;
 
 namespace VehicleParts.Validators.Staff
 {
-    public class CreateStaffRequestValidator : AbstractValidator<CreateStaffRequest>
+    public class CreateStaffRequestValidator : AbstractValidator<RegisterDto>
     {
         public CreateStaffRequestValidator()
         {
@@ -18,16 +18,10 @@ namespace VehicleParts.Validators.Staff
 
             RuleFor(x => x.Password)
                 .NotEmpty().WithMessage("Password is required.")
-                .MinimumLength(8).WithMessage("Password must be at least 8 characters.");
+                .MinimumLength(6).WithMessage("Password must be at least 6 characters.");
 
             RuleFor(x => x.Phone)
-                .NotEmpty().WithMessage("Phone is required.")
-                .Matches("^[0-9]{10}$").WithMessage("Phone must be 10 digits.");
-
-            RuleFor(x => x.Department)
-                .NotEmpty().WithMessage("Department is required.")
-                .Must(d => new[] { "Sales", "Inventory", "Finance", "Support", "Other" }.Contains(d))
-                .WithMessage("Department must be one of: Sales, Inventory, Finance, Support, Other.");
+                .NotEmpty().WithMessage("Phone is required.");
         }
     }
 }

@@ -4,11 +4,12 @@ interface User {
   token: string
   role: string
   fullName: string
+  email: string
 }
 
 interface AuthContextType {
   user: User | null
-  login: (token: string, role: string, fullName: string) => void
+  login: (token: string, role: string, fullName: string, email: string) => void
   logout: () => void
   updateName: (fullName: string) => void
 }
@@ -20,20 +21,23 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const token = localStorage.getItem('token')
     const role = localStorage.getItem('role')
     const fullName = localStorage.getItem('fullName')
-    return token && role && fullName ? { token, role, fullName } : null
+    const email = localStorage.getItem('email')
+    return token && role && fullName && email ? { token, role, fullName, email } : null
   })
 
-  const login = (token: string, role: string, fullName: string) => {
+  const login = (token: string, role: string, fullName: string, email: string) => {
     localStorage.setItem('token', token)
     localStorage.setItem('role', role)
     localStorage.setItem('fullName', fullName)
-    setUser({ token, role, fullName })
+    localStorage.setItem('email', email)
+    setUser({ token, role, fullName, email })
   }
 
   const logout = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('role')
     localStorage.removeItem('fullName')
+    localStorage.removeItem('email')
     setUser(null)
   }
 

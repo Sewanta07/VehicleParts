@@ -20,40 +20,45 @@ export default function ForgotPassword() {
       await new Promise(resolve => setTimeout(resolve, 1500))
       setSubmitted(true)
     } catch (err) {
-      setError('Failed to send reset link. Please try again.')
+      setError('The recovery transmission failed. Please re-initiate.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6 font-['Inter']">
-      <div className="max-w-md w-full">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      {/* Background Accents */}
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] -z-10" />
+      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] -z-10" />
+
+      <div className="max-w-md w-full relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-10 shadow-2xl shadow-slate-200 dark:shadow-none border border-slate-100 dark:border-slate-800"
+          className="bg-card border border-border rounded-radius-lg p-10 shadow-elevated"
         >
           <AnimatePresence mode="wait">
             {!submitted ? (
               <motion.div
                 key="form"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.4 }}
               >
-                <div className="mb-8">
-                  <div className="w-14 h-14 rounded-2xl bg-orange-500/10 text-orange-500 flex items-center justify-center mb-6">
+                <div className="mb-10 text-center">
+                  <div className="w-16 h-16 rounded-radius-md bg-primary/10 text-primary flex items-center justify-center mb-6 mx-auto shadow-2xl shadow-primary/10 border border-primary/20">
                     <Mail size={28} />
                   </div>
-                  <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight mb-2">Forgot Password?</h2>
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                    No worries! Enter your email address and we'll send you a link to reset your password.
+                  <h2 className="text-3xl font-bold tracking-tight mb-3">Recover Protocol</h2>
+                  <p className="text-sm font-medium text-muted-foreground leading-relaxed">
+                    Identity authentication failed? Enter your communications email to initiate a security reset.
                   </p>
                 </div>
 
                 {error && (
-                  <div className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center gap-3 text-xs font-bold">
+                  <div className="mb-6 p-4 rounded-radius-md bg-destructive/10 border border-destructive/20 text-destructive flex items-center gap-3 text-[13px] font-bold">
                     <AlertCircle size={18} />
                     {error}
                   </div>
@@ -61,9 +66,9 @@ export default function ForgotPassword() {
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <Input
-                    label="Email Address"
+                    label="Communications Email"
                     type="email"
-                    placeholder="name@example.com"
+                    placeholder="name@ecosystem.com"
                     icon={Mail}
                     value={email}
                     onChange={e => setEmail(e.target.value)}
@@ -72,11 +77,11 @@ export default function ForgotPassword() {
 
                   <Button 
                     type="submit" 
-                    className="w-full py-4 text-sm font-black uppercase tracking-widest shadow-xl shadow-orange-500/20" 
+                    size="xl"
+                    className="w-full shadow-2xl shadow-primary/20" 
                     loading={loading}
-                    icon={Send}
                   >
-                    Send Reset Link
+                    Send Recovery Link <Send size={16} className="ml-2" />
                   </Button>
                 </form>
               </motion.div>
@@ -87,32 +92,33 @@ export default function ForgotPassword() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="text-center"
               >
-                <div className="w-20 h-20 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto mb-8">
+                <div className="w-20 h-20 rounded-full bg-success/10 text-success flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-success/10 border border-success/20">
                   <CheckCircle2 size={40} />
                 </div>
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mb-4">Check your email</h2>
-                <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
-                  We've sent a password reset link to <span className="text-slate-900 dark:text-white font-bold">{email}</span>. 
-                  Please check your inbox (and spam folder) for further instructions.
+                <h2 className="text-3xl font-bold tracking-tight mb-4">Transmission Sent</h2>
+                <p className="text-sm font-medium text-muted-foreground mb-10 leading-relaxed">
+                  A security reset protocol has been dispatched to <span className="text-foreground font-bold">{email}</span>. 
+                  Synchronize your inbox to finalize the process.
                 </p>
                 <Button 
-                  variant="secondary" 
-                  className="w-full py-4 text-xs font-black uppercase tracking-widest"
+                  variant="outline" 
+                  size="lg"
+                  className="w-full"
                   onClick={() => setSubmitted(false)}
                 >
-                  Didn't get the email? Try again
+                  Didn't receive? Re-initiate Transmission
                 </Button>
               </motion.div>
             )}
           </AnimatePresence>
 
-          <div className="mt-10 pt-8 border-t border-slate-100 dark:border-slate-800 text-center">
+          <div className="mt-12 pt-8 border-t border-border text-center">
             <Link 
               to="/login" 
-              className="inline-flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-orange-500 transition-colors"
+              className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground hover:text-primary transition-all group"
             >
-              <ArrowLeft size={16} />
-              Back to Login
+              <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+              Return to Terminal Login
             </Link>
           </div>
         </motion.div>
@@ -120,3 +126,4 @@ export default function ForgotPassword() {
     </div>
   )
 }
+

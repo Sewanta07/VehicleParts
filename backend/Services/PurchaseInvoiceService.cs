@@ -58,6 +58,7 @@ namespace VehicleParts.Services
                         throw new Exception($"Part {item.PartId} not found");
 
                     part.StockQuantity += item.Quantity;
+                    part.UnitCost = item.UnitCost; // Update latest unit cost
                     part.UpdatedAt = DateTime.UtcNow;
                     _partRepository.Update(part);
                     

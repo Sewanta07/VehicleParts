@@ -75,7 +75,7 @@ const InvoiceDetail = () => {
     <Layout>
       <div className="text-center py-20">
         <AlertCircle size={48} className="mx-auto text-rose-500 mb-4" />
-        <h2 className="text-2xl font-black text-slate-900 dark:text-white">Invoice Not Found</h2>
+        <h2 className="text-2xl font-black text-foreground">Invoice Not Found</h2>
         <Button variant="ghost" className="mt-4" onClick={() => navigate(-1)}>Go Back</Button>
       </div>
     </Layout>
@@ -86,16 +86,16 @@ const InvoiceDetail = () => {
       header: 'Line Item', 
       accessor: (row) => (
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500">
+          <div className="p-2 rounded-lg bg-muted text-muted-foreground">
             <Package size={14} />
           </div>
-          <span className="font-bold text-slate-900 dark:text-white">{row.partName || row.part?.name || `Part #${row.partId}`}</span>
+          <span className="font-bold text-foreground">{row.partName || row.part?.name || `Part #${row.partId}`}</span>
         </div>
       ) 
     },
     { header: 'Quantity', accessor: (row) => <Badge variant="secondary">{row.quantity}x</Badge> },
-    { header: 'Unit Price', accessor: (row) => <span className="text-slate-500 font-medium">Rs {row.unitPrice?.toLocaleString()}</span> },
-    { header: 'Subtotal', accessor: (row) => <span className="font-black text-slate-900 dark:text-white">Rs {row.subTotal?.toLocaleString()}</span> }
+    { header: 'Unit Price', accessor: (row) => <span className="text-muted-foreground font-medium">Rs {row.unitPrice?.toLocaleString()}</span> },
+    { header: 'Subtotal', accessor: (row) => <span className="font-black text-foreground">Rs {row.subTotal?.toLocaleString()}</span> }
   ]
 
   return (
@@ -149,21 +149,21 @@ const InvoiceDetail = () => {
           <div className="lg:col-span-2 space-y-6">
             <Card className="p-0 overflow-hidden border-none shadow-2xl">
               {/* Invoice Header Branding */}
-              <div className="p-8 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-orange-500/5 to-transparent flex flex-col md:flex-row justify-between gap-6">
+              <div className="p-8 border-b border-border bg-gradient-to-r from-orange-500/5 to-transparent flex flex-col md:flex-row justify-between gap-6">
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
                     <div className="w-10 h-10 bg-orange-500 rounded-xl flex items-center justify-center text-white font-black text-xl shadow-lg shadow-orange-500/20">
                       A
                     </div>
                     <div>
-                      <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tighter">AutoPartsPro</h2>
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none">Vehicle Systems</p>
+                      <h2 className="text-xl font-black text-foreground tracking-tighter">AutoPartsPro</h2>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">Vehicle Systems</p>
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Billing To</p>
-                    <h3 className="text-lg font-black text-slate-900 dark:text-white">{invoice.customerName || invoice.customer?.fullName || 'N/A'}</h3>
-                    <div className="flex items-center gap-2 text-sm text-slate-500">
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Billing To</p>
+                    <h3 className="text-lg font-black text-foreground">{invoice.customerName || invoice.customer?.fullName || 'N/A'}</h3>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Mail size={14} className="text-orange-500" /> {invoice.customerEmail || invoice.customer?.email}
                     </div>
                   </div>
@@ -171,12 +171,12 @@ const InvoiceDetail = () => {
 
                 <div className="text-left md:text-right space-y-4">
                   <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Invoice ID</p>
-                    <h2 className="text-3xl font-black text-slate-900 dark:text-white">INV-{invoice.id}</h2>
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Invoice ID</p>
+                    <h2 className="text-3xl font-black text-foreground">INV-{invoice.id}</h2>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Date Issued</p>
-                    <div className="flex items-center md:justify-end gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Date Issued</p>
+                    <div className="flex items-center md:justify-end gap-2 text-sm font-bold text-foreground">
                       <Calendar size={14} className="text-orange-500" />
                       {new Date(invoice.date || invoice.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })}
                     </div>
@@ -194,14 +194,14 @@ const InvoiceDetail = () => {
               </div>
 
               {/* Total Calculation Area */}
-              <div className="p-8 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+              <div className="p-8 bg-muted border-t border-border flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
                 <div className="space-y-3">
-                  <div className="flex items-center gap-3 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                  <div className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border shadow-sm">
                     <div className={`p-2 rounded-lg ${invoice.isPaid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'}`}>
                       <CreditCard size={16} />
                     </div>
                     <div>
-                      <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Status</p>
+                      <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-none mb-1">Status</p>
                       <p className={`text-xs font-black uppercase ${invoice.isPaid ? 'text-emerald-600' : 'text-rose-600'}`}>
                         {invoice.isPaid ? 'Payment Finalized' : 'Payment Awaiting'}
                       </p>
@@ -216,8 +216,8 @@ const InvoiceDetail = () => {
 
                 <div className="w-full md:w-64 space-y-3">
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-slate-500 font-medium">Subtotal</span>
-                    <span className="font-bold text-slate-900 dark:text-white">Rs {invoice.totalAmount?.toLocaleString()}</span>
+                    <span className="text-muted-foreground font-medium">Subtotal</span>
+                    <span className="font-bold text-foreground">Rs {invoice.totalAmount?.toLocaleString()}</span>
                   </div>
                   {invoice.discountApplied && (
                     <div className="flex justify-between items-center text-sm">
@@ -225,10 +225,10 @@ const InvoiceDetail = () => {
                       <span className="font-bold text-emerald-500">- Rs {invoice.discountAmount?.toLocaleString()}</span>
                     </div>
                   )}
-                  <div className="h-px bg-slate-200 dark:bg-slate-800 my-1" />
+                  <div className="h-px bg-border my-1" />
                   <div className="flex justify-between items-end">
-                    <span className="text-xs font-black text-slate-500 uppercase tracking-widest mb-1">Total</span>
-                    <span className="text-3xl font-black text-slate-900 dark:text-white leading-none">Rs {invoice.finalAmount?.toLocaleString()}</span>
+                    <span className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-1">Total</span>
+                    <span className="text-3xl font-black text-foreground leading-none">Rs {invoice.finalAmount?.toLocaleString()}</span>
                   </div>
                 </div>
               </div>
@@ -240,22 +240,22 @@ const InvoiceDetail = () => {
             <Card title="Management Info" subtitle="Staff and audit trail">
               <div className="space-y-6 mt-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 shadow-inner">
+                  <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-muted-foreground shadow-inner">
                     <User size={20} />
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-1">Created By</p>
-                    <p className="text-sm font-black text-slate-900 dark:text-white">System Operator</p>
-                    <p className="text-[10px] text-slate-400 font-medium italic">Internal ID: {invoice.createdByStaffId || 'System'}</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none mb-1">Created By</p>
+                    <p className="text-sm font-black text-foreground">System Operator</p>
+                    <p className="text-[10px] text-muted-foreground font-medium italic">Internal ID: {invoice.createdByStaffId || 'System'}</p>
                   </div>
                 </div>
 
-                <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-4">
-                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Compliance</h4>
-                  <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
+                <div className="pt-6 border-t border-border space-y-4">
+                  <h4 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Compliance</h4>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
                     <ShieldCheck size={14} className="text-emerald-500" /> Tax compliant document
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
                     <ShieldCheck size={14} className="text-emerald-500" /> Digital signature valid
                   </div>
                 </div>
@@ -267,7 +267,7 @@ const InvoiceDetail = () => {
                 <Download className="text-orange-500" size={20} />
                 <h4 className="text-sm font-black text-orange-600 uppercase tracking-widest">Storage</h4>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-4">
+              <p className="text-xs text-muted-foreground font-medium mb-4">
                 This document is securely archived in the cloud ledger. You can download a PDF copy for physical filing.
               </p>
               <Button variant="outline" className="w-full" size="sm">Download PDF</Button>

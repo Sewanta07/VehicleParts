@@ -2,21 +2,24 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
   UserPlus, FileText, Search, History, TrendingUp, Clock, 
-  ArrowRight, Car, ChevronRight, MoreHorizontal 
+  ArrowRight, Car, ChevronRight, MoreHorizontal, Calendar, Users,
+  ClipboardList, Settings, ShieldCheck, Zap
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import StaffLayout from '../../components/StaffLayout';
-import { getCustomers, getInvoices } from '../../services/api';
+import { getCustomers, getInvoices, getAllAppointments } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import AvatarCircle from '../../components/ui/AvatarCircle';
+import StatCard from '../../components/ui/StatCard';
 
 export default function StaffDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [recentCustomers, setRecentCustomers] = useState([]);
   const [todaySales, setTodaySales] = useState([]);
+  const [upcomingAppointments, setUpcomingAppointments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -24,9 +27,14 @@ export default function StaffDashboard() {
     const load = async () => {
       try {
         setLoading(true);
-        const [customersRes, invoicesRes] = await Promise.all([getCustomers(), getInvoices()]);
+        const [customersRes, invoicesRes, apptsRes] = await Promise.all([
+          getCustomers(), 
+          getInvoices(),
+          getAllAppointments()
+        ]);
         const customers = customersRes.data || [];
         const invoices = invoicesRes.data || [];
+        const appts = apptsRes.data || [];
         
         setRecentCustomers(customers.slice(0, 5).map((c) => ({
           name: c.fullName,
@@ -37,6 +45,7 @@ export default function StaffDashboard() {
         })));
         
         setTodaySales(invoices.slice(0, 5));
+        setUpcomingAppointments(appts.filter(a => a.status === 'Pending' || a.status === 'Approved').slice(0, 5));
       } catch {
         setRecentCustomers([]);
         setTodaySales([]);
@@ -51,182 +60,185 @@ export default function StaffDashboard() {
   const quickActions = [
     { 
       label: 'Register Customer', 
-      desc: 'Add a new client', 
+      desc: 'Add a new client to the system', 
       path: '/staff/customers/new', 
       icon: UserPlus,
-      color: 'text-orange-500',
-      bg: 'bg-orange-500/10'
+      color: 'primary'
     },
     { 
       label: 'Create Invoice', 
-      desc: 'Process sales', 
+      desc: 'Process new sales transactions', 
       path: '/staff/sales-invoices/new', 
       icon: FileText,
-      color: 'text-blue-500',
-      bg: 'bg-blue-500/10'
+      color: 'success'
     },
     { 
       label: 'Search Records', 
-      desc: 'Find profiles', 
+      desc: 'Access global customer data', 
       path: '/staff/customers/search', 
       icon: Search,
-      color: 'text-emerald-500',
-      bg: 'bg-emerald-500/10'
+      color: 'info'
     },
     { 
-      label: 'Past Invoices', 
-      desc: 'View history', 
-      path: '/staff/invoices', 
-      icon: History,
-      color: 'text-purple-500',
-      bg: 'bg-purple-500/10'
+      label: 'Manage Bookings', 
+      desc: 'Oversee service appointments', 
+      path: '/staff/appointments', 
+      icon: Calendar,
+      color: 'primary'
     }
   ];
 
   return (
     <StaffLayout>
-      <div className="space-y-8">
-        {/* Header */}
-        <div>
-          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Overview</h1>
-          <p className="text-text-muted mt-1">Welcome back, {user?.fullName || 'Staff'}. Here are your priority tasks for today.</p>
+      <div className="space-y-8 pb-10">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight mb-2">Operations Center</h1>
+            <p className="text-muted-foreground font-medium flex items-center gap-2">
+              <ShieldCheck size={16} className="text-emerald-500" />
+              Authenticated as <span className="text-foreground font-bold">{user?.fullName || 'Staff Member'}</span>
+            </p>
+          </div>
+          <div className="flex items-center gap-3 bg-muted/30 px-4 py-2 rounded-full border border-border">
+            <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+            <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">Terminal Online</span>
+          </div>
+        </div>
+
+        {/* Overview Stats */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <StatCard 
+            title="Today's Ops" 
+            value={todaySales.length} 
+            icon={Zap} 
+            color="primary"
+            description="Active transactions in this cycle."
+          />
+          <StatCard 
+            title="Active Queue" 
+            value={upcomingAppointments.length} 
+            icon={Clock} 
+            color="info"
+            description="Pending service validations."
+          />
+          <StatCard 
+            title="New Operatives" 
+            value={recentCustomers.length} 
+            icon={Users} 
+            color="success"
+            description="Recent registrations processed."
+          />
+          <StatCard 
+            title="Performance" 
+            value={98} 
+            suffix="%" 
+            icon={TrendingUp} 
+            color="primary"
+            description="System throughput efficiency."
+          />
         </div>
 
         {/* Quick Actions Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {quickActions.map((action, i) => (
-            <motion.div 
+            <motion.button
               key={i}
-              whileHover={{ y: -4 }}
+              whileHover={{ y: -5 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => navigate(action.path)}
-              className="cursor-pointer group"
+              className="group text-left p-6 bg-card border border-border rounded-radius-lg hover:border-primary/50 transition-all shadow-sm hover:shadow-elevated relative overflow-hidden"
             >
-              <Card className="h-full border-transparent hover:border-brand/30 transition-all bg-surface-2 p-6 flex flex-col items-start shadow-sm">
-                <div className={`w-12 h-12 rounded-xl ${action.bg} ${action.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                  <action.icon size={24} />
-                </div>
-                <h3 className="text-base font-bold text-white leading-tight mb-1">{action.label}</h3>
-                <p className="text-xs text-text-muted mb-4 line-clamp-1">{action.desc}</p>
-                <div className="mt-auto flex items-center gap-1 text-brand text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                  Get Started <ArrowRight size={14} />
-                </div>
-              </Card>
-            </motion.div>
+              <div className={`absolute top-0 right-0 w-24 h-24 bg-${action.color}/5 rounded-full blur-2xl -mr-12 -mt-12 group-hover:scale-150 transition-transform duration-500`} />
+              <div className={`p-3 rounded-radius-md mb-4 bg-${action.color}/10 text-${action.color} w-fit relative z-10 transition-transform group-hover:scale-110`}>
+                <action.icon size={24} />
+              </div>
+              <div className="relative z-10">
+                <h3 className="font-bold text-foreground text-lg mb-1 group-hover:text-primary transition-colors">{action.label}</h3>
+                <p className="text-xs text-muted-foreground font-medium leading-relaxed">{action.desc}</p>
+              </div>
+              <div className="mt-4 flex items-center text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover:text-primary transition-all">
+                Execute Protocol <ArrowRight size={12} className="ml-2 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </motion.button>
           ))}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Upcoming Bookings */}
+          <Card className="lg:col-span-2 p-6">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h3 className="text-xl font-bold">Upcoming Service Queue</h3>
+                <p className="text-xs text-muted-foreground font-medium">Prioritized bookings for the current interval</p>
+              </div>
+              <Link to="/staff/appointments" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">Full Schedule</Link>
+            </div>
+            
+            <div className="space-y-4">
+              {upcomingAppointments.length > 0 ? upcomingAppointments.map((appt, i) => (
+                <div key={i} className="flex items-center justify-between p-4 bg-muted/30 rounded-radius-md border border-border/50 hover:border-primary/30 transition-all group">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-radius-md bg-card border border-border flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                      <Car size={20} />
+                    </div>
+                    <div>
+                      <p className="font-bold text-foreground">{appt.customer?.fullName || 'Unknown'}</p>
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">{appt.serviceType}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-6">
+                    <div className="text-right hidden sm:block">
+                      <div className="flex items-center gap-1.5 text-muted-foreground justify-end mb-1">
+                        <Calendar size={12} />
+                        <span className="text-xs font-bold">{new Date(appt.appointmentDate).toLocaleDateString()}</span>
+                      </div>
+                      <Badge variant={appt.status === 'Approved' ? 'success' : 'warning'}>
+                        {appt.status}
+                      </Badge>
+                    </div>
+                    <button className="p-2 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-primary">
+                      <ChevronRight size={20} />
+                    </button>
+                  </div>
+                </div>
+              )) : (
+                <div className="py-12 text-center text-muted-foreground font-medium bg-muted/10 rounded-radius-md border border-dashed border-border">
+                  No pending service validations detected.
+                </div>
+              )}
+            </div>
+          </Card>
+
           {/* Recent Customers */}
-          <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h3 className="text-lg font-bold text-white">Recent Customers</h3>
-                <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Newly Onboarded</p>
-              </div>
-              <button onClick={() => navigate('/staff/search')} className="text-xs font-bold text-brand hover:underline">
-                View All
-              </button>
+          <Card className="p-6">
+            <div className="flex items-center justify-between mb-8">
+              <h3 className="text-xl font-bold">Recent Operatives</h3>
+              <Link to="/staff/customers" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">Database</Link>
             </div>
-
-            <div className="flex-1 space-y-3 overflow-y-auto pr-2">
-              {recentCustomers.length > 0 ? (
-                recentCustomers.map((customer, i) => (
-                  <div 
-                    key={i} 
-                    onClick={() => navigate('/staff/search')}
-                    className="flex items-center gap-4 p-3 rounded-xl bg-surface-2 hover:bg-surface border border-transparent hover:border-border transition-colors group cursor-pointer"
-                  >
-                    <AvatarCircle name={customer.name} size="sm" className="bg-brand text-white" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-white truncate">{customer.name}</p>
-                      <div className="flex items-center gap-2 text-[10px] text-text-muted font-medium mt-0.5">
-                        <Car size={10} className="text-brand shrink-0" />
-                        <span className="truncate">{customer.vehicle}</span>
-                      </div>
+            <div className="space-y-6">
+              {recentCustomers.map((customer, i) => (
+                <div key={i} className="flex items-center gap-4 group cursor-pointer">
+                  <AvatarCircle name={customer.name} size="sm" className="ring-2 ring-primary/10 group-hover:ring-primary/40 transition-all shadow-sm" />
+                  <div className="flex-1 min-w-0 border-b border-border/50 pb-4 group-last:border-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="font-bold text-foreground text-sm truncate group-hover:text-primary transition-colors">{customer.name}</p>
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase">{customer.date}</span>
                     </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-xs font-bold text-white">{customer.date}</p>
-                      <p className="text-[10px] font-mono text-text-muted">{customer.phone}</p>
-                    </div>
-                    <ChevronRight size={16} className="text-text-muted group-hover:text-brand transition-colors shrink-0" />
+                    <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider truncate flex items-center gap-1">
+                      <Car size={10} className="text-primary" /> {customer.vehicle}
+                    </p>
                   </div>
-                ))
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center py-8">
-                  <div className="w-12 h-12 bg-surface-2 rounded-full flex items-center justify-center text-text-muted mb-3">
-                    <UserPlus size={20} />
-                  </div>
-                  <p className="text-sm font-bold text-white">No recent customers.</p>
                 </div>
-              )}
+              ))}
             </div>
-          </div>
-
-          {/* Today's Sales Activity */}
-          <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h3 className="text-lg font-bold text-white">Today's Activity</h3>
-                <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Recent Sales</p>
-              </div>
-              <Badge variant="success">{todaySales.length} Invoices</Badge>
-            </div>
-
-            <div className="flex-1 space-y-4 overflow-y-auto pr-2">
-              {todaySales.length > 0 ? (
-                todaySales.map((sale, i) => (
-                  <div 
-                    key={i} 
-                    className="relative pl-5 border-l-2 border-surface-2 last:border-transparent pb-4 last:pb-0"
-                  >
-                    <div className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-surface border-[3px] border-brand" />
-                    <div className="bg-surface-2 p-4 rounded-xl hover:shadow-lg transition-shadow">
-                      <div className="flex justify-between items-start mb-3">
-                        <div>
-                          <p className="text-[10px] font-bold text-brand uppercase tracking-widest">Sale Processed</p>
-                          <h4 className="text-sm font-bold text-white leading-tight mt-0.5">
-                            #{sale.id} - {sale.customer?.fullName || 'Guest'}
-                          </h4>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-mono font-bold text-white">Rs {Number(sale.finalAmount || 0).toLocaleString()}</p>
-                          <div className="flex items-center justify-end gap-1 text-[10px] text-text-muted mt-0.5">
-                            <Clock size={10} /> {new Date(sale.date || sale.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <Badge variant={sale.isPaid ? 'success' : 'warning'} size="sm">
-                          {sale.isPaid ? 'Paid' : 'Pending'}
-                        </Badge>
-                        <button 
-                          onClick={() => navigate(`/staff/invoice/${sale.id}`)}
-                          className="text-xs font-bold text-text-muted hover:text-white transition-colors"
-                        >
-                          View Details
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center py-8">
-                  <div className="w-12 h-12 bg-surface-2 rounded-full flex items-center justify-center text-text-muted mb-3">
-                    <TrendingUp size={20} />
-                  </div>
-                  <p className="text-sm font-bold text-white">No transactions yet today.</p>
-                  <button 
-                    onClick={() => navigate('/staff/create-invoice')}
-                    className="mt-3 text-xs font-bold text-brand hover:underline"
-                  >
-                    Create First Invoice
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+            <button className="w-full mt-6 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-all border border-dashed border-border rounded-radius-md hover:border-primary/50">
+              Access Communication Hub
+            </button>
+          </Card>
         </div>
       </div>
     </StaffLayout>
   );
 }
+

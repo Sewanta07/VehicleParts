@@ -62,20 +62,20 @@ export default function SearchCustomer() {
         
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Customer Registry</h1>
-          <p className="text-text-muted mt-1">Find and view customer history, vehicles, and profiles.</p>
+          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Customer Registry</h1>
+          <p className="text-muted-foreground mt-1">Find and view customer history, vehicles, and profiles.</p>
         </div>
 
         {/* Search Bar */}
-        <Card className="p-2 border-none shadow-sm bg-gradient-to-r from-surface to-surface-2">
+        <Card className="p-2 border-none shadow-sm bg-gradient-to-r from-card to-muted">
           <form onSubmit={onSearch} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1 group">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-brand transition-colors" size={20} />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" size={20} />
               <input 
                 value={query} 
                 onChange={(e) => setQuery(e.target.value)} 
                 placeholder="Search by name, phone, email, or vehicle number..." 
-                className="w-full pl-12 pr-4 py-3.5 bg-surface-2 border border-border rounded-xl text-base focus:outline-none focus:border-brand transition-all shadow-sm text-white"
+                className="w-full pl-12 pr-4 py-3.5 bg-muted border border-border rounded-xl text-base focus:outline-none focus:border-primary transition-all shadow-sm text-foreground"
               />
             </div>
             <button 
@@ -114,11 +114,11 @@ export default function SearchCustomer() {
                 exit={{ opacity: 0 }}
                 className="text-center py-20"
               >
-                <div className="w-20 h-20 bg-surface-2 border border-border rounded-full flex items-center justify-center mx-auto mb-6 text-text-muted">
+                <div className="w-20 h-20 bg-muted border border-border rounded-full flex items-center justify-center mx-auto mb-6 text-muted-foreground">
                   <User size={40} />
                 </div>
-                <h3 className="text-xl font-bold text-white">Search for a customer</h3>
-                <p className="text-text-muted mt-2">Enter a customer's detail above to browse the registry.</p>
+                <h3 className="text-xl font-bold text-foreground">Search for a customer</h3>
+                <p className="text-muted-foreground mt-2">Enter a customer's detail above to browse the registry.</p>
               </motion.div>
             ) : results.length === 0 && !loading ? (
               <motion.div 
@@ -126,13 +126,13 @@ export default function SearchCustomer() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="text-center py-20 bg-surface-2 rounded-2xl border border-dashed border-border"
+                className="text-center py-20 bg-muted rounded-2xl border border-dashed border-border"
               >
                 <div className="w-20 h-20 bg-danger/10 rounded-full flex items-center justify-center mx-auto mb-6 text-danger">
                   <AlertCircle size={40} />
                 </div>
-                <h3 className="text-xl font-bold text-white">No matches found</h3>
-                <p className="text-text-muted mt-2">We couldn't find any customers matching "{query}".</p>
+                <h3 className="text-xl font-bold text-foreground">No matches found</h3>
+                <p className="text-muted-foreground mt-2">We couldn't find any customers matching "{query}".</p>
                 <button 
                   className="vps-button-secondary mt-6" 
                   onClick={() => navigate('/staff/customers/new')}
@@ -149,55 +149,55 @@ export default function SearchCustomer() {
                 className="grid grid-cols-1 gap-4"
               >
                 <div className="flex items-center justify-between px-2 mb-2">
-                  <p className="text-xs font-bold text-text-muted uppercase tracking-widest">{results.length} customers found</p>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{results.length} customers found</p>
                   <Badge variant="success" size="sm">Search: {query}</Badge>
                 </div>
                 {results.map((c, i) => (
                   <motion.div key={c.id} variants={item}>
                     <Card 
-                      className="group hover:border-brand/50 transition-all cursor-pointer overflow-hidden p-0 bg-surface"
+                      className="group hover:border-primary/50 transition-all cursor-pointer overflow-hidden p-0 bg-card"
                       onClick={() => navigate(`/staff/customers/${c.id}`)}
                     >
                       <div className="flex flex-col md:flex-row items-stretch">
                         {/* Profile Info */}
                         <div className="p-6 flex-1 flex gap-5">
-                          <AvatarCircle name={c.fullName} size="xl" className="bg-surface-2 text-white border border-border shrink-0" />
+                          <AvatarCircle name={c.fullName} size="xl" className="bg-muted text-foreground border border-border shrink-0" />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <h3 className="text-lg font-bold text-white group-hover:text-brand transition-colors truncate">
+                              <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors truncate">
                                 {c.fullName}
                               </h3>
                               <Badge variant="secondary" size="sm">ID: {c.id}</Badge>
                             </div>
                             <div className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
-                              <span className="flex items-center gap-1.5 text-sm text-text-muted">
-                                <Mail size={14} className="text-brand" /> {c.email}
+                              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <Mail size={14} className="text-primary" /> {c.email}
                               </span>
-                              <span className="flex items-center gap-1.5 text-sm text-text-muted">
-                                <Phone size={14} className="text-brand" /> {c.phone}
+                              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <Phone size={14} className="text-primary" /> {c.phone}
                               </span>
                             </div>
                           </div>
                         </div>
 
                         {/* Vehicle Section */}
-                        <div className="bg-surface-2 p-6 md:w-80 border-t md:border-t-0 md:border-l border-border flex flex-col justify-center">
-                          <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-3">Registered Vehicles</p>
+                        <div className="bg-muted p-6 md:w-80 border-t md:border-t-0 md:border-l border-border flex flex-col justify-center">
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3">Registered Vehicles</p>
                           <div className="space-y-2">
                             {c.vehicles?.length > 0 ? (
                               c.vehicles.map((v, idx) => (
-                                <div key={idx} className="flex items-center gap-3 bg-surface p-2 rounded-xl border border-border shadow-sm">
-                                  <div className="p-1.5 rounded-lg bg-brand/10 text-brand">
+                                <div key={idx} className="flex items-center gap-3 bg-card p-2 rounded-xl border border-border shadow-sm">
+                                  <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
                                     <Car size={14} />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="text-xs font-bold text-white truncate">{v.make} {v.model}</p>
-                                    <p className="text-[10px] text-text-muted font-mono">{v.vehicleNumber}</p>
+                                    <p className="text-xs font-bold text-foreground truncate">{v.make} {v.model}</p>
+                                    <p className="text-[10px] text-muted-foreground font-mono">{v.vehicleNumber}</p>
                                   </div>
                                 </div>
                               ))
                             ) : (
-                              <div className="flex items-center gap-2 text-xs text-text-muted font-medium bg-surface p-3 rounded-xl border border-border">
+                              <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium bg-card p-3 rounded-xl border border-border">
                                 <AlertCircle size={14} /> No vehicle linked
                               </div>
                             )}
@@ -205,8 +205,8 @@ export default function SearchCustomer() {
                         </div>
 
                         {/* Action Area */}
-                        <div className="p-4 flex items-center justify-center bg-transparent group-hover:bg-brand/5 transition-colors md:w-16">
-                          <ChevronRight size={24} className="text-text-muted group-hover:text-brand transition-all group-hover:translate-x-1" />
+                        <div className="p-4 flex items-center justify-center bg-transparent group-hover:bg-primary/5 transition-colors md:w-16">
+                          <ChevronRight size={24} className="text-muted-foreground group-hover:text-primary transition-all group-hover:translate-x-1" />
                         </div>
                       </div>
                     </Card>

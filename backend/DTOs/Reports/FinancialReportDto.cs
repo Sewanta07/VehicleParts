@@ -5,6 +5,8 @@ namespace VehicleParts.DTOs.Reports
     public class FinancialReportDto
     {
         public string Period { get; set; } = string.Empty;public decimal TotalRevenue { get; set; }
+        public decimal TotalProfit { get; set; }
+        public decimal TotalPurchases { get; set; }
         public int TotalInvoices { get; set; }
         public decimal TotalDiscountsGiven { get; set; }
         public decimal TotalCreditSales { get; set; }

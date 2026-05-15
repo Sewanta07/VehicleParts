@@ -5,6 +5,8 @@ interface Column<T> {
   header: string;
   accessor?: keyof T | ((item: T) => React.ReactNode);
   accessorKey?: keyof T;
+  cell?: (item: T, index?: number) => React.ReactNode;
+  id?: string;
   className?: string;
   sortable?: boolean;
 }
@@ -28,7 +30,7 @@ const DataTable = <T extends { id: number | string }>({
     return (
       <div className="w-full space-y-4">
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="h-16 w-full bg-surface-2 animate-pulse rounded-lg" />
+          <div key={i} className="h-16 w-full bg-muted animate-pulse rounded-lg" />
         ))}
       </div>
     );
@@ -36,21 +38,21 @@ const DataTable = <T extends { id: number | string }>({
 
   if (data.length === 0) {
     return (
-      <div className="vps-card flex flex-col items-center justify-center py-12 text-center">
-        <p className="text-text-muted font-medium">{emptyMessage}</p>
+      <div className="bg-card rounded-xl border border-border flex flex-col items-center justify-center py-12 text-center shadow-sm">
+        <p className="text-muted-foreground font-medium">{emptyMessage}</p>
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="bg-surface-2 border-bottom border-border">
+          <tr className="bg-muted border-b border-border">
             {columns.map((col, idx) => (
               <th 
                 key={idx} 
-                className={`px-6 py-4 text-[11px] uppercase tracking-widest font-bold text-text-muted ${col.className}`}
+                className={`px-6 py-4 text-[11px] uppercase tracking-widest font-bold text-muted-foreground ${col.className}`}
               >
                 <div className="flex items-center gap-2">
                   {col.header}
@@ -63,17 +65,19 @@ const DataTable = <T extends { id: number | string }>({
         <tbody className="divide-y divide-border">
           {data.map((item, rowIdx) => (
             <tr 
-              key={item.id} 
+              key={item.id || rowIdx} 
               onClick={() => onRowClick?.(item)}
-              className={`group hover:bg-surface-3 transition-colors cursor-pointer ${rowIdx % 2 === 1 ? 'bg-surface/50' : ''}`}
+              className={`group hover:bg-muted/50 transition-colors cursor-pointer ${rowIdx % 2 === 1 ? 'bg-muted/20' : ''}`}
             >
               {columns.map((col, colIdx) => {
-                const cellContent = typeof col.accessor === 'function' 
-                  ? col.accessor(item) 
-                  : (item[(col.accessor || col.accessorKey) as keyof T] as React.ReactNode);
+                const cellContent = col.cell 
+                  ? col.cell(item, rowIdx)
+                  : typeof col.accessor === 'function' 
+                    ? col.accessor(item) 
+                    : (item[(col.accessor || col.accessorKey) as keyof T] as React.ReactNode);
 
                 return (
-                  <td key={colIdx} className={`px-6 py-4 text-sm text-text font-medium ${col.className}`}>
+                  <td key={colIdx} className={`px-6 py-4 text-sm text-foreground font-medium ${col.className}`}>
                     {cellContent}
                   </td>
                 );

@@ -1,4 +1,20 @@
-const Table = ({ columns, data, loading, className = '', containerClassName = '' }) => {
+import React from 'react';
+
+interface Column {
+  header?: string;
+  field?: string;
+  accessor?: (row: any) => React.ReactNode;
+}
+
+interface TableProps {
+  columns: (string | Column)[];
+  data: any[];
+  loading?: boolean;
+  className?: string;
+  containerClassName?: string;
+}
+
+const Table: React.FC<TableProps> = ({ columns, data, loading, className = '', containerClassName = '' }) => {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800">
@@ -37,11 +53,14 @@ const Table = ({ columns, data, loading, className = '', containerClassName = ''
               key={rowIndex}
               className="transition-colors duration-150 hover:bg-slate-50/50 dark:hover:bg-slate-800/50"
             >
-              {columns.map((col, colIndex) => (
-                <td key={colIndex} className="px-6 py-4 text-slate-700 dark:text-slate-300 font-medium">
-                  {col.accessor ? col.accessor(row) : row[col.field || col]}
-                </td>
-              ))}
+              {columns.map((col, colIndex) => {
+                const column = typeof col === 'string' ? { field: col } as Column : col;
+                return (
+                  <td key={colIndex} className="px-6 py-4 text-slate-700 dark:text-slate-300 font-medium">
+                    {column.accessor ? column.accessor(row) : row[column.field || '']}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
@@ -50,7 +69,13 @@ const Table = ({ columns, data, loading, className = '', containerClassName = ''
   )
 }
 
-export const TableRow = ({ children, className = '', onClick }) => (
+interface TableRowProps {
+  children: React.ReactNode;
+  className?: string;
+  onClick?: () => void;
+}
+
+export const TableRow: React.FC<TableRowProps> = ({ children, className = '', onClick }) => (
   <tr 
     onClick={onClick}
     className={`
@@ -63,7 +88,12 @@ export const TableRow = ({ children, className = '', onClick }) => (
   </tr>
 )
 
-export const TableCell = ({ children, className = '' }) => (
+interface TableCellProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const TableCell: React.FC<TableCellProps> = ({ children, className = '' }) => (
   <td className={`px-6 py-4 text-slate-700 dark:text-slate-300 ${className}`}>
     {children}
   </td>

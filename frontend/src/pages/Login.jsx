@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, Settings } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Mail, Lock, Car, ArrowRight, ChevronLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import Input from '../components/ui/Input';
+import Button from '../components/ui/Button';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
@@ -20,148 +21,171 @@ const Login = () => {
     setError('');
     try {
       const res = await api.post('/auth/login', { email: email.trim(), password });
-      const { token, role, fullName } = res.data;
-      login(token, role, fullName);
+      const { token, role, fullName, email: userEmail } = res.data;
+      login(token, role, fullName, userEmail);
       if (role === 'Admin') navigate('/admin/dashboard');
       else if (role === 'Staff') navigate('/staff/dashboard');
       else navigate('/customer/dashboard');
     } catch (err) {
-      setError(err?.response?.data?.message || 'Invalid email or password.');
+      setError(err?.response?.data?.message || 'The credentials you entered are incorrect.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen bg-bg">
-      {/* LEFT PANEL: Form (55%) */}
-      <div className="w-full lg:w-[55%] flex flex-col justify-center px-8 sm:px-16 lg:px-24 xl:px-32 relative z-10 bg-surface">
+    <div className="flex min-h-screen bg-background overflow-hidden">
+      {/* Back to Home */}
+      <Link to="/" className="fixed top-8 left-8 z-50 flex items-center gap-2 text-muted-foreground hover:text-primary font-bold transition-all group">
+        <div className="w-8 h-8 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/10 group-hover:bg-primary group-hover:text-white transition-all">
+          <ChevronLeft size={18} />
+        </div>
+        <span className="text-sm">Back to Home</span>
+      </Link>
+
+      {/* LEFT PANEL: Form (50%) */}
+      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-16 lg:px-24 xl:px-32 relative z-10">
         <div className="w-full max-w-md mx-auto">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
           >
-            <div className="mb-8">
-              <div className="w-12 h-12 bg-brand rounded-xl flex items-center justify-center mb-6 shadow-glow">
-                <Settings className="w-6 h-6 text-white" />
+            {/* Logo */}
+            <div className="flex items-center gap-3 mb-12">
+              <div className="w-10 h-10 rounded-radius-md bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
+                <Car className="text-white" size={22} strokeWidth={2.5} />
               </div>
-              <h1 className="text-[48px] font-display font-bold text-white leading-tight">Welcome Back</h1>
-              <p className="text-text-muted mt-2">Sign in to continue</p>
+              <div className="flex flex-col">
+                <span className="text-xl font-bold tracking-tight leading-none">VEHICLE<span className="text-primary">PARTS</span></span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Management</span>
+              </div>
             </div>
 
-            {error && (
-              <div className="mb-6 p-4 rounded-md bg-danger/10 border border-danger/20 text-danger text-sm font-semibold flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-danger" />
-                {error}
-              </div>
-            )}
+            <div className="mb-10">
+              <h1 className="text-4xl font-bold text-foreground leading-tight tracking-tight">Welcome Back.</h1>
+              <p className="text-muted-foreground mt-3 font-medium">Access your automotive ecosystem with precision.</p>
+            </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <AnimatePresence>
+              {error && (
+                <motion.div 
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="mb-6 p-4 rounded-radius-md bg-destructive/10 border border-destructive/20 text-destructive text-[13px] font-bold flex items-center gap-3"
+                >
+                  <div className="w-1.5 h-1.5 bg-destructive rounded-full animate-pulse" />
+                  {error}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <Input
+                label="Email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                icon={Mail}
+                placeholder="name@company.com"
+              />
+
               <div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                    <Mail className="w-5 h-5 text-text-muted" />
-                  </div>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    placeholder="Email Address"
-                    className="vps-input w-full pl-11"
-                  />
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-bold text-foreground ml-1">Password</label>
+                  <Link to="/forgot-password" size="sm" className="text-[13px] font-bold text-primary hover:underline">
+                    Forgot Password?
+                  </Link>
                 </div>
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  icon={Lock}
+                  placeholder="••••••••"
+                />
               </div>
 
-              <div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                    <Lock className="w-5 h-5 text-text-muted" />
-                  </div>
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    placeholder="Password"
-                    className="vps-input w-full pl-11 pr-11"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-text-muted hover:text-white"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+              <div className="flex items-center gap-2 px-1">
+                <input type="checkbox" id="remember" className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer" />
+                <label htmlFor="remember" className="text-[13px] font-bold text-muted-foreground cursor-pointer select-none">Remember this session</label>
               </div>
 
-              <button
+              <Button
                 type="submit"
-                disabled={loading}
-                className="vps-button-primary w-full h-12 text-base mt-2 flex justify-center items-center"
+                loading={loading}
+                size="xl"
+                icon={ArrowRight}
+                iconPosition="right"
+                className="w-full h-14 shadow-2xl shadow-primary/30 mt-4"
               >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  'Login'
-                )}
-              </button>
+                Continue to Platform
+              </Button>
             </form>
 
-            <p className="mt-8 text-center text-text-muted text-sm">
-              Don't have an account?{' '}
-              <Link to="/register" className="text-brand font-semibold hover:text-brand-light">
-                Register
-              </Link>
-            </p>
+            <div className="mt-12 pt-8 border-t border-border">
+              <p className="text-center text-muted-foreground text-[13px] font-bold">
+                New to the system?{' '}
+                <Link to="/customer/register" className="text-primary hover:underline ml-1">
+                  Create a new account
+                </Link>
+              </p>
+            </div>
           </motion.div>
         </div>
       </div>
 
-      {/* RIGHT PANEL: Brand (45%) */}
-      <div className="hidden lg:flex w-[45%] flex-col items-center justify-center relative overflow-hidden bg-gradient-to-br from-[#0d0d0f] to-[#1a1a24] border-l border-border">
-        {/* Decorative stripe */}
-        <div className="absolute inset-0 z-0 opacity-10">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="diagonal-stripe" width="40" height="40" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-                <line x1="0" y1="0" x2="0" y2="40" stroke="var(--brand)" strokeWidth="10" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#diagonal-stripe)" />
-          </svg>
-        </div>
+      {/* RIGHT PANEL: Illustration (50%) */}
+      <div className="hidden lg:flex w-1/2 relative bg-slate-950 overflow-hidden">
+        {/* Background Image */}
+        <img 
+          src="/automotive_auth_illustration_1778864056906.png" 
+          alt="Auth Illustration" 
+          className="absolute inset-0 w-full h-full object-cover opacity-60 scale-110"
+        />
+        
+        {/* Overlays */}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950 to-transparent" />
 
-        <div className="relative z-10 flex flex-col items-center text-center px-12">
+        <div className="relative z-10 flex flex-col justify-end p-20 w-full">
           <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
-            className="mb-8 text-brand opacity-90 drop-shadow-[0_0_30px_rgba(249,115,22,0.3)]"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3, duration: 0.8 }}
+            className="max-w-lg"
           >
-            <Settings size={200} strokeWidth={1} />
-          </motion.div>
-
-          <h2 className="text-[64px] font-display font-bold text-white leading-none">AUTOPARTS</h2>
-          <p className="text-[14px] font-bold text-brand tracking-[0.2em] uppercase mt-1 mb-12">PRO SYSTEM</p>
-
-          <div className="flex flex-wrap justify-center gap-3">
-            {[
-              { icon: '🔧', text: 'Inventory Management' },
-              { icon: '📊', text: 'Financial Analytics' },
-              { icon: '👤', text: 'Customer Portal' }
-            ].map((feature, i) => (
-              <div key={i} className="flex items-center gap-2 bg-surface-2/80 backdrop-blur border border-border px-4 py-2 rounded-full shadow-sm">
-                <span>{feature.icon}</span>
-                <span className="text-sm font-semibold text-text">{feature.text}</span>
+            <div className="w-16 h-1.5 bg-primary rounded-full mb-8" />
+            <h2 className="text-5xl font-bold text-white leading-tight mb-6">
+              Precision Performance <br/> Management.
+            </h2>
+            <p className="text-xl text-white/60 font-medium leading-relaxed">
+              Experience the power of high-fidelity inventory tracking and automotive operations.
+            </p>
+            
+            <div className="flex items-center gap-8 mt-12 opacity-40">
+              <div className="flex flex-col">
+                <span className="text-2xl font-bold text-white">99.9%</span>
+                <span className="text-[10px] font-bold text-white uppercase tracking-widest">Uptime</span>
               </div>
-            ))}
-          </div>
+              <div className="w-[1px] h-10 bg-white/20" />
+              <div className="flex flex-col">
+                <span className="text-2xl font-bold text-white">256-bit</span>
+                <span className="text-[10px] font-bold text-white uppercase tracking-widest">Encrypted</span>
+              </div>
+            </div>
+          </motion.div>
         </div>
+        
+        {/* Accent Glow */}
+        <div className="absolute top-1/2 right-0 w-[400px] h-[400px] bg-primary/20 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/2" />
       </div>
     </div>
   );
 };
 
 export default Login;
+

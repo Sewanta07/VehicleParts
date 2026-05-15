@@ -236,7 +236,13 @@ namespace VehicleParts.Services
                 .ThenInclude(ii => ii.Part)
                 .OrderByDescending(i => i.Date)
                 .ToListAsync();
-            return new { customer, vehicles, invoices, customer.CreditBalance };
+            
+            var appointments = await db.Appointments
+                .Where(a => a.CustomerId == customerId)
+                .OrderByDescending(a => a.AppointmentDate)
+                .ToListAsync();
+
+            return new { customer, vehicles, invoices, appointments, customer.CreditBalance };
         }
 
         public async Task<object> GetMyHistory(string email)
@@ -244,7 +250,7 @@ namespace VehicleParts.Services
             var db = GetDb();
             var allCustomers = await _customerRepository.GetAllAsync();
             var customer = allCustomers.FirstOrDefault(c => c.Email == email);
-            if (customer == null) return new { invoices = new List<object>(), appointments = new List<object>() };
+            if (customer == null) return new { invoices = new List<object>(), appointments = new List<object>(), vehicles = new List<object>() };
             var invoices = await db.Invoices
                 .Where(i => i.CustomerId == customer.Id)
                 .Include(i => i.Items)
@@ -255,7 +261,20 @@ namespace VehicleParts.Services
                 .Where(a => a.CustomerId == customer.Id)
                 .OrderByDescending(a => a.AppointmentDate)
                 .ToListAsync();
-            return new { customer, invoices, appointments };
+            var vehicles = await db.Vehicles
+                .Where(v => v.CustomerId == customer.Id)
+                .Select(v => new VehicleDto
+                {
+                    Id = v.Id,
+                    CustomerId = v.CustomerId,
+                    Make = v.Make,
+                    Model = v.Model,
+                    Year = v.Year,
+                    VehicleNumber = v.VehicleNumber,
+                    CreatedAt = v.CreatedAt
+                })
+                .ToListAsync();
+            return new { invoices, appointments, vehicles };
         }
 
         public async Task<List<VehicleDto>> GetVehicles(int customerId)

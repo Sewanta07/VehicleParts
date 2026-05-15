@@ -19,17 +19,28 @@ namespace VehicleParts.Repositories
 
         public async Task<List<Appointment>> GetAllAsync()
         {
-            return await _db.Appointments.Include(a => a.Customer).OrderByDescending(a => a.AppointmentDate).ToListAsync();
+            return await _db.Appointments
+                .Include(a => a.Customer)
+                .Include(a => a.Vehicle)
+                .OrderByDescending(a => a.AppointmentDate)
+                .ToListAsync();
         }
 
         public async Task<List<Appointment>> GetByCustomerIdAsync(int customerId)
         {
-            return await _db.Appointments.Where(a => a.CustomerId == customerId).OrderByDescending(a => a.AppointmentDate).ToListAsync();
+            return await _db.Appointments
+                .Where(a => a.CustomerId == customerId)
+                .Include(a => a.Vehicle)
+                .OrderByDescending(a => a.AppointmentDate)
+                .ToListAsync();
         }
 
         public async Task<Appointment?> GetByIdAsync(int id)
         {
-            return await _db.Appointments.FirstOrDefaultAsync(a => a.Id == id);
+            return await _db.Appointments
+                .Include(a => a.Customer)
+                .Include(a => a.Vehicle)
+                .FirstOrDefaultAsync(a => a.Id == id);
         }
 
         public async Task AddAsync(Appointment appointment)

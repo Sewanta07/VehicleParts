@@ -16,9 +16,9 @@ namespace VehicleParts.Services
             _notificationRepository = notificationRepository;
         }
 
-        public async Task<List<NotificationDto>> GetAdminNotificationsAsync()
+        public async Task<List<NotificationDto>> GetNotificationsByRoleAsync(string role)
         {
-            var notifications = await _notificationRepository.GetByRoleAsync("Admin");
+            var notifications = await _notificationRepository.GetByRoleAsync(role);
             return notifications.Select(n => new NotificationDto
             {
                 Id = n.Id,
@@ -30,9 +30,9 @@ namespace VehicleParts.Services
             }).ToList();
         }
 
-        public async Task<int> GetAdminUnreadCountAsync()
+        public async Task<int> GetUnreadCountByRoleAsync(string role)
         {
-            return await _notificationRepository.GetUnreadCountByRoleAsync("Admin");
+            return await _notificationRepository.GetUnreadCountByRoleAsync(role);
         }
 
         public async Task<NotificationDto?> MarkAsReadAsync(int id)
@@ -54,9 +54,9 @@ namespace VehicleParts.Services
             };
         }
 
-        public async Task<int> MarkAllAdminAsReadAsync()
+        public async Task<int> MarkAllAsReadByRoleAsync(string role)
         {
-            var unread = await _notificationRepository.GetUnreadByRoleAsync("Admin");
+            var unread = await _notificationRepository.GetUnreadByRoleAsync(role);
             unread.ForEach(n => n.IsRead = true);
             await _notificationRepository.SaveChangesAsync();
             return unread.Count;

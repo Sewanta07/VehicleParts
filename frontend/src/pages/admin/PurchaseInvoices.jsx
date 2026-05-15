@@ -106,8 +106,8 @@ export default function PurchaseInvoices() {
   };
 
   const filteredInvoices = invoices.filter(inv => 
-    inv.id.toString().includes(search) || 
-    (inv.vendor?.name || inv.vendorName || '').toLowerCase().includes(search.toLowerCase())
+    (inv?.id?.toString() || '').includes(search) || 
+    (inv?.vendor?.name || inv?.vendorName || '').toLowerCase().includes(search.toLowerCase())
   );
 
   const tableColumns = [
@@ -217,7 +217,7 @@ export default function PurchaseInvoices() {
                 placeholder="Search history..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="vps-input w-full pl-9 py-2 text-sm"
+                className="w-full pl-9 py-2 text-sm bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
               />
             </div>
           </div>
@@ -257,7 +257,7 @@ export default function PurchaseInvoices() {
                   value={form.vendorId} 
                   onChange={(e) => setForm((prev) => ({ ...prev, vendorId: e.target.value }))} 
                   required
-                  className="vps-input w-full pl-10 appearance-none"
+                  className="w-full pl-10 py-2.5 text-sm bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none appearance-none"
                 >
                   <option value="">Select global vendor...</option>
                   {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
@@ -274,7 +274,7 @@ export default function PurchaseInvoices() {
                   value={form.notes}
                   onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
                   placeholder="e.g. Bulk order, fragile handling..."
-                  className="vps-input w-full pl-10"
+                  className="w-full pl-10 py-2.5 text-sm bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                 />
               </div>
             </div>
@@ -300,7 +300,7 @@ export default function PurchaseInvoices() {
                         value={item.partId} 
                         onChange={(e) => onPartChange(idx, e.target.value)} 
                         required
-                        className="vps-input w-full pl-9 py-2 text-xs appearance-none"
+                        className="w-full pl-9 py-2 text-xs bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none appearance-none"
                       >
                         <option value="">Select SKU...</option>
                         {parts.map((p) => (
@@ -319,7 +319,7 @@ export default function PurchaseInvoices() {
                       value={item.quantity} 
                       onChange={(e) => updateItem(idx, { quantity: Number(e.target.value) })} 
                       required
-                      className="vps-input w-full py-2 text-xs font-mono text-center"
+                      className="w-full py-2 text-xs font-mono text-center bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                     />
                   </div>
                   <div className="md:col-span-2">
@@ -333,7 +333,7 @@ export default function PurchaseInvoices() {
                         value={item.unitPrice} 
                         onChange={(e) => updateItem(idx, { unitPrice: Number(e.target.value) })} 
                         required
-                        className="vps-input w-full pl-8 py-2 text-xs font-mono"
+                        className="w-full pl-8 py-2 text-xs font-mono bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                       />
                     </div>
                   </div>
@@ -374,14 +374,14 @@ export default function PurchaseInvoices() {
               <button 
                 type="button" 
                 onClick={() => setShowCreate(false)}
-                className="vps-button-secondary flex-1 sm:flex-none"
+                className="px-4 py-2 border border-border rounded-radius-md text-foreground hover:bg-muted font-medium transition-all flex-1 sm:flex-none"
               >
                 Abort
               </button>
               <button 
                 type="submit" 
                 disabled={saving || !form.vendorId || form.items.length === 0 || vendors.length === 0}
-                className="vps-button-primary flex-1 sm:flex-none flex items-center justify-center gap-2"
+                className="bg-primary text-primary-foreground px-4 py-2 rounded-radius-md hover:bg-primary/90 font-medium transition-all flex-1 sm:flex-none flex items-center justify-center gap-2"
               >
                 {saving ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

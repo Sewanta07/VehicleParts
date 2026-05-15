@@ -66,7 +66,7 @@ const PredictionsPage: React.FC = () => {
           <div className="w-20 h-20 border-4 border-brand/20 border-t-brand rounded-full animate-spin" />
           <Cpu className="absolute inset-0 m-auto text-brand animate-pulse" size={32} />
         </div>
-        <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest animate-pulse">Scanning vehicle systems...</p>
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest animate-pulse">Scanning vehicle systems...</p>
       </div>
     </CustomerLayout>
   );
@@ -78,8 +78,8 @@ const PredictionsPage: React.FC = () => {
           <AlertTriangle size={32} />
         </div>
         <div>
-          <h3 className="text-xl font-bold text-white mb-2 tracking-tight">Connection Error</h3>
-          <p className="text-sm text-text-muted">{error}</p>
+          <h3 className="text-xl font-bold text-foreground mb-2 tracking-tight">Connection Error</h3>
+          <p className="text-sm text-muted-foreground">{error}</p>
         </div>
         <button onClick={() => window.location.reload()} className="vps-button-secondary px-8">Try Again</button>
       </div>
@@ -91,12 +91,12 @@ const PredictionsPage: React.FC = () => {
       <div className="max-w-6xl mx-auto space-y-12">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Smart Health Monitor</h1>
-          <p className="text-text-muted mt-1">Smart analysis of your vehicle parts and service history.</p>
+          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Smart Health Monitor</h1>
+          <p className="text-muted-foreground mt-1">Smart analysis of your vehicle parts and service history.</p>
         </div>
 
         {/* AI Insight Header */}
-        <div className="bg-gradient-to-br from-surface to-surface-2 border border-border rounded-2xl p-0 shadow-sm relative overflow-hidden">
+        <div className="bg-gradient-to-br from-card to-muted border border-border rounded-2xl p-0 shadow-sm relative overflow-hidden">
           <div className="absolute top-0 right-0 p-8 opacity-5">
             <Sparkles size={120} />
           </div>
@@ -111,14 +111,14 @@ const PredictionsPage: React.FC = () => {
                 </Badge>
                 <Badge variant="secondary" className="gap-1">Beta Engine</Badge>
               </div>
-              <h3 className="text-2xl font-bold tracking-tight text-white mb-2">Vehicle Health Insights</h3>
-              <p className="text-sm text-text-muted leading-relaxed max-w-2xl">
+              <h3 className="text-2xl font-bold tracking-tight text-foreground mb-2">Vehicle Health Insights</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
                 These projections use smart analysis to predict part life and service needs. 
                 Always cross-verify with authorized technicians for critical safety decisions.
               </p>
             </div>
-            <div className="flex flex-col items-center gap-2 p-5 bg-surface rounded-xl border border-border">
-              <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Global Accuracy</p>
+            <div className="flex flex-col items-center gap-2 p-5 bg-card rounded-xl border border-border">
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Global Accuracy</p>
               <h4 className="text-3xl font-mono font-black text-success">94.2%</h4>
             </div>
           </div>
@@ -134,16 +134,16 @@ const PredictionsPage: React.FC = () => {
               transition={{ delay: vi * 0.2 }}
               className="space-y-6"
             >
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-surface p-6 rounded-2xl border border-border shadow-sm">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-card p-6 rounded-2xl border border-border shadow-sm">
                 <div className="flex items-center gap-5">
                   <div className="w-14 h-14 rounded-xl bg-brand/10 flex items-center justify-center text-brand">
                     <Car size={28} />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-white tracking-tight">
-                      {vehicle.make} {vehicle.model} <span className="text-text-muted font-normal">({vehicle.year})</span>
+                    <h2 className="text-xl font-bold text-foreground tracking-tight">
+                      {vehicle.make} {vehicle.model} <span className="text-muted-foreground font-normal">({vehicle.year})</span>
                     </h2>
-                    <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-text-muted uppercase tracking-widest mt-2">
+                    <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2">
                       <span className="flex items-center gap-1.5"><Hash size={14}/> {vehicle.vehicleNumber}</span>
                       <span className="w-1 h-1 rounded-full bg-border" />
                       <span className="flex items-center gap-1.5"><Gauge size={14}/> {vehicle.engineType}</span>
@@ -173,7 +173,7 @@ const PredictionsPage: React.FC = () => {
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: vi * 0.1 + ai * 0.1 }}
                       >
-                        <div className={`h-full flex flex-col bg-surface rounded-2xl border shadow-sm transition-all hover:shadow-md ${alert.severity === 'HIGH' ? 'border-danger/30 hover:border-danger/50' : alert.severity === 'MEDIUM' ? 'border-warning/30 hover:border-warning/50' : 'border-border hover:border-text-muted'}`}>
+                        <div className={`h-full flex flex-col bg-card rounded-2xl border shadow-sm transition-all hover:shadow-md ${alert.severity === 'HIGH' ? 'border-danger/30 hover:border-danger/50' : alert.severity === 'MEDIUM' ? 'border-warning/30 hover:border-warning/50' : 'border-border hover:border-muted-foreground'}`}>
                           <div className="p-6 flex-1 flex flex-col">
                             <div className="flex items-start justify-between mb-5">
                               <div className="flex items-center gap-4">
@@ -181,25 +181,25 @@ const PredictionsPage: React.FC = () => {
                                   <CategoryIcon size={20} />
                                 </div>
                                 <div>
-                                  <h4 className="font-bold text-sm text-white uppercase tracking-wider">{alert.title}</h4>
-                                  <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mt-0.5">{alert.category} Ecosystem</p>
+                                  <h4 className="font-bold text-sm text-foreground uppercase tracking-wider">{alert.title}</h4>
+                                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">{alert.category} Ecosystem</p>
                                 </div>
                               </div>
                             </div>
 
-                            <p className="text-sm text-text-muted leading-relaxed flex-1 mb-6">
+                            <p className="text-sm text-muted-foreground leading-relaxed flex-1 mb-6">
                               {alert.message}
                             </p>
 
                             <div className="pt-5 border-t border-border flex items-center justify-between mt-auto">
-                              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-text-muted">
+                              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                                 <TrendingUp size={14} className="text-success" />
                                 High Confidence
                               </div>
                               {(alert.severity === 'HIGH' || alert.severity === 'MEDIUM') && (
                                 <a 
                                   href="/customer/appointments" 
-                                  className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-brand hover:text-white transition-colors"
+                                  className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-brand hover:text-foreground transition-colors"
                                 >
                                   Book Service <ChevronRight size={14} />
                                 </a>
@@ -215,12 +215,12 @@ const PredictionsPage: React.FC = () => {
             </motion.section>
           ))}
           {data.length === 0 && (
-            <div className="py-24 text-center bg-surface-2 rounded-2xl border border-dashed border-border">
-              <div className="w-16 h-16 bg-surface border border-border rounded-2xl flex items-center justify-center mx-auto mb-4 text-text-muted">
+            <div className="py-24 text-center bg-muted/50 rounded-2xl border border-dashed border-border">
+              <div className="w-16 h-16 bg-card border border-border rounded-2xl flex items-center justify-center mx-auto mb-4 text-muted-foreground">
                 <Car size={24} />
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">No Vehicles Registered</h3>
-              <p className="text-sm text-text-muted font-medium">Add a vehicle to your profile to get AI health predictions.</p>
+              <h3 className="text-lg font-bold text-foreground mb-2">No Vehicles Registered</h3>
+              <p className="text-sm text-muted-foreground font-medium">Add a vehicle to your profile to get AI health predictions.</p>
               <a href="/customer/profile" className="vps-button-secondary inline-flex mt-6">Go to Profile</a>
             </div>
           )}

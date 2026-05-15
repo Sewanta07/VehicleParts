@@ -62,7 +62,7 @@ export default function CustomerHistory() {
     return (
       <StaffLayout>
         <div className="flex items-center justify-center min-h-[400px]">
-          <Clock className="animate-spin text-brand" size={32} />
+          <Clock className="animate-spin text-primary" size={32} />
         </div>
       </StaffLayout>
     );
@@ -75,7 +75,7 @@ export default function CustomerHistory() {
           <div className="w-20 h-20 bg-danger/10 rounded-full flex items-center justify-center mx-auto mb-6 text-danger">
             <AlertCircle size={40} />
           </div>
-          <h2 className="text-2xl font-bold text-white mb-2">{error || 'Customer Not Found'}</h2>
+          <h2 className="text-2xl font-bold text-foreground mb-2">{error || 'Customer Not Found'}</h2>
           <button className="vps-button-secondary mt-4" onClick={() => navigate(-1)}>Go Back</button>
         </div>
       </StaffLayout>
@@ -91,8 +91,8 @@ export default function CustomerHistory() {
       accessorKey: 'id',
       cell: (row) => (
         <div className="flex items-center gap-2">
-          <Receipt size={14} className="text-brand" />
-          <span className="font-mono text-xs font-bold text-white">#{row.id}</span>
+          <Receipt size={14} className="text-primary" />
+          <span className="font-mono text-xs font-bold text-foreground">#{row.id}</span>
         </div>
       ) 
     },
@@ -100,7 +100,7 @@ export default function CustomerHistory() {
       header: 'Date', 
       accessorKey: 'date',
       cell: (row) => (
-        <div className="text-xs text-text-muted font-medium">
+        <div className="text-xs text-muted-foreground font-medium">
           {new Date(row.date || row.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
         </div>
       ) 
@@ -109,7 +109,7 @@ export default function CustomerHistory() {
       header: 'Purchased Items', 
       accessorKey: 'items',
       cell: (row) => (
-        <div className="max-w-[200px] truncate text-xs font-bold text-white">
+        <div className="max-w-[200px] truncate text-xs font-bold text-foreground">
           {(row.items || []).map((item) => `${item.part?.name || item.partName || item.partId}`).join(', ')}
         </div>
       ) 
@@ -117,7 +117,7 @@ export default function CustomerHistory() {
     { 
       header: 'Total Amount', 
       accessorKey: 'finalAmount',
-      cell: (row) => <span className="font-mono font-bold text-brand">Rs {row.finalAmount?.toLocaleString()}</span> 
+      cell: (row) => <span className="font-mono font-bold text-primary">Rs {row.finalAmount?.toLocaleString()}</span> 
     },
     { 
       header: 'Status', 
@@ -130,19 +130,19 @@ export default function CustomerHistory() {
       cell: (row) => (
         <div className="flex items-center gap-2">
           <button 
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:bg-surface-2 hover:text-white transition-colors disabled:opacity-50"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
             disabled={emailStatus.id === row.id && emailStatus.loading}
             onClick={() => handleSendEmail(row.id)}
             title="Email Receipt"
           >
             {emailStatus.id === row.id && emailStatus.loading ? (
-              <Clock size={16} className="animate-spin text-brand" />
+              <Clock size={16} className="animate-spin text-primary" />
             ) : (
               <Mail size={16} />
             )}
           </button>
           <button 
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:bg-surface-2 hover:text-white transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             onClick={() => navigate(`/staff/invoice/${row.id}`)}
             title="View Details"
           >
@@ -159,36 +159,36 @@ export default function CustomerHistory() {
         
         {/* Header Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card className="md:col-span-2 p-6 flex flex-col justify-center bg-surface-2 border border-border">
+          <Card className="md:col-span-2 p-6 flex flex-col justify-center bg-muted border border-border">
             <div className="flex items-center gap-5">
-              <AvatarCircle name={customer.fullName} size="xl" className="bg-brand text-white border-2 border-surface" />
+              <AvatarCircle name={customer.fullName} size="xl" className="bg-primary text-primary-foreground border-2 border-card" />
               <div className="flex-1">
-                <h2 className="text-2xl font-bold text-white leading-tight">{customer.fullName}</h2>
+                <h2 className="text-2xl font-bold text-foreground leading-tight">{customer.fullName}</h2>
                 <div className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
-                  <span className="flex items-center gap-1.5 text-[10px] text-text-muted font-bold uppercase tracking-wider">
-                    <Mail size={12} className="text-brand" /> {customer.email}
+                  <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
+                    <Mail size={12} className="text-primary" /> {customer.email}
                   </span>
-                  <span className="flex items-center gap-1.5 text-[10px] text-text-muted font-bold uppercase tracking-wider">
-                    <Phone size={12} className="text-brand" /> {customer.phone}
+                  <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
+                    <Phone size={12} className="text-primary" /> {customer.phone}
                   </span>
                 </div>
               </div>
             </div>
           </Card>
 
-          <Card className="p-6 flex flex-col justify-center bg-surface-2 border border-border">
-            <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest leading-none mb-2">Total Spent</p>
-            <p className="text-2xl font-mono font-bold text-white">Rs {totalSpent.toLocaleString()}</p>
+          <Card className="p-6 flex flex-col justify-center bg-muted border border-border">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none mb-2">Total Spent</p>
+            <p className="text-2xl font-mono font-bold text-foreground">Rs {totalSpent.toLocaleString()}</p>
             <div className="flex items-center gap-1 mt-2 text-success">
               <TrendingUp size={12} />
               <span className="text-[10px] font-bold uppercase tracking-widest">Lifetime spend</span>
             </div>
           </Card>
 
-          <Card className="p-6 flex flex-col justify-center bg-surface-2 border border-border">
-            <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest leading-none mb-2">Total Visits</p>
-            <p className="text-2xl font-mono font-bold text-white">{invoices.length}</p>
-            <div className="flex items-center gap-1 mt-2 text-brand">
+          <Card className="p-6 flex flex-col justify-center bg-muted border border-border">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none mb-2">Total Visits</p>
+            <p className="text-2xl font-mono font-bold text-foreground">{invoices.length}</p>
+            <div className="flex items-center gap-1 mt-2 text-primary">
               <History size={12} />
               <span className="text-[10px] font-bold uppercase tracking-widest">Transactions</span>
             </div>
@@ -198,11 +198,11 @@ export default function CustomerHistory() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main History Table */}
           <div className="lg:col-span-2">
-            <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
               <div className="flex justify-between items-center mb-6">
                 <div>
-                  <h3 className="text-lg font-bold text-white">Order History</h3>
-                  <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Full purchase documentation</p>
+                  <h3 className="text-lg font-bold text-foreground">Order History</h3>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Full purchase documentation</p>
                 </div>
               </div>
 
@@ -216,40 +216,40 @@ export default function CustomerHistory() {
 
           {/* Sidebar: Vehicles & Actions */}
           <div className="space-y-6">
-            <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
               <div className="flex justify-between items-center mb-6">
                 <div>
-                  <h3 className="text-lg font-bold text-white">Vehicles</h3>
-                  <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Linked profiles</p>
+                  <h3 className="text-lg font-bold text-foreground">Vehicles</h3>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Linked profiles</p>
                 </div>
               </div>
 
               <div className="space-y-4">
                 {vehicles.map((v, i) => (
-                  <div key={i} className="flex items-center gap-3 bg-surface-2 p-3 rounded-xl border border-border">
-                    <div className="p-2 rounded-lg bg-brand/10 text-brand">
+                  <div key={i} className="flex items-center gap-3 bg-muted p-3 rounded-xl border border-border">
+                    <div className="p-2 rounded-lg bg-primary/10 text-primary">
                       <Car size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-white truncate">{v.make} {v.model}</p>
-                      <p className="text-[10px] font-bold text-text-muted">{v.year}</p>
+                      <p className="text-sm font-bold text-foreground truncate">{v.make} {v.model}</p>
+                      <p className="text-[10px] font-bold text-muted-foreground">{v.year}</p>
                     </div>
                     <Badge variant="secondary" className="font-mono text-xs">{v.vehicleNumber}</Badge>
                   </div>
                 ))}
                 {vehicles.length === 0 && (
-                  <div className="text-center py-4 bg-surface-2 rounded-xl border border-border">
-                    <p className="text-xs text-text-muted italic">No vehicles linked.</p>
+                  <div className="text-center py-4 bg-muted rounded-xl border border-border">
+                    <p className="text-xs text-muted-foreground italic">No vehicles linked.</p>
                   </div>
                 )}
-                <button className="w-full py-2 border-2 border-dashed border-border rounded-xl text-xs font-bold text-text-muted hover:text-brand hover:border-brand/50 hover:bg-brand/5 transition-colors flex items-center justify-center gap-2">
+                <button className="w-full py-2 border-2 border-dashed border-border rounded-xl text-xs font-bold text-muted-foreground hover:text-primary hover:border-primary/50 hover:bg-primary/5 transition-colors flex items-center justify-center gap-2">
                   <Plus size={16} /> Link New Vehicle
                 </button>
               </div>
             </div>
 
-            <div className="bg-brand/5 border border-brand/20 p-6 rounded-2xl">
-              <h4 className="text-[10px] font-bold text-brand uppercase tracking-widest mb-4">Quick Actions</h4>
+            <div className="bg-primary/5 border border-primary/20 p-6 rounded-2xl">
+              <h4 className="text-[10px] font-bold text-primary uppercase tracking-widest mb-4">Quick Actions</h4>
               <div className="space-y-3">
                 <button 
                   className="vps-button-primary w-full justify-center flex items-center gap-2"

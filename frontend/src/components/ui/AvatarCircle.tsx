@@ -6,17 +6,20 @@ interface AvatarCircleProps {
   className?: string;
 }
 
-const AvatarCircle: React.FC<AvatarCircleProps> = ({ name, size = 'md', className = '' }) => {
-  const getInitials = (name: string) => {
-    return name
+const AvatarCircle: React.FC<AvatarCircleProps> = ({ name = 'User', size = 'md', className = '' }) => {
+  const getInitials = (str: string) => {
+    if (!str) return '?';
+    return str
       .split(' ')
+      .filter(Boolean)
       .map((n) => n[0])
       .join('')
       .toUpperCase()
       .slice(0, 2);
   };
 
-  const getColorFromName = (name: string) => {
+  const getColorFromName = (str: string) => {
+    if (!str) return 'bg-brand';
     const colors = [
       'bg-brand',
       'bg-info',

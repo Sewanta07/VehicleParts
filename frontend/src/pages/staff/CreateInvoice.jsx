@@ -33,7 +33,7 @@ export default function CreateInvoice() {
         setParts(partsRes.data || []);
       } catch (err) {
         setIsError(true);
-        setMessage('Could not load parts list. Please try again.');
+        setMessage(err?.response?.data?.message || 'Could not load required data. Please check your connection.');
       }
     };
     load();
@@ -124,10 +124,10 @@ export default function CreateInvoice() {
       accessorKey: 'partName',
       cell: (row) => (
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-surface-2 flex items-center justify-center text-brand">
+          <div className="w-8 h-8 rounded bg-muted flex items-center justify-center text-primary">
             <Package size={14} />
           </div>
-          <span className="font-bold text-white">{row.partName}</span>
+          <span className="font-bold text-foreground">{row.partName}</span>
         </div>
       ) 
     },
@@ -139,12 +139,12 @@ export default function CreateInvoice() {
     { 
       header: 'Unit Price', 
       accessorKey: 'unitPrice',
-      cell: (row) => <span className="text-text-muted font-mono">Rs {row.unitPrice.toLocaleString()}</span> 
+      cell: (row) => <span className="text-muted-foreground font-mono">Rs {row.unitPrice.toLocaleString()}</span> 
     },
     { 
       header: 'Subtotal', 
       accessorKey: 'subtotal',
-      cell: (row) => <span className="font-mono font-bold text-white">Rs {(row.quantity * row.unitPrice).toLocaleString()}</span> 
+      cell: (row) => <span className="font-mono font-bold text-foreground">Rs {(row.quantity * row.unitPrice).toLocaleString()}</span> 
     },
     { 
       header: '', 
@@ -152,7 +152,7 @@ export default function CreateInvoice() {
       cell: (row) => (
         <button 
           onClick={() => removeItem(row.partId)}
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:bg-danger/10 hover:text-danger transition-colors"
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
           title="Remove Item"
         >
           <Trash2 size={16} />
@@ -167,43 +167,43 @@ export default function CreateInvoice() {
         {/* Left: Form Area */}
         <div className="flex-1 space-y-6">
           <div>
-            <h1 className="text-3xl font-display font-bold text-white tracking-tight">Create Invoice</h1>
-            <p className="text-text-muted mt-1">Process sales transactions and print invoices.</p>
+            <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Create Invoice</h1>
+            <p className="text-muted-foreground mt-1">Process sales transactions and print invoices.</p>
           </div>
 
-          <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
             <div className="mb-6">
-              <h3 className="text-lg font-bold text-white">Invoice Details</h3>
-              <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Customer & Payment</p>
+              <h3 className="text-lg font-bold text-foreground">Invoice Details</h3>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Customer & Payment</p>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Customer</label>
+                <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Customer</label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
                   <select 
                     value={customerId} 
                     onChange={(e) => setCustomerId(e.target.value)}
-                    className="vps-input w-full pl-10 appearance-none"
+                    className="w-full pl-10 py-3 bg-background border border-border rounded-md text-foreground appearance-none focus:outline-none focus:border-primary"
                   >
                     <option value="">Select a customer...</option>
                     {customers.map((c) => (
                       <option key={c.id} value={c.id}>{c.fullName} ({c.phone})</option>
                     ))}
                   </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted" size={16} />
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
                 </div>
               </div>
 
               <div className="flex flex-col justify-end">
-                <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${isCredit ? 'bg-brand/5 border-brand/30' : 'bg-surface-2 border-border hover:border-text-muted'}`}>
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${isCredit ? 'bg-brand text-white shadow-lg shadow-brand/20' : 'bg-surface text-text-muted'}`}>
+                <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${isCredit ? 'bg-primary/5 border-primary/30' : 'bg-muted border-border hover:border-muted-foreground'}`}>
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${isCredit ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20' : 'bg-card text-muted-foreground'}`}>
                     <CreditCard size={20} />
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-bold text-white">Credit Sale</p>
-                    <p className="text-[10px] text-text-muted font-bold uppercase tracking-wider">Deferred payment</p>
+                    <p className="text-sm font-bold text-foreground">Credit Sale</p>
+                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Deferred payment</p>
                   </div>
                   <input 
                     type="checkbox" 
@@ -211,7 +211,7 @@ export default function CreateInvoice() {
                     checked={isCredit} 
                     onChange={(e) => setIsCredit(e.target.checked)} 
                   />
-                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${isCredit ? 'border-brand bg-brand' : 'border-border'}`}>
+                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${isCredit ? 'border-primary bg-primary' : 'border-border'}`}>
                     {isCredit && <CheckCircle2 size={12} className="text-white" />}
                   </div>
                 </label>
@@ -219,39 +219,39 @@ export default function CreateInvoice() {
             </div>
           </div>
 
-          <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
             <div className="mb-6">
-              <h3 className="text-lg font-bold text-white">Cart Items</h3>
-              <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Add parts and products</p>
+              <h3 className="text-lg font-bold text-foreground">Cart Items</h3>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Add parts and products</p>
             </div>
             
             {/* Quick Add Form */}
-            <div className="bg-surface-2 p-4 rounded-xl border border-border mb-6">
+            <div className="bg-muted p-4 rounded-xl border border-border mb-6">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Select Part</label>
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Select Part</label>
                   <div className="relative">
-                    <Package className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" size={16} />
+                    <Package className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
                     <select 
                       value={selectedPartId} 
                       onChange={(e) => setSelectedPartId(e.target.value)}
-                      className="vps-input w-full pl-10 appearance-none"
+                      className="w-full pl-10 py-3 bg-background border border-border rounded-md text-foreground appearance-none focus:outline-none focus:border-primary"
                     >
                       <option value="">Search for a part...</option>
                       {parts.map((p) => (
                         <option key={p.id} value={p.id}>{p.name} (Rs {p.price} · {p.stockQuantity} in stock)</option>
                       ))}
                     </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted" size={14} />
+                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Quantity</label>
-                  <div className="flex items-center bg-surface border border-border rounded-xl h-[42px] overflow-hidden">
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Quantity</label>
+                  <div className="flex items-center bg-card border border-border rounded-xl h-[42px] overflow-hidden">
                     <button 
                       type="button" 
                       onClick={() => setQuantity(q => Math.max(1, q - 1))}
-                      className="w-10 h-full flex items-center justify-center hover:bg-surface-2 text-text-muted hover:text-white transition-colors"
+                      className="w-10 h-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <Minus size={14} />
                     </button>
@@ -259,12 +259,12 @@ export default function CreateInvoice() {
                       type="number" 
                       value={quantity} 
                       onChange={(e) => setQuantity(Number(e.target.value))} 
-                      className="flex-1 w-full text-center bg-transparent text-sm font-mono font-bold focus:outline-none text-white" 
+                      className="flex-1 w-full text-center bg-transparent text-sm font-mono font-bold focus:outline-none text-foreground" 
                     />
                     <button 
                       type="button" 
                       onClick={() => setQuantity(q => q + 1)}
-                      className="w-10 h-full flex items-center justify-center hover:bg-surface-2 text-text-muted hover:text-white transition-colors"
+                      className="w-10 h-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <Plus size={14} />
                     </button>
@@ -272,7 +272,7 @@ export default function CreateInvoice() {
                 </div>
                 <button 
                   onClick={addItem} 
-                  className="vps-button-secondary h-[42px] w-full flex items-center justify-center gap-2"
+                  className="btn-primary h-[42px] w-full flex items-center justify-center gap-2"
                   disabled={!selectedPartId}
                 >
                   <Plus size={16} /> Add
@@ -289,10 +289,10 @@ export default function CreateInvoice() {
               />
               {items.length === 0 && (
                 <div className="text-center py-12">
-                  <div className="w-16 h-16 bg-surface-2 rounded-full flex items-center justify-center mx-auto mb-4 text-text-muted">
+                  <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4 text-muted-foreground">
                     <ShoppingCart size={24} />
                   </div>
-                  <p className="text-sm font-bold text-text-muted italic">No items added to the cart yet.</p>
+                  <p className="text-sm font-bold text-muted-foreground italic">No items added to the cart yet.</p>
                 </div>
               )}
             </div>
@@ -300,24 +300,24 @@ export default function CreateInvoice() {
         </div>
 
         {/* Right: Summary Area */}
-        <div className="lg:w-[400px] shrink-0 space-y-6">
-          <Card className="sticky top-24 border-none shadow-2xl bg-gradient-to-br from-surface to-surface-2 overflow-hidden border border-border">
-            <div className="absolute top-0 right-0 p-8 opacity-5">
-              <Receipt size={120} className="text-brand" />
+        <div className="lg:w-[400px] shrink-0 space-y-6 sticky top-24 h-max">
+          <Card className="border-none shadow-elevated bg-gradient-to-br from-card to-muted overflow-hidden border border-border">
+            <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
+              <Receipt size={120} className="text-primary" />
             </div>
             <div className="relative z-10">
-              <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                <Receipt className="text-brand" size={24} /> Order Summary
+              <h3 className="text-xl font-bold text-foreground mb-6 flex items-center gap-2">
+                <Receipt className="text-primary" size={24} /> Order Summary
               </h3>
 
               <div className="space-y-4">
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-text-muted font-medium">Subtotal</span>
-                  <span className="font-mono font-bold text-white">Rs {subtotal.toLocaleString()}</span>
+                  <span className="text-muted-foreground font-medium">Subtotal</span>
+                  <span className="font-mono font-bold text-foreground">Rs {subtotal.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
                   <div className="flex items-center gap-2">
-                    <span className="text-text-muted font-medium">Discount</span>
+                    <span className="text-muted-foreground font-medium">Discount</span>
                     {isLoyal && <Badge variant="success" size="sm">REPEAT</Badge>}
                     {discount > 0 && !isLoyal && <Badge variant="success" size="sm">BULK</Badge>}
                   </div>
@@ -326,8 +326,8 @@ export default function CreateInvoice() {
                 <div className="h-px bg-border my-4" />
                 <div className="flex justify-between items-end">
                   <div>
-                    <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-1">Grand Total</p>
-                    <p className="text-3xl font-mono font-black text-white">Rs {total.toLocaleString()}</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Grand Total</p>
+                    <p className="text-3xl font-mono font-black text-foreground">Rs {total.toLocaleString()}</p>
                   </div>
                   <div className={`p-2 rounded-xl ${isCredit ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'}`}>
                     {isCredit ? <CreditCard size={20} /> : <CheckCircle2 size={20} />}
@@ -337,7 +337,7 @@ export default function CreateInvoice() {
 
               <div className="mt-8 space-y-3">
                 <button 
-                  className="vps-button-primary w-full h-[54px] text-base justify-center"
+                  className="btn-primary w-full h-[54px] text-base flex justify-center items-center"
                   onClick={handleSubmit} 
                   disabled={loading || !customerId || items.length === 0}
                 >
@@ -348,7 +348,7 @@ export default function CreateInvoice() {
                   )}
                 </button>
                 <button 
-                  className="vps-button-secondary w-full justify-center text-text-muted hover:text-white disabled:opacity-50"
+                  className="px-4 py-3 border border-border rounded-md text-muted-foreground hover:bg-muted font-medium transition-all w-full text-center disabled:opacity-50"
                   onClick={() => setItems([])}
                   disabled={items.length === 0}
                 >
@@ -373,12 +373,12 @@ export default function CreateInvoice() {
           </Card>
 
           {/* Quick Info */}
-          <Card className="bg-brand/5 border border-brand/20 p-6">
-            <h4 className="text-[10px] font-bold text-brand uppercase tracking-widest mb-3 flex items-center gap-2">
+          <Card className="bg-primary/5 border border-primary/20 p-6">
+            <h4 className="text-[10px] font-bold text-primary uppercase tracking-widest mb-3 flex items-center gap-2">
               <Tag size={14} /> Discount Logic
             </h4>
-            <p className="text-xs text-text-muted leading-relaxed">
-              Repeat customers (1+ past invoices) OR orders above <span className="font-bold text-white">Rs 5,000</span> automatically qualify for a <span className="text-success font-bold">10% Loyalty Discount</span>.
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Repeat customers (1+ past invoices) OR orders above <span className="font-bold text-foreground">Rs 5,000</span> automatically qualify for a <span className="text-success font-bold">10% Loyalty Discount</span>.
             </p>
           </Card>
         </div>

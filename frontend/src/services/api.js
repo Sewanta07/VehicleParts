@@ -83,12 +83,19 @@ export const getReport = (type, params) => api.get(`/reports/${type}`, { params 
 /** Fetches basic dashboard summary report. */
 export const getSummaryReport = () => api.get('/reports/summary')
 /** Fetches financial report via unified endpoint (F1). */
+/** Fetches financial report via unified endpoint (F1). */
 export const getFinancialReport = (params) => {
-  const { type = 'daily', ...rest } = params || {}
-  return api.get(`/reports/${type}`, { params: rest })
+  return api.get('/reports/financial', { params });
 }
 /** Fetches customer reports - regulars, highSpenders, pendingCredits (F9). */
-export const getCustomerReport = (type) => api.get(`/reports/customers?type=${type}`)
+export const getCustomerReports = (type) => {
+  const map = {
+    regulars: 'regulars',
+    highSpenders: 'high-spenders',
+    pendingCredits: 'pending-credits'
+  };
+  return api.get(`/customer-reports/${map[type]}`);
+}
 
 // ===== Customers =====
 /** Registers customer with vehicle details in one request. */

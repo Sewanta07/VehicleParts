@@ -6,10 +6,10 @@ namespace VehicleParts.Services.Interfaces
 {
     public interface INotificationService
     {
-        Task<List<NotificationDto>> GetAdminNotificationsAsync();
-        Task<int> GetAdminUnreadCountAsync();
+        Task<List<NotificationDto>> GetNotificationsByRoleAsync(string role);
+        Task<int> GetUnreadCountByRoleAsync(string role);
         Task<NotificationDto?> MarkAsReadAsync(int id);
-        Task<int> MarkAllAdminAsReadAsync();
+        Task<int> MarkAllAsReadByRoleAsync(string role);
         Task CreateNotificationAsync(string type, string message, string targetRole);
     }
 }

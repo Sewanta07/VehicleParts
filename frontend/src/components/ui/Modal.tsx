@@ -48,13 +48,13 @@ const Modal: React.FC<ModalProps> = ({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className={`relative w-full ${sizes[size]} bg-surface border border-border rounded-xl shadow-modal overflow-hidden`}
+            className={`relative w-full ${sizes[size]} bg-card border border-border rounded-xl shadow-elevated overflow-hidden`}
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h3 className="text-xl font-display font-bold text-text">{title}</h3>
+              <h3 className="text-xl font-bold text-foreground">{title}</h3>
               <button 
                 onClick={onClose}
-                className="p-1 rounded-md text-text-muted hover:text-white hover:bg-surface-3 transition-all"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
               >
                 <X size={20} />
               </button>

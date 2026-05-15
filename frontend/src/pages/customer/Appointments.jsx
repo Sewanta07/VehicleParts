@@ -8,6 +8,7 @@ import CustomerLayout from '../../components/CustomerLayout';
 import { bookAppointment, cancelAppointment, getMyAppointments } from '../../services/api';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
 const initialForm = {
   appointmentDate: '',
@@ -22,6 +23,8 @@ export default function CustomerAppointments() {
   const [submitting, setSubmitting] = useState(false);
   const [cancellingId, setCancellingId] = useState(null);
   const [feedback, setFeedback] = useState({ message: '', type: '' });
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [pendingCancelId, setPendingCancelId] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -35,9 +38,15 @@ export default function CustomerAppointments() {
 
   useEffect(() => { load(); }, []);
 
-  const handleCancel = async (appointmentId) => {
-    if (!window.confirm('Are you sure you wish to cancel this appointment?')) return;
-    setCancellingId(appointmentId);
+  const handleCancelClick = (id) => {
+    setPendingCancelId(id);
+    setDialogOpen(true);
+  };
+
+  const confirmCancel = async () => {
+    if (!pendingCancelId) return;
+    setDialogOpen(false);
+    setCancellingId(pendingCancelId);
     setFeedback({ message: '', type: '' });
     try {
       await cancelAppointment(appointmentId);
@@ -47,6 +56,7 @@ export default function CustomerAppointments() {
       setFeedback({ message: err?.response?.data?.message || 'Cancellation failed.', type: 'error' });
     } finally {
       setCancellingId(null);
+      setPendingCancelId(null);
     }
   };
 
@@ -89,18 +99,18 @@ export default function CustomerAppointments() {
     <CustomerLayout>
       <div className="max-w-6xl mx-auto space-y-8">
         <div>
-          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Book Appointment</h1>
-          <p className="text-text-muted mt-1">Book a service and see your past visits.</p>
+          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Book Appointment</h1>
+          <p className="text-muted-foreground mt-1">Book a service and see your past visits.</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
           {/* Booking Form */}
           <div className="lg:col-span-4">
-            <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm sticky top-24">
+            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm sticky top-24">
               <div className="mb-6">
-                <h3 className="text-lg font-bold text-white">Request Service</h3>
-                <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Appointment Details</p>
+                <h3 className="text-lg font-bold text-foreground">Request Service</h3>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Appointment Details</p>
               </div>
 
               <AnimatePresence>
@@ -119,28 +129,28 @@ export default function CustomerAppointments() {
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Date and Time</label>
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Date and Time</label>
                   <div className="relative">
-                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" size={16} />
+                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
                     <input 
                       type="datetime-local"
                       required
                       value={form.appointmentDate}
                       onChange={(e) => setForm({ ...form, appointmentDate: e.target.value })}
-                      className="vps-input w-full pl-10"
+                      className="w-full bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary rounded-md pl-10 py-2.5"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Type of Service</label>
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Type of Service</label>
                   <div className="relative">
-                    <Wrench className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" size={16} />
+                    <Wrench className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
                     <select 
                       value={form.serviceType}
                       onChange={(e) => setForm({ ...form, serviceType: e.target.value })}
                       required
-                      className="vps-input w-full pl-10 appearance-none"
+                      className="w-full bg-background border border-border text-foreground focus:outline-none focus:border-primary rounded-md pl-10 py-2.5 appearance-none"
                     >
                       <option value="">Select a service...</option>
                       <option value="Oil Change">Lubrication & Oil Service</option>
@@ -152,14 +162,14 @@ export default function CustomerAppointments() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Additional Notes</label>
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Additional Notes</label>
                   <div className="relative">
-                    <FileText className="absolute left-3 top-3 text-text-muted" size={16} />
+                    <FileText className="absolute left-3 top-3 text-muted-foreground" size={16} />
                     <textarea
                       value={form.notes}
                       onChange={(e) => setForm({ ...form, notes: e.target.value })}
                       placeholder="e.g. Strange noise in front suspension..."
-                      className="vps-input w-full pl-10 min-h-[100px] py-2.5 resize-none"
+                      className="w-full bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary rounded-md pl-10 min-h-[100px] py-2.5 resize-none"
                     />
                   </div>
                 </div>
@@ -168,7 +178,7 @@ export default function CustomerAppointments() {
                   <button 
                     type="submit" 
                     disabled={submitting}
-                    className="vps-button-primary w-full justify-center flex items-center gap-2"
+                    className="btn-primary w-full justify-center flex items-center gap-2"
                   >
                     {submitting ? (
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -183,15 +193,15 @@ export default function CustomerAppointments() {
 
           {/* Appointment History */}
           <div className="lg:col-span-8 space-y-6">
-            <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
               <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-surface-2 flex items-center justify-center text-text-muted">
+                  <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-muted-foreground">
                     <History size={20} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-white">My Appointments</h3>
-                    <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Past and upcoming visits</p>
+                    <h3 className="text-lg font-bold text-foreground">My Appointments</h3>
+                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Past and upcoming visits</p>
                   </div>
                 </div>
                 <Badge variant="secondary">{appointments.length} Records</Badge>
@@ -203,12 +213,12 @@ export default function CustomerAppointments() {
                     <div className="w-10 h-10 border-4 border-brand/20 border-t-brand rounded-full animate-spin" />
                   </div>
                 ) : appointments.length === 0 ? (
-                  <div className="py-16 text-center bg-surface-2 rounded-xl border border-dashed border-border">
-                    <div className="w-16 h-16 bg-surface border border-border rounded-2xl flex items-center justify-center mx-auto mb-4 text-text-muted">
+                  <div className="py-16 text-center bg-muted rounded-xl border border-dashed border-border">
+                    <div className="w-16 h-16 bg-card border border-border rounded-2xl flex items-center justify-center mx-auto mb-4 text-muted-foreground">
                       <Calendar size={24} />
                     </div>
-                    <h3 className="text-lg font-bold text-white mb-1">No Appointments Scheduled</h3>
-                    <p className="text-sm text-text-muted">Your vehicle care history is currently empty.</p>
+                    <h3 className="text-lg font-bold text-foreground mb-1">No Appointments Scheduled</h3>
+                    <p className="text-sm text-muted-foreground">Your vehicle care history is currently empty.</p>
                   </div>
                 ) : (
                   <div className="space-y-4 pr-2 max-h-[600px] overflow-y-auto">
@@ -219,32 +229,32 @@ export default function CustomerAppointments() {
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: Math.min(idx * 0.05, 0.3) }}
-                          className="flex flex-col sm:flex-row bg-surface-2 rounded-xl border border-border overflow-hidden hover:border-brand/30 transition-colors group"
+                          className="flex flex-col sm:flex-row bg-muted rounded-xl border border-border overflow-hidden hover:border-primary/30 transition-colors group"
                         >
-                          <div className={`w-full sm:w-1.5 transition-colors ${a.status === 'Completed' ? 'bg-success' : a.status === 'Cancelled' || a.status === 'Rejected' ? 'bg-danger' : a.status === 'Approved' ? 'bg-info' : 'bg-brand'}`} />
+                          <div className={`w-full sm:w-1.5 transition-colors ${a.status === 'Completed' ? 'bg-success' : a.status === 'Cancelled' || a.status === 'Rejected' ? 'bg-danger' : a.status === 'Approved' ? 'bg-info' : 'bg-primary'}`} />
                           
                           <div className="flex-1 p-5 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                            <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${a.status === 'Completed' ? 'bg-success/10 text-success' : a.status === 'Cancelled' || a.status === 'Rejected' ? 'bg-danger/10 text-danger' : a.status === 'Approved' ? 'bg-info/10 text-info' : 'bg-brand/10 text-brand'}`}>
+                            <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${a.status === 'Completed' ? 'bg-success/10 text-success' : a.status === 'Cancelled' || a.status === 'Rejected' ? 'bg-danger/10 text-danger' : a.status === 'Approved' ? 'bg-info/10 text-info' : 'bg-primary/10 text-primary'}`}>
                               <Wrench size={24} />
                             </div>
                             
                             <div className="flex-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-3 mb-1.5">
-                                <h4 className="text-base font-bold text-white truncate">{a.serviceType}</h4>
+                                <h4 className="text-base font-bold text-foreground truncate">{a.serviceType}</h4>
                                 {getStatusBadge(a.status)}
                               </div>
-                              <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-text-muted">
+                              <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-muted-foreground">
                                 <span className="flex items-center gap-1.5">
-                                  <Calendar size={14} className={a.status === 'Scheduled' ? 'text-brand' : 'text-text-muted'} /> 
+                                  <Calendar size={14} className={a.status === 'Scheduled' ? 'text-primary' : 'text-muted-foreground'} /> 
                                   {new Date(a.appointmentDate).toLocaleDateString(undefined, { dateStyle: 'long' })}
                                 </span>
                                 <span className="flex items-center gap-1.5">
-                                  <Clock size={14} className={a.status === 'Scheduled' ? 'text-brand' : 'text-text-muted'} /> 
+                                  <Clock size={14} className={a.status === 'Scheduled' ? 'text-primary' : 'text-muted-foreground'} /> 
                                   {new Date(a.appointmentDate).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                                 </span>
                               </div>
                               {a.notes && (
-                                <div className="mt-3 p-3 rounded-lg bg-surface border border-border text-xs text-text-muted flex items-start gap-2 italic">
+                                <div className="mt-3 p-3 rounded-lg bg-card border border-border text-xs text-muted-foreground flex items-start gap-2 italic">
                                   <Info size={14} className="mt-0.5 shrink-0" />
                                   "{a.notes}"
                                 </div>
@@ -254,7 +264,7 @@ export default function CustomerAppointments() {
                             <div className="flex items-center gap-3 w-full sm:w-auto shrink-0 mt-4 sm:mt-0">
                               {(a.status === 'Pending' || a.status === 'Approved') && (
                                 <button 
-                                  onClick={() => handleCancel(a.id)}
+                                  onClick={() => handleCancelClick(a.id)}
                                   disabled={cancellingId === a.id}
                                   className="w-full sm:w-auto px-4 py-2 rounded-lg bg-danger/10 text-danger hover:bg-danger/20 border border-danger/20 text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                                 >
@@ -277,6 +287,20 @@ export default function CustomerAppointments() {
           </div>
         </div>
       </div>
+      
+      <ConfirmDialog
+        isOpen={dialogOpen}
+        title="Cancel Appointment"
+        message="Are you sure you wish to cancel this appointment? This action cannot be undone."
+        onConfirm={confirmCancel}
+        onCancel={() => {
+          setDialogOpen(false);
+          setPendingCancelId(null);
+        }}
+        confirmText="Yes, Cancel it"
+        cancelText="No, Keep it"
+        variant="danger"
+      />
     </CustomerLayout>
   );
 }

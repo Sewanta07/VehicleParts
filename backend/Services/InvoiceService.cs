@@ -14,15 +14,18 @@ public class InvoiceService : IInvoiceService {
   private readonly IPartRepository _partRepository;
   private readonly ICustomerRepository _customerRepository;
   private readonly INotificationService _notificationService;
+  private readonly IEmailService _emailService;
   private readonly IMapper _mapper;
   private readonly AppDbContext _db;
 
   public InvoiceService(IInvoiceRepository invoiceRepository, IPartRepository partRepository,
-    ICustomerRepository customerRepository, INotificationService notificationService, IMapper mapper, AppDbContext db) {
+    ICustomerRepository customerRepository, INotificationService notificationService, 
+    IEmailService emailService, IMapper mapper, AppDbContext db) {
     _invoiceRepository = invoiceRepository;
     _partRepository = partRepository;
     _customerRepository = customerRepository;
     _notificationService = notificationService;
+    _emailService = emailService;
     _mapper = mapper;
     _db = db;
   }
@@ -63,13 +66,19 @@ public class InvoiceService : IInvoiceService {
             $"Low stock alert: {part.Name} only has {part.StockQuantity} units left.", 
             "Admin"
           );
+          
+          // Also send email alert to admin
+          var adminEmail = "admin@vehicleparts.com"; // In production this would come from settings or DB
+          await _emailService.SendLowStockAlertAsync(adminEmail, new List<VehicleParts.DTOs.Parts.PartDto> {
+            _mapper.Map<VehicleParts.DTOs.Parts.PartDto>(part)
+          });
         }
 
         var subTotal = part.Price * item.Quantity;
         totalAmount += subTotal;
         items.Add(new InvoiceItem {
           PartId = item.PartId, Quantity = item.Quantity,
-          UnitPrice = part.Price, SubTotal = subTotal
+          UnitPrice = part.Price, UnitCost = part.UnitCost, SubTotal = subTotal
         });
       }
 
@@ -107,7 +116,21 @@ public class InvoiceService : IInvoiceService {
       var created = await _invoiceRepository.CreateAsync(invoice);
       await _db.SaveChangesAsync();
       await transaction.CommitAsync();
-      return _mapper.Map<InvoiceDto>(created);
+
+      var invoiceDto = _mapper.Map<InvoiceDto>(created);
+      
+      // F11 — Send Invoice Email to customer
+      try {
+        var customer = await _customerRepository.GetByIdAsync(dto.CustomerId);
+        if (customer != null && !string.IsNullOrEmpty(customer.Email)) {
+          await _emailService.SendInvoiceEmailAsync(customer.Email, customer.FullName, invoiceDto);
+        }
+      } catch (Exception ex) {
+        // Log but don't fail the transaction if email fails
+        System.Console.WriteLine($"Failed to send invoice email: {ex.Message}");
+      }
+
+      return invoiceDto;
     } catch {
       await transaction.RollbackAsync();
       throw;

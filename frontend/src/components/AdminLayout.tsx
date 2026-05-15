@@ -1,202 +1,177 @@
-import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  LayoutDashboard, 
-  Wrench, 
-  Factory, 
-  ShoppingCart, 
-  Users, 
-  BarChart3, 
   Bell, 
-  Settings,
-  LogOut,
-  ChevronRight,
+  Search, 
   Menu,
   X,
-  Calendar,
-  Package,
-  Star,
-  CreditCard
+  ChevronDown,
+  User,
+  Settings,
+  LogOut,
+  Sparkles
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import ThemeToggle from './ui/ThemeToggle';
+import Sidebar from './Sidebar';
 import AvatarCircle from './ui/AvatarCircle';
-import { motion, AnimatePresence } from 'framer-motion';
+import NotificationBell from './ui/NotificationBell';
 
 const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
-
-  const navSections = [
-    {
-      label: 'OVERVIEW',
-      items: [
-        { label: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard' },
-      ]
-    },
-    {
-      label: 'INVENTORY',
-      items: [
-        { label: 'Parts Management', icon: Wrench, path: '/admin/parts' },
-        { label: 'Vendors', icon: Factory, path: '/admin/vendors' },
-        { label: 'Purchase Invoices', icon: ShoppingCart, path: '/admin/purchase-invoices' },
-      ]
-    },
-    {
-      label: 'OPERATIONS',
-      items: [
-        { label: 'Staff', icon: Users, path: '/admin/staff' },
-        { label: 'Appointments', icon: Calendar, path: '/admin/appointments' },
-        { label: 'Part Requests', icon: Package, path: '/admin/part-requests' },
-        { label: 'Reviews', icon: Star, path: '/admin/reviews' },
-      ]
-    },
-    {
-      label: 'ANALYTICS',
-      items: [
-        { label: 'Financial Reports', icon: BarChart3, path: '/admin/reports/financial' },
-        { label: 'Credit Management', icon: CreditCard, path: '/admin/credits' },
-      ]
-    },
-    {
-      label: 'SYSTEM',
-      items: [
-        { label: 'Notifications', icon: Bell, path: '/admin/notifications', badge: true },
-      ]
-    }
-  ];
-
-  const Sidebar = () => (
-    <div className="w-60 h-full flex flex-col bg-gradient-to-b from-[#0d0d0f] to-[#141418] border-r border-[#1f1f28]">
-      {/* Logo */}
-      <div className="h-20 flex items-center px-6 gap-3">
-        <div className="w-8 h-8 bg-brand rounded-lg flex items-center justify-center shadow-glow">
-          <Settings className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <h1 className="font-display font-bold text-white text-lg leading-tight tracking-tight uppercase">
-            AUTOPARTS
-          </h1>
-          <p className="text-[9px] font-bold text-brand tracking-[0.15em] uppercase -mt-0.5">
-            PRO SYSTEM
-          </p>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        {navSections.map((section, idx) => (
-          <div key={idx} className="space-y-1">
-            <h3 className="px-3 text-[10px] font-bold text-text-dim tracking-widest uppercase">
-              ── {section.label} ──
-            </h3>
-            {section.items.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) => `
-                  flex items-center justify-between px-3 py-2 rounded-md transition-all duration-200 group
-                  ${isActive 
-                    ? 'bg-brand/10 text-white border-l-[3px] border-brand' 
-                    : 'text-text-muted hover:text-white hover:translate-x-1'}
-                `}
-              >
-                <div className="flex items-center gap-3">
-                  <item.icon className={`w-4 h-4 transition-colors ${item.badge ? 'relative' : ''}`} />
-                  <span className="text-[13px] font-medium">{item.label}</span>
-                </div>
-                {item.badge && (
-                  <div className="w-1.5 h-1.5 rounded-full bg-brand shadow-glow" />
-                )}
-              </NavLink>
-            ))}
-          </div>
-        ))}
-      </div>
-
-      {/* Staff Info Card */}
-      <div className="p-4 border-t border-[#1f1f28]">
-        <div className="bg-surface-2/50 rounded-xl p-3 flex items-center gap-3">
-          <AvatarCircle name={user?.fullName || 'Admin'} size="sm" className="bg-brand text-white" />
-          <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-bold text-white truncate">{user?.fullName || 'Administrator'}</p>
-            <p className="text-[11px] text-text-muted">Administrator</p>
-          </div>
-          <button 
-            onClick={logout}
-            className="p-1.5 rounded-md hover:bg-danger/10 text-text-muted hover:text-danger transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-bg">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:block fixed inset-y-0 left-0 z-40">
-        <Sidebar />
-      </aside>
+    <div className="flex h-screen bg-background text-foreground overflow-hidden">
+      {/* Sidebar - Desktop */}
+      <div className="hidden lg:block h-full">
+        <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
+      </div>
 
-      {/* Mobile Sidebar Overlay */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 md:hidden"
-            />
-            <motion.aside
-              initial={{ x: -240 }}
-              animate={{ x: 0 }}
-              exit={{ x: -240 }}
-              className="fixed inset-y-0 left-0 z-50 md:hidden"
-            >
-              <Sidebar />
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
-
-      <div className="md:ml-60 flex flex-col min-h-screen">
-        {/* Topbar */}
-        <header className="h-[60px] bg-[#0d0d0f] border-b border-border sticky top-0 z-30 px-6 flex items-center justify-between">
+      {/* Main Content Area */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        
+        {/* Sticky Topbar */}
+        <header className="sticky top-0 z-30 h-20 bg-background/80 backdrop-blur-md border-b border-border flex items-center justify-between px-8">
           <div className="flex items-center gap-4">
             <button 
               onClick={() => setIsMobileMenuOpen(true)}
-              className="p-2 -ml-2 text-text-muted hover:text-white md:hidden"
+              className="lg:hidden p-2 rounded-md text-muted-foreground hover:bg-muted transition-all"
             >
-              <Menu className="w-5 h-5" />
+              <Menu size={22} />
             </button>
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <span className="text-text-muted">Admin</span>
-              <ChevronRight className="w-4 h-4 text-text-dim" />
-              <span className="text-white capitalize">{window.location.pathname.split('/').pop()?.replace('-', ' ')}</span>
-            </div>
+            
+            <div className="hidden md:flex flex-1" />
           </div>
 
-          <div className="flex items-center gap-4">
-            <ThemeToggle />
-            <div className="relative">
-              <Bell className="w-5 h-5 text-text-muted cursor-pointer hover:text-white transition-colors" />
-              <span className="absolute -top-1 -right-1 w-2 h-2 bg-brand rounded-full border-2 border-[#0d0d0f]" />
+          <div className="flex items-center gap-5">
+            {/* System Status */}
+            <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 bg-success/10 border border-success/20 rounded-full">
+              <div className="w-1.5 h-1.5 bg-success rounded-full animate-pulse" />
+              <span className="text-[10px] font-bold text-success uppercase tracking-widest">System Optimal</span>
             </div>
-            <div className="h-8 w-[1px] bg-border mx-2" />
-            <AvatarCircle name={user?.fullName || 'A'} size="sm" className="bg-brand text-white" />
+
+            <div className="flex items-center gap-2">
+              <div className="p-2.5 rounded-md hover:bg-muted transition-all">
+                <NotificationBell />
+              </div>
+            </div>
+
+            <div className="w-[1px] h-8 bg-border mx-1" />
+
+            {/* User Profile Dropdown */}
+            <div className="relative">
+              <button 
+                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                className="flex items-center gap-3 p-1 pr-3 rounded-full hover:bg-muted transition-all group"
+              >
+                <div className="relative">
+                  <AvatarCircle name={user?.fullName || 'Admin'} size="sm" className="ring-2 ring-primary/20 group-hover:ring-primary/40 transition-all" />
+                  <div className="absolute bottom-0 right-0 w-3 h-3 bg-success border-2 border-background rounded-full" />
+                </div>
+                <div className="hidden sm:block text-left">
+                  <p className="text-xs font-bold leading-none truncate max-w-[120px]">{user?.fullName || 'Administrator'}</p>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">{user?.role || 'Admin'}</p>
+                </div>
+                <ChevronDown size={14} className={`text-muted-foreground transition-transform duration-300 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              <AnimatePresence>
+                {isUserMenuOpen && (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setIsUserMenuOpen(false)} />
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                      className="absolute right-0 mt-3 w-64 bg-card text-card-foreground border border-border shadow-2xl rounded-lg p-2 z-[100]"
+                    >
+                      <div className="p-3 border-b border-border mb-2">
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Session Protocol</p>
+                        <p className="text-[11px] text-muted-foreground font-medium truncate">{user?.email}</p>
+                      </div>
+                      <div className="space-y-1">
+                        {[
+                          { label: 'Profile Settings', icon: User, path: '/admin/profile' },
+                          { label: 'System Configuration', icon: Settings, path: '/admin/settings' },
+                          { label: 'Upgrade Plan', icon: Sparkles, path: '/pricing', color: 'text-primary' }
+                        ].map((item, i) => (
+                          <button 
+                            key={i} 
+                            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-bold transition-all hover:bg-muted ${item.color || 'text-foreground'}`}
+                          >
+                            <item.icon size={18} />
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="mt-2 pt-2 border-t border-border">
+                        <button 
+                          onClick={logout}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-bold text-destructive hover:bg-destructive/10 transition-all"
+                        >
+                          <LogOut size={18} />
+                          Sign Out of Terminal
+                        </button>
+                      </div>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </header>
 
-        {/* Content */}
-        <main className="flex-1 p-6 md:p-8 animate-fade-in">
-          {children}
-        </main>
-      </div>
+        {/* Page Content */}
+        <div className="flex-1 overflow-y-auto p-6 lg:p-10 custom-scrollbar relative">
+          {/* Subtle Background Accent */}
+          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
+          
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            {children}
+          </motion.div>
+        </div>
+
+        {/* Mobile Sidebar Overlay */}
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <>
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+              />
+              <motion.div 
+                initial={{ x: -300 }}
+                animate={{ x: 0 }}
+                exit={{ x: -300 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                className="fixed inset-y-0 left-0 z-50 lg:hidden"
+              >
+                <div className="relative">
+                  <button 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="absolute top-6 right-[-50px] w-10 h-10 bg-white dark:bg-card text-foreground rounded-full flex items-center justify-center shadow-lg lg:hidden"
+                  >
+                    <X size={20} />
+                  </button>
+                  <Sidebar isOpen={true} setIsOpen={() => {}} />
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </main>
     </div>
   );
 };
 
 export default AdminLayout;
+

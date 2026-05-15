@@ -101,6 +101,36 @@ namespace VehicleParts.Services.AI
                             Category = "Service"
                         });
 
+                    // Rule 5: Battery check (3+ years)
+                    if (vehicleAge >= 3)
+                        alerts.Add(new PredictionAlertDto {
+                            Severity = "LOW",
+                            Title = "Battery Health Check",
+                            Message = "Car batteries typically last 3-5 years. We recommend a quick voltage check to avoid unexpected failures.",
+                            Icon = "battery",
+                            Category = "Electrical"
+                        });
+
+                    // Rule 6: Suspension check (12+ years)
+                    if (vehicleAge >= 12)
+                        alerts.Add(new PredictionAlertDto {
+                            Severity = "HIGH",
+                            Title = "Suspension & Steering Audit",
+                            Message = "At 12+ years, suspension bushings and shocks often require replacement for safety and comfort.",
+                            Icon = "truck",
+                            Category = "Suspension"
+                        });
+
+                    // Rule 7: Predictive based on category purchase
+                    if (boughtCategories.Contains("Brakes") && (lastPurchase == null || lastPurchase < DateTime.UtcNow.AddYears(-2)))
+                        alerts.Add(new PredictionAlertDto {
+                            Severity = "MEDIUM",
+                            Title = "Brake Wear Re-evaluation",
+                            Message = "It's been over 2 years since your last brake-related purchase. We suggest a check-up for pad wear.",
+                            Icon = "brake",
+                            Category = "Brakes"
+                        });
+
                     // Rule 5: Repeated engine purchases
                     if (enginePurchases >= 2)
                         alerts.Add(new PredictionAlertDto {

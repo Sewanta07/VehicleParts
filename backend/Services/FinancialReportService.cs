@@ -68,9 +68,23 @@ namespace VehicleParts.Services
 
                 var invoiceList = await invoices.ToListAsync();
 
+                // Get purchase invoices for the same period
+                var purchaseInvoices = _dbContext.PurchaseInvoices.AsQueryable();
+                if (type == "daily") purchaseInvoices = purchaseInvoices.Where(p => p.Date >= startDate && p.Date < endDate);
+                else if (type == "monthly") purchaseInvoices = purchaseInvoices.Where(p => p.Date >= startDate && p.Date < endDate);
+                else if (type == "yearly") purchaseInvoices = purchaseInvoices.Where(p => p.Date >= startDate && p.Date < endDate);
+                
+                var purchaseList = await purchaseInvoices.ToListAsync();
+                var totalPurchases = purchaseList.Sum(p => p.TotalAmount);
+
                 var totalRevenue = invoiceList.Sum(i => i.FinalAmount);
                 var totalInvoices = invoiceList.Count;
                 var totalDiscount = invoiceList.Sum(i => i.DiscountAmount);
+
+                // Calculate Profit: Revenue - Cost of Goods Sold (COGS)
+                // COGS = Sum of (Item.UnitCost * Item.Quantity) for all items in invoiceList
+                var totalCogs = invoiceList.SelectMany(i => i.Items).Sum(item => item.UnitCost * item.Quantity);
+                var totalProfit = totalRevenue - totalCogs;
 
                 // Top Selling Parts
                 var partGroups = invoiceList
@@ -141,6 +155,8 @@ namespace VehicleParts.Services
                 {
                     Period = periodLabel,
                     TotalRevenue = totalRevenue,
+                    TotalProfit = totalProfit,
+                    TotalPurchases = totalPurchases,
                     TotalInvoices = totalInvoices,
                     TotalDiscountsGiven = totalDiscount,
                     TopSellingParts = topSellingParts,

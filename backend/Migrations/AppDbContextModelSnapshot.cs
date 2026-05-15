@@ -230,6 +230,9 @@ namespace VehicleParts.Migrations
                     b.Property<decimal>("SubTotal")
                         .HasColumnType("numeric");
 
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("numeric");
+
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("numeric");
 
@@ -306,6 +309,9 @@ namespace VehicleParts.Migrations
                     b.Property<int>("StockQuantity")
                         .HasColumnType("integer");
 
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("numeric");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -329,6 +335,7 @@ namespace VehicleParts.Migrations
                             Name = "Brake Pad",
                             Price = 1500m,
                             StockQuantity = 25,
+                            UnitCost = 0m,
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             VendorId = 1
                         },
@@ -342,6 +349,7 @@ namespace VehicleParts.Migrations
                             Name = "Oil Filter",
                             Price = 800m,
                             StockQuantity = 8,
+                            UnitCost = 0m,
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             VendorId = 1
                         },
@@ -355,6 +363,7 @@ namespace VehicleParts.Migrations
                             Name = "Air Filter",
                             Price = 600m,
                             StockQuantity = 40,
+                            UnitCost = 0m,
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             VendorId = 1
                         });

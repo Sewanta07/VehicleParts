@@ -13,14 +13,15 @@ import {
   LogOut,
   Car,
   ChevronLeft,
-  UserPlus,
+  ChevronRight,
   Search,
   History,
   Calendar,
   Star,
   Settings,
   HelpCircle,
-  PieChart
+  PieChart,
+  Zap
 } from 'lucide-react'
 
 const Sidebar = ({ isOpen, setIsOpen }) => {
@@ -37,12 +38,11 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
       { label: 'Inventory', items: [
         { label: 'Parts Catalog', path: '/admin/parts', icon: Package },
         { label: 'Vendors', path: '/admin/vendors', icon: Truck },
-        { label: 'Procurement', path: '/admin/purchase-invoices', icon: FileText },
+        { label: 'Generate Invoice', path: '/admin/purchase-invoices', icon: FileText },
       ]},
       { label: 'System', items: [
         { label: 'Staff Management', path: '/admin/staff', icon: Users },
         { label: 'Notifications', path: '/admin/notifications', icon: Bell },
-        { label: 'Help & Docs', path: '/help', icon: HelpCircle },
       ]}
     ],
     Staff: [
@@ -50,12 +50,12 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         { label: 'Dashboard', path: '/staff/dashboard', icon: LayoutDashboard },
         { label: 'All Customers', path: '/staff/customers', icon: Users },
         { label: 'New Invoice', path: '/staff/create-invoice', icon: FileText },
+        { label: 'Register Customer', path: '/staff/customers/new', icon: Users },
       ]},
       { label: 'Records', items: [
         { label: 'Sales History', path: '/staff/invoices', icon: History },
         { label: 'Search Records', path: '/staff/customers/search', icon: Search },
         { label: 'Daily Reports', path: '/staff/reports', icon: BarChart3 },
-        { label: 'Assistance', path: '/help', icon: HelpCircle },
       ]}
     ],
     Customer: [
@@ -63,11 +63,11 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         { label: 'Dashboard', path: '/customer/dashboard', icon: LayoutDashboard },
         { label: 'Orders', path: '/customer/history', icon: Package },
         { label: 'Appointments', path: '/customer/appointments', icon: Calendar },
+        { label: 'Predictions', path: '/customer/predictions', icon: Zap },
       ]},
       { label: 'Support', items: [
         { label: 'Part Requests', path: '/customer/part-requests', icon: Settings },
         { label: 'My Reviews', path: '/customer/reviews', icon: Star },
-        { label: 'Get Help', path: '/help', icon: HelpCircle },
       ]}
     ]
   }
@@ -76,128 +76,117 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
 
   const sidebarVariants = {
     open: { width: 280, x: 0 },
-    closed: { width: 88, x: 0 },
+    closed: { width: 90, x: 0 },
     mobileClosed: { x: -300 }
   }
-
   return (
-    <>
-      <motion.aside
-        initial="open"
-        animate={isOpen ? "open" : "closed"}
-        variants={sidebarVariants}
-        className="fixed lg:relative z-50 h-screen bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-colors duration-300 shadow-xl lg:shadow-none"
-      >
-        {/* Sidebar Header / Brand */}
-        <div className="h-20 flex items-center px-6 border-b border-slate-100 dark:border-slate-800/50">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="min-w-[40px] h-10 rounded-xl bg-gradient-to-tr from-orange-500 to-rose-500 flex items-center justify-center text-white shadow-lg shadow-orange-500/20">
-              <Car size={22} strokeWidth={2.5} />
-            </div>
-            <AnimatePresence>
-              {isOpen && (
-                <motion.span 
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  className="text-xl font-black text-slate-900 dark:text-white tracking-tight"
-                >
-                  Vehicle<span className="text-primary">Parts</span>
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </Link>
-        </div>
+    <aside className={`h-full ${isOpen ? 'w-64' : 'w-20'} shrink-0 transition-all duration-300 bg-slate-950 text-slate-400 border-r border-slate-800 flex flex-col`}>
+      {/* Brand / Logo Area */}
+      <div className="h-20 flex items-center justify-between px-6 border-b border-slate-800">
+        <Link to={user?.role ? `/${user.role.toLowerCase()}/dashboard` : '/'} className="flex items-center gap-3">
+          <div className="min-w-[42px] h-[42px] rounded-md bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/30">
+            <Car size={24} strokeWidth={2.5} />
+          </div>
+          <AnimatePresence>
+            {isOpen && (
+              <motion.div 
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                className="flex flex-col"
+              >
+                <span className="text-xl font-bold tracking-tight text-white leading-none">
+                  VEHICLE<span className="text-primary">PARTS</span>
+                </span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-1">
+                  Management
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </Link>
 
-        {/* Navigation Content */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden py-6 px-4 space-y-8 custom-scrollbar">
-          {currentGroups.map((group, gIdx) => (
-            <div key={gIdx} className="space-y-2">
-              {isOpen && (
-                <motion.h4 
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="px-4 text-[10px] font-black text-slate-400 uppercase tracking-widest"
-                >
-                  {group.label}
-                </motion.h4>
-              )}
-              <div className="space-y-1">
-                {group.items.map((item, iIdx) => {
-                  const isActive = location.pathname === item.path
-                  return (
-                    <button
-                      key={iIdx}
-                      onClick={() => navigate(item.path)}
+        {/* Toggle Button */}
+        <button 
+          onClick={() => setIsOpen(!isOpen)}
+          className="text-slate-400 hover:text-white transition-colors"
+        >
+          {isOpen ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+        </button>
+      </div>
+
+      {/* Navigation */}
+      <div className="flex-1 overflow-y-auto py-8 px-4 space-y-8">
+        {currentGroups.map((group, gIdx) => (
+          <div key={gIdx} className="space-y-3">
+            <h4 className={`text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3 px-3 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`}>
+              {group.label}
+            </h4>
+            <ul className="space-y-1">
+              {group.items.map((item, iIdx) => {
+                const isActive = location.pathname.startsWith(item.path)
+                return (
+                  <li key={iIdx}>
+                    <Link
+                      to={item.path}
                       className={`
-                        w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 group
+                        flex items-center gap-3 px-3 py-2.5 rounded-md font-bold text-sm transition-all relative overflow-hidden group
                         ${isActive 
-                          ? 'bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 shadow-sm' 
-                          : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-white'}
+                          ? 'text-white bg-primary' 
+                          : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                        }
                       `}
                     >
-                      <div className={`
-                        transition-transform duration-200 group-hover:scale-110
-                        ${isActive ? 'text-primary' : 'text-slate-400'}
-                      `}>
-                        <item.icon size={22} strokeWidth={isActive ? 2.5 : 2} />
-                      </div>
-                      {isOpen && (
-                        <motion.span 
-                          initial={{ opacity: 0, x: -10 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          className="text-sm font-bold whitespace-nowrap"
-                        >
-                          {item.label}
-                        </motion.span>
-                      )}
-                      {isActive && isOpen && (
+                      {isActive && (
                         <motion.div 
-                          layoutId="active-pill"
-                          className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" 
+                          layoutId="active-nav-bg"
+                          className="absolute inset-0 bg-primary rounded-md"
+                          transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                         />
                       )}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
+                      
+                      <div className="relative z-10 flex items-center gap-3">
+                        <item.icon size={18} className={isActive ? 'text-white' : 'text-slate-400 group-hover:text-primary transition-colors'} />
+                        {isOpen && <span>{item.label}</span>}
+                      </div>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
 
-        {/* Sidebar Footer / User Profile */}
-        <div className="p-4 border-t border-slate-100 dark:border-slate-800/50">
-          <div className={`
-            flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/50
-            ${!isOpen && 'justify-center'}
-          `}>
-            <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+      {/* User Section */}
+      <div className="p-4 bg-slate-900 border-t border-slate-800">
+        <div className={`flex items-center gap-3 p-2 ${!isOpen && 'justify-center'}`}>
+          <Link to={`/${user?.role?.toLowerCase() || 'customer'}/profile`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-primary shrink-0">
               <UserCircle size={24} />
             </div>
             {isOpen && (
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="flex-1 min-w-0"
-              >
-                <p className="text-xs font-bold text-slate-900 dark:text-white truncate leading-tight">{user?.fullName}</p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter leading-tight">{user?.role}</p>
-              </motion.div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-white truncate">{user?.fullName}</p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{user?.role}</p>
+              </div>
             )}
-            {isOpen && (
-              <button 
-                onClick={logout}
-                className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-colors"
-              >
-                <LogOut size={18} />
-              </button>
-            )}
-          </div>
+          </Link>
+          {isOpen && (
+            <button 
+              onClick={logout}
+              className="p-2 text-slate-500 hover:text-red-400 transition-colors"
+              title="Logout"
+            >
+              <LogOut size={18} />
+            </button>
+          )}
         </div>
-      </motion.aside>
-    </>
+      </div>
+    </aside>
   )
 }
 
 export default Sidebar
+
 

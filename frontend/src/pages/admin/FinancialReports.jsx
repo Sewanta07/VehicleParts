@@ -49,29 +49,36 @@ export default function FinancialReports() {
   const breakdown = report?.revenueBreakdown || [];
 
   const handleExportCSV = () => {
-    if (!topParts || topParts.length === 0) return;
-    
-    const headers = ['Rank', 'Part Name', 'Units Sold', 'Revenue Generated'];
-    const csvRows = [headers.join(',')];
-    
-    topParts.forEach((part, idx) => {
-      const rank = idx + 1;
-      const name = `"${part.partName}"`;
-      const units = part.quantitySold || 0;
-      const revenue = part.revenue || 0;
-      
-      csvRows.push([rank, name, units, revenue].join(','));
-    });
-    
-    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `financial-report-${type}-${date}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
+    if (!report) return;
+
+    const csvContent = [
+      ['Financial Report', report.period || ''],
+      [''],
+      ['Summary'],
+      ['Total Revenue', report.totalRevenue || 0],
+      ['Total Profit', report.totalProfit || 0],
+      ['Total Purchases', report.totalPurchases || 0],
+      ['Total Invoices', report.totalInvoices || 0],
+      ['Total Discounts Given', report.totalDiscountsGiven || 0],
+      [''],
+      ['Top Selling Parts'],
+      ['Part Name', 'Quantity Sold', 'Revenue'],
+      ...(report.topSellingParts || []).map(p => [p.partName, p.quantitySold, p.revenue]),
+      [''],
+      ['Revenue Breakdown'],
+      ['Label', 'Value'],
+      ...(report.revenueBreakdown || []).map(b => [b.label, b.amount || b.revenue || 0])
+    ].map(e => e.join(",")).join("\n");
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Financial_Report_${(report.period || 'report').replace(/ /g, '_')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   // Transform breakdown data for Recharts
@@ -88,9 +95,23 @@ export default function FinancialReports() {
       icon: DollarSign 
     },
     { 
+      title: 'Net Profit', 
+      value: report?.totalProfit || 0, 
+      prefix: 'Rs ',
+      icon: TrendingUp,
+      isSuccess: (report?.totalProfit || 0) >= 0
+    },
+    { 
+      title: 'Total Purchases', 
+      value: report?.totalPurchases || 0, 
+      prefix: 'Rs ',
+      icon: ShoppingBag,
+      color: 'info'
+    },
+    { 
       title: 'Total Invoices', 
       value: report?.totalInvoices || 0, 
-      icon: ShoppingBag 
+      icon: FileBarChart 
     },
     { 
       title: 'Loyalty Discounts', 
@@ -111,7 +132,7 @@ export default function FinancialReports() {
       header: 'Rank',
       id: 'rank',
       cell: (row, idx) => (
-        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${idx === 0 ? 'bg-brand text-white shadow-lg shadow-brand/20' : 'bg-surface-2 text-text-muted'}`}>
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${idx === 0 ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-muted text-muted-foreground'}`}>
           #{idx + 1}
         </div>
       )
@@ -121,8 +142,8 @@ export default function FinancialReports() {
       accessorKey: 'partName',
       cell: (row) => (
         <div className="flex flex-col">
-          <span className="font-bold text-white">{row.partName}</span>
-          <span className="text-[10px] text-text-muted font-bold uppercase tracking-wider">Inventory Item</span>
+          <span className="font-bold text-foreground">{row.partName}</span>
+          <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Inventory Item</span>
         </div>
       )
     },
@@ -131,8 +152,8 @@ export default function FinancialReports() {
       accessorKey: 'quantitySold',
       cell: (row) => (
         <div className="flex items-center gap-2">
-          <Layers size={14} className="text-text-muted" />
-          <span className="font-mono font-bold text-white">{row.quantitySold}</span>
+          <Layers size={14} className="text-muted-foreground" />
+          <span className="font-mono font-bold text-foreground">{row.quantitySold}</span>
         </div>
       )
     },
@@ -141,12 +162,12 @@ export default function FinancialReports() {
       accessorKey: 'revenue',
       cell: (row) => (
         <div className="flex flex-col items-end">
-          <span className="font-mono font-bold text-brand">Rs {Number(row.revenue || 0).toLocaleString()}</span>
-          <div className="w-24 h-1.5 bg-surface-2 rounded-full mt-1.5 overflow-hidden">
+          <span className="font-mono font-bold text-primary">Rs {Number(row.revenue || 0).toLocaleString()}</span>
+          <div className="w-24 h-1.5 bg-muted rounded-full mt-1.5 overflow-hidden">
             <motion.div 
               initial={{ width: 0 }}
               animate={{ width: `${(Number(row.revenue || 0) / (report?.totalRevenue || 1)) * 100}%` }}
-              className="h-full bg-brand"
+              className="h-full bg-primary"
             />
           </div>
         </div>
@@ -157,9 +178,9 @@ export default function FinancialReports() {
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-surface-2 border border-border p-3 rounded-lg shadow-xl">
-          <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-1">{label}</p>
-          <p className="text-sm font-mono font-bold text-brand">
+        <div className="bg-muted border border-border p-3 rounded-lg shadow-xl">
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{label}</p>
+          <p className="text-sm font-mono font-bold text-primary">
             Rs {payload[0].value.toLocaleString()}
           </p>
         </div>
@@ -170,25 +191,18 @@ export default function FinancialReports() {
 
   return (
     <AdminLayout>
-      <div className="space-y-8">
-        
-        {/* Header & Controls */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-          <div>
-            <h1 className="text-3xl font-display font-bold text-white tracking-tight">Financial Reports</h1>
-            <p className="text-text-muted mt-1">Detailed analysis of sales, revenue, and inventory performance.</p>
-          </div>
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <h1 className="text-2xl font-bold text-foreground">Financial Reports</h1>
           
-          <div className="flex flex-wrap items-center gap-3 bg-surface p-2 rounded-2xl border border-border shadow-sm">
-            <div className="flex items-center gap-1 bg-surface-2 p-1 rounded-xl">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex bg-muted rounded-lg p-1 border border-border">
               {['daily', 'monthly', 'yearly'].map((t) => (
                 <button 
                   key={t} 
                   onClick={() => setType(t)}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-                    type === t 
-                      ? 'bg-brand text-white shadow-md' 
-                      : 'text-text-muted hover:text-white'
+                  className={`px-3 py-1 rounded-md text-xs font-bold capitalize transition-all ${
+                    type === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {t}
@@ -196,192 +210,96 @@ export default function FinancialReports() {
               ))}
             </div>
 
-            <div className="h-8 w-[1px] bg-border mx-1 hidden sm:block" />
-
-            <div className="flex items-center gap-2">
-              {type === 'daily' && (
-                <div className="relative">
-                  <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand" />
-                  <input 
-                    type="date" 
-                    value={date} 
-                    onChange={(e) => setDate(e.target.value)} 
-                    className="vps-input pl-9 py-1.5 text-xs h-9 w-36"
-                  />
-                </div>
-              )}
-              {type === 'monthly' && (
-                <div className="flex items-center gap-2">
-                  <select 
-                    value={month} 
-                    onChange={(e) => setMonth(e.target.value)}
-                    className="vps-input py-1.5 px-3 text-xs h-9 w-28 appearance-none"
-                  >
-                    {Array.from({ length: 12 }, (_, i) => (
-                      <option key={i+1} value={i+1}>{new Date(2000, i).toLocaleString('default', { month: 'short' })}</option>
-                    ))}
-                  </select>
-                  <input 
-                    type="number" 
-                    value={year} 
-                    onChange={(e) => setYear(e.target.value)} 
-                    className="vps-input py-1.5 px-3 text-xs h-9 w-20"
-                  />
-                </div>
-              )}
-              {type === 'yearly' && (
+            {type === 'daily' && (
+              <input 
+                type="date" 
+                value={date} 
+                onChange={(e) => setDate(e.target.value)} 
+                className="bg-muted border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary"
+              />
+            )}
+            {type === 'monthly' && (
+              <div className="flex gap-2">
+                <select 
+                  value={month} 
+                  onChange={(e) => setMonth(e.target.value)}
+                  className="bg-muted border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary"
+                >
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <option key={i+1} value={i+1}>{new Date(2000, i).toLocaleString('default', { month: 'long' })}</option>
+                  ))}
+                </select>
                 <input 
                   type="number" 
                   value={year} 
                   onChange={(e) => setYear(e.target.value)} 
-                  className="vps-input py-1.5 px-3 text-xs h-9 w-24"
+                  className="bg-muted border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary w-20"
                 />
-              )}
-              
-              <button 
-                onClick={generate} 
-                disabled={loading}
-                className="w-9 h-9 flex items-center justify-center bg-surface-2 hover:bg-brand/10 hover:text-brand text-text-muted rounded-xl transition-colors border border-border disabled:opacity-50"
-                title="Refresh Data"
-              >
-                <BarChart3 size={16} />
-              </button>
-            </div>
+              </div>
+            )}
+            {type === 'yearly' && (
+              <input 
+                type="number" 
+                value={year} 
+                onChange={(e) => setYear(e.target.value)} 
+                className="bg-muted border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary w-24"
+              />
+            )}
+
+            <button 
+              onClick={handleExportCSV}
+              className="bg-primary text-primary-foreground px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-primary/90 transition-colors flex items-center gap-2"
+            >
+              <Download size={14} /> Export CSV
+            </button>
           </div>
         </div>
 
-        {error && (
-          <div className="p-4 rounded-xl bg-danger/10 border border-danger/20 text-danger flex items-center gap-3">
-            <AlertCircle size={20} className="shrink-0" />
-            <p className="text-sm font-bold">{error}</p>
-          </div>
-        )}
-
-        {/* Stats Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {stats.map((stat, i) => (
-            <StatCard key={i} {...stat} delay={i * 0.1} />
+            <div key={i} className="bg-card p-4 rounded-lg border border-border">
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mb-1">{stat.title}</p>
+              <p className="text-lg font-bold text-foreground">
+                {stat.prefix}{stat.value.toLocaleString()}
+              </p>
+            </div>
           ))}
         </div>
 
-        {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Revenue Chart */}
-          <div className="lg:col-span-2 bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  Revenue Breakdown
-                </h3>
-                <p className="text-[10px] text-brand font-bold uppercase tracking-widest mt-0.5">
-                  {report?.period || 'Total Distribution'}
-                </p>
-              </div>
-              <Badge variant="secondary">Live Data</Badge>
-            </div>
-            
-            <div className="flex-1 min-h-[300px] w-full">
-              {chartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
-                    <XAxis 
-                      dataKey="name" 
-                      axisLine={false} 
-                      tickLine={false} 
-                      tick={{ fontSize: 10, fill: 'var(--text-muted)' }} 
-                      dy={10}
-                    />
-                    <YAxis 
-                      axisLine={false} 
-                      tickLine={false} 
-                      tick={{ fontSize: 10, fill: 'var(--text-muted)' }} 
-                      tickFormatter={(val) => `Rs ${val >= 1000 ? (val/1000).toFixed(0) + 'k' : val}`}
-                    />
-                    <RechartsTooltip cursor={{ fill: 'rgba(255,255,255,0.02)' }} content={<CustomTooltip />} />
-                    <Bar dataKey="amount" radius={[4, 4, 0, 0]} maxBarSize={50}>
-                      {chartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill="var(--brand)" />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-center">
-                  <div className="w-12 h-12 rounded-full bg-surface-2 flex items-center justify-center text-text-muted mb-3">
-                    <Activity size={20} />
-                  </div>
-                  <p className="text-sm font-bold text-text-muted">Insufficient data for visualization.</p>
-                </div>
-              )}
+          <div className="lg:col-span-2 bg-card rounded-lg border border-border p-6">
+            <h3 className="text-lg font-bold text-foreground mb-4">Revenue Breakdown</h3>
+            <div className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" opacity={0.5} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} />
+                  <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} />
+                  <RechartsTooltip 
+                    contentStyle={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
+                  />
+                  <Bar dataKey="amount" fill="var(--primary)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </div>
 
-          {/* Top Sellers Overview */}
-          <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center">
-                <TrendingUp size={20} />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white uppercase tracking-wider">Top Sellers</h4>
-                <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest">High Demand Parts</p>
-              </div>
-            </div>
-            
-            <div className="flex-1 space-y-5 overflow-y-auto pr-2">
-              {topParts.slice(0, 5).map((p, i) => (
-                <div key={i} className="flex items-center gap-4 group">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-colors ${i === 0 ? 'bg-brand text-white shadow-lg shadow-brand/20' : 'bg-surface-2 text-text-muted group-hover:bg-brand/10 group-hover:text-brand'}`}>
-                    0{i + 1}
+          <div className="bg-card rounded-lg border border-border p-6">
+            <h3 className="text-lg font-bold text-foreground mb-4">Top Selling Parts</h3>
+            <div className="space-y-4">
+              {topParts.map((part, i) => (
+                <div key={i} className="flex justify-between items-center border-b border-border pb-2 last:border-0">
+                  <div>
+                    <p className="font-bold text-foreground text-sm">{part.partName}</p>
+                    <p className="text-xs text-muted-foreground">{part.quantitySold} units sold</p>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-white truncate">{p.partName}</p>
-                    <div className="flex items-center gap-3 mt-1.5">
-                      <div className="flex-1 h-1.5 bg-surface-2 rounded-full overflow-hidden">
-                        <motion.div 
-                          initial={{ width: 0 }}
-                          animate={{ width: `${(p.quantitySold / (topParts[0]?.quantitySold || 1)) * 100}%` }}
-                          className="h-full bg-success"
-                        />
-                      </div>
-                      <span className="text-xs font-mono font-bold text-text-muted">{p.quantitySold} units</span>
-                    </div>
-                  </div>
+                  <p className="font-bold text-primary text-sm">Rs {Number(part.revenue || 0).toLocaleString()}</p>
                 </div>
               ))}
-              {topParts.length === 0 && (
-                <div className="py-8 text-center">
-                  <p className="text-sm font-bold text-text-muted italic">No sales activity recorded.</p>
-                </div>
-              )}
             </div>
           </div>
         </div>
-
-        {/* Full Breakdown Table */}
-        <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
-          <div className="flex justify-between items-center mb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-surface-2 flex items-center justify-center text-text-muted">
-                <FileBarChart size={20} />
-              </div>
-              <div>
-                <h4 className="text-lg font-bold text-white">Report Details</h4>
-                <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Comprehensive Financial Breakdown</p>
-              </div>
-            </div>
-            <button className="vps-button-secondary flex items-center gap-2" onClick={handleExportCSV}>
-              <Download size={16} /> Export CSV
-            </button>
-          </div>
-          <DataTable 
-            columns={tableColumns} 
-            data={topParts} 
-            isLoading={loading}
-          />
-        </div>
-
       </div>
     </AdminLayout>
   );

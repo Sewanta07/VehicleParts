@@ -14,7 +14,6 @@ import FinancialReports from './pages/admin/FinancialReports'
 import StaffManagement from './pages/admin/StaffManagement'
 import PartsManagement from './pages/admin/Parts'
 import VendorManagement from './pages/admin/Vendors'
-import Notifications from './pages/admin/Notifications'
 import PurchaseInvoices from './pages/admin/PurchaseInvoices'
 import AdminAppointments from './pages/admin/AppointmentManagement'
 import AdminPartRequests from './pages/admin/PartRequestManagement'
@@ -44,6 +43,7 @@ import PartRequests from './pages/customer/PartRequests'
 import Reviews from './pages/customer/Reviews'
 import PredictionsPage from './pages/customer/PredictionsPage'
 import HelpSupport from './pages/shared/HelpSupport'
+import Notifications from './pages/shared/Notifications'
 
 const Unauthorized = () => (
   <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-8 text-center animate-fade-in">
@@ -108,6 +108,7 @@ const App = () => (
           {/* Staff Routes */}
           <Route path="/staff/dashboard" element={<PrivateRoute allowedRoles={['Staff']}><StaffDashboard /></PrivateRoute>} />
           <Route path="/staff/customers/new" element={<PrivateRoute allowedRoles={['Staff','Admin']}><RegisterCustomer /></PrivateRoute>} />
+          <Route path="/staff/create-invoice" element={<PrivateRoute allowedRoles={['Staff','Admin']}><CreateInvoice /></PrivateRoute>} />
           <Route path="/staff/sales-invoices/new" element={<PrivateRoute allowedRoles={['Staff','Admin']}><CreateInvoice /></PrivateRoute>} />
           <Route path="/staff/customers/:id" element={<PrivateRoute allowedRoles={['Staff','Admin']}><CustomerHistory /></PrivateRoute>} />
           <Route path="/staff/customers/search" element={<PrivateRoute allowedRoles={['Staff','Admin']}><SearchCustomer /></PrivateRoute>} />
@@ -116,8 +117,10 @@ const App = () => (
           <Route path="/staff/invoices" element={<PrivateRoute allowedRoles={['Staff','Admin']}><SalesInvoices /></PrivateRoute>} />
           <Route path="/staff/profile" element={<PrivateRoute allowedRoles={['Staff']}><UserProfile /></PrivateRoute>} />
           <Route path="/staff/sales-invoices/:id" element={<PrivateRoute allowedRoles={['Staff','Admin']}><InvoiceDetail /></PrivateRoute>} />
+          <Route path="/staff/invoice/:id" element={<PrivateRoute allowedRoles={['Staff','Admin']}><InvoiceDetail /></PrivateRoute>} />
           <Route path="/staff/appointments" element={<PrivateRoute allowedRoles={['Staff','Admin']}><StaffAppointments /></PrivateRoute>} />
           <Route path="/staff/part-requests" element={<PrivateRoute allowedRoles={['Staff','Admin']}><StaffPartRequests /></PrivateRoute>} />
+          <Route path="/staff/notifications" element={<PrivateRoute allowedRoles={['Staff','Admin']}><Notifications /></PrivateRoute>} />
 
           {/* Customer Routes */}
           <Route path="/customer/dashboard" element={<PrivateRoute allowedRoles={['Customer']}><CustomerDashboard /></PrivateRoute>} />
@@ -127,6 +130,7 @@ const App = () => (
           <Route path="/customer/part-requests" element={<PrivateRoute allowedRoles={['Customer']}><PartRequests /></PrivateRoute>} />
           <Route path="/customer/predictions" element={<PrivateRoute allowedRoles={['Customer']}><PredictionsPage /></PrivateRoute>} />
           <Route path="/customer/reviews" element={<PrivateRoute allowedRoles={['Customer']}><Reviews /></PrivateRoute>} />
+          <Route path="/customer/notifications" element={<PrivateRoute allowedRoles={['Customer']}><Notifications /></PrivateRoute>} />
           
           <Route path="/support" element={<PrivateRoute allowedRoles={['Admin', 'Staff', 'Customer']}><HelpSupport /></PrivateRoute>} />
 

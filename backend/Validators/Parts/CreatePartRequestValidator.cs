@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace VehicleParts.Validators.Parts
 {
-    public class CreatePartRequestValidator : AbstractValidator<CreatePartRequest>
+    public class CreatePartRequestValidator : AbstractValidator<CreatePartDto>
     {
         public CreatePartRequestValidator(AppDbContext db)
         {
@@ -18,6 +18,8 @@ namespace VehicleParts.Validators.Parts
                 .NotEmpty().WithMessage("Category is required.");
             RuleFor(x => x.Price)
                 .GreaterThan(0).WithMessage("Price must be greater than 0.");
+            RuleFor(x => x.UnitCost)
+                .GreaterThanOrEqualTo(0).WithMessage("Unit cost cannot be negative.");
             RuleFor(x => x.StockQuantity)
                 .GreaterThanOrEqualTo(0).WithMessage("Stock quantity cannot be negative.");
             RuleFor(x => x.VendorId)
