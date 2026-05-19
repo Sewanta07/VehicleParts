@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Lock, Car, ArrowRight, ChevronLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
+import api, { resendVerificationEmail } from '../services/api';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 
@@ -11,7 +11,9 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [verificationResent, setVerificationResent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -19,6 +21,7 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setVerificationResent(false);
     try {
       const res = await api.post('/auth/login', { email: email.trim(), password });
       const { token, role, fullName, email: userEmail } = res.data;
@@ -30,6 +33,19 @@ const Login = () => {
       setError(err?.response?.data?.message || 'The credentials you entered are incorrect.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setResendLoading(true);
+    setError('');
+    try {
+      await resendVerificationEmail({ email: email.trim() });
+      setVerificationResent(true);
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Unable to resend verification link right now.');
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -53,11 +69,11 @@ const Login = () => {
           >
             {/* Logo */}
             <div className="flex items-center gap-3 mb-12">
-              <div className="w-10 h-10 rounded-radius-md bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: '#FF5A1F', boxShadow: '0 4px 16px rgba(255,90,31,0.35)' }}>
                 <Car className="text-white" size={22} strokeWidth={2.5} />
               </div>
               <div className="flex flex-col">
-                <span className="text-xl font-bold tracking-tight leading-none">VEHICLE<span className="text-primary">PARTS</span></span>
+                <span className="text-xl font-bold tracking-tight leading-none">VEHICLE<span style={{ color: '#FF5A1F' }}>PARTS</span></span>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Management</span>
               </div>
             </div>
@@ -77,6 +93,20 @@ const Login = () => {
                 >
                   <div className="w-1.5 h-1.5 bg-destructive rounded-full animate-pulse" />
                   {error}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+              {verificationResent && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="mb-6 p-4 rounded-radius-md bg-success/10 border border-success/20 text-success text-[13px] font-bold flex items-center gap-3"
+                >
+                  <div className="w-1.5 h-1.5 bg-success rounded-full animate-pulse" />
+                  Verification link sent again. Check your inbox before trying to sign in.
                 </motion.div>
               )}
             </AnimatePresence>
@@ -124,6 +154,18 @@ const Login = () => {
               >
                 Continue to Platform
               </Button>
+
+              {error.toLowerCase().includes('email not verified') && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  loading={resendLoading}
+                  onClick={handleResendVerification}
+                >
+                  Resend Verification Email
+                </Button>
+              )}
             </form>
 
             <div className="mt-12 pt-8 border-t border-border">
@@ -142,7 +184,7 @@ const Login = () => {
       <div className="hidden lg:flex w-1/2 relative bg-slate-950 overflow-hidden">
         {/* Background Image */}
         <img 
-          src="/automotive_auth_illustration_1778864056906.png" 
+          src="/automotive_auth_illustration_1778864056906.png"
           alt="Auth Illustration" 
           className="absolute inset-0 w-full h-full object-cover opacity-60 scale-110"
         />

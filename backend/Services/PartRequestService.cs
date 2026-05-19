@@ -12,10 +12,12 @@ namespace VehicleParts.Services
     public class PartRequestService : IPartRequestService
     {
         private readonly IPartRequestRepository _partRequestRepository;
+        private readonly INotificationService _notificationService;
 
-        public PartRequestService(IPartRequestRepository partRequestRepository)
+        public PartRequestService(IPartRequestRepository partRequestRepository, INotificationService notificationService)
         {
             _partRequestRepository = partRequestRepository;
+            _notificationService = notificationService;
         }
 
         public async Task<List<PartRequestDto>> GetAllAsync()
@@ -48,6 +50,9 @@ namespace VehicleParts.Services
             await _partRequestRepository.AddAsync(request);
             await _partRequestRepository.SaveChangesAsync();
 
+            await _notificationService.CreateNotificationAsync("PartRequest", $"New part request: {dto.PartName}.", "Admin");
+            await _notificationService.CreateNotificationAsync("PartRequest", $"New part request: {dto.PartName}.", "Staff");
+
             return MapToDto(request);
         }
 
@@ -63,6 +68,8 @@ namespace VehicleParts.Services
             request.Status = dto.Status;
             request.AdminNotes = dto.AdminNotes?.Trim() ?? request.AdminNotes;
             await _partRequestRepository.SaveChangesAsync();
+
+            await _notificationService.CreateNotificationAsync("PartRequest", $"Your part request for '{request.PartName}' was updated to {request.Status}.", "Customer", request.CustomerId);
 
             return MapToDto(request);
         }

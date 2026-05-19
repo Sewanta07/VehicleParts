@@ -31,8 +31,9 @@ export default function SearchCustomer() {
     
     try {
       const maybeId = Number(trimmed);
+      const isPhone = /^[+0-9\-\s]{7,}$/.test(trimmed);
       const params = Number.isNaN(maybeId)
-        ? { query: trimmed }
+        ? (isPhone ? { phone: trimmed } : { query: trimmed })
         : { query: trimmed, customerId: maybeId };
       const res = await searchCustomersByMode(params);
       setResults(res.data || []);
@@ -81,7 +82,7 @@ export default function SearchCustomer() {
             <button 
               type="submit"
               disabled={loading}
-              className="vps-button-primary sm:px-8 h-[54px] flex items-center justify-center gap-2 text-base"
+              className="btn-primary sm:px-8 h-[54px] flex items-center justify-center gap-2 text-base"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -134,7 +135,7 @@ export default function SearchCustomer() {
                 <h3 className="text-xl font-bold text-foreground">No matches found</h3>
                 <p className="text-muted-foreground mt-2">We couldn't find any customers matching "{query}".</p>
                 <button 
-                  className="vps-button-secondary mt-6" 
+                  className="btn-secondary mt-6" 
                   onClick={() => navigate('/staff/customers/new')}
                 >
                   Register New Customer

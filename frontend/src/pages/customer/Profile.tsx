@@ -5,13 +5,12 @@ import {
   ChevronRight, Camera, Settings, Bell, Lock, Shield, Activity, Car, AlertCircle
 } from 'lucide-react';
 import CustomerLayout from '../../components/CustomerLayout';
-import { getMyProfile, updateMyProfile } from '../../services/api';
+import { getMyProfile, updateMyProfile, updateMyProfileImage, addMyVehicle, removeMyVehicle, updateMyVehicle } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import AvatarCircle from '../../components/ui/AvatarCircle';
 import Modal from '../../components/ui/Modal';
-import { addMyVehicle } from '../../services/api';
 import Input from '../../components/ui/Input';
 
 interface Vehicle {
@@ -24,16 +23,20 @@ interface Vehicle {
 
 const CustomerProfile: React.FC = () => {
   const { user, updateName } = useAuth();
-  const [form, setForm] = useState({ fullName: '', email: '', phone: '', address: '', creditBalance: 0 });
+  const [form, setForm] = useState({ fullName: '', email: '', phone: '', address: '', creditBalance: 0, imageUrl: '' });
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [isAddVehicleOpen, setIsAddVehicleOpen] = useState(false);
+  const [isEditVehicleOpen, setIsEditVehicleOpen] = useState(false);
   const [vehicleForm, setVehicleForm] = useState({ make: '', model: '', year: '', vehicleNumber: '' });
   const [vehicleLoading, setVehicleLoading] = useState(false);
+  const [editingVehicleId, setEditingVehicleId] = useState<number | null>(null);
   const [customerId, setCustomerId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>('');
 
   useEffect(() => {
     const load = async () => {
@@ -47,8 +50,10 @@ const CustomerProfile: React.FC = () => {
           email: profile.email || '',
           phone: profile.phone || '',
           address: profile.address || '',
-          creditBalance: profile.creditBalance || 0
+          creditBalance: profile.creditBalance || 0,
+          imageUrl: profile.imageUrl || ''
         });
+        setPreviewUrl(profile.imageUrl || '');
         setVehicles(profile.vehicles || []);
       } catch (err: any) {
         setError('Failed to synchronize profile metadata.');
@@ -72,6 +77,18 @@ const CustomerProfile: React.FC = () => {
         phone: form.phone,
         address: form.address
       });
+
+      if (selectedFile) {
+        const fd = new FormData();
+        fd.append('ProfileImage', selectedFile);
+        const imageRes = await updateMyProfileImage(fd);
+        const imageUrl = imageRes.data?.imageUrl || '';
+        if (imageUrl) {
+          setForm((prev) => ({ ...prev, imageUrl }));
+          setPreviewUrl(imageUrl);
+        }
+      }
+
       updateName(form.fullName);
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
@@ -79,6 +96,14 @@ const CustomerProfile: React.FC = () => {
       setError('Failed to commit profile updates.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    setSelectedFile(file);
+    if (file) {
+      setPreviewUrl(URL.createObjectURL(file));
     }
   };
 
@@ -122,10 +147,17 @@ const CustomerProfile: React.FC = () => {
                 </div>
                 
                 <div className="relative group mb-4">
-                  <AvatarCircle name={form.fullName || user?.fullName || 'User'} size="xl" className="bg-primary text-primary-foreground border-4 border-card w-24 h-24 text-2xl shadow-xl" />
-                  <button className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
+                  <div className="w-24 h-24 rounded-full border-4 border-card shadow-xl overflow-hidden bg-primary text-primary-foreground">
+                    {previewUrl ? (
+                      <img src={previewUrl} alt="Customer profile" className="w-full h-full object-cover" />
+                    ) : (
+                      <AvatarCircle name={form.fullName || user?.fullName || 'User'} size="xl" className="w-24 h-24 text-2xl !rounded-none" />
+                    )}
+                  </div>
+                  <label htmlFor="customer-profile-image" className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 cursor-pointer">
                     <Camera size={20} className="text-white" />
-                  </button>
+                  </label>
+                  <input id="customer-profile-image" type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
                   <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-success rounded-full border-4 border-muted flex items-center justify-center">
                     <Shield size={12} className="text-white" />
                   </div>
@@ -282,7 +314,27 @@ const CustomerProfile: React.FC = () => {
                         <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mt-0.5">Year: {v.year}</p>
                       </div>
                       <div className="text-right">
-                        <Badge variant="secondary" className="font-mono text-xs">{v.vehicleNumber}</Badge>
+                        <div className="flex items-center gap-2 justify-end">
+                          <Badge variant="secondary" className="font-mono text-xs">{v.vehicleNumber}</Badge>
+                          <div className="flex items-center gap-2">
+                            <button type="button" onClick={async () => {
+                              // Open edit modal with data
+                              setEditingVehicleId(v.id);
+                              setVehicleForm({ make: v.make, model: v.model, year: String(v.year), vehicleNumber: v.vehicleNumber });
+                              setIsEditVehicleOpen(true);
+                            }} className="text-xs font-bold text-primary hover:underline">Edit</button>
+                            <button type="button" onClick={async () => {
+                              if (!confirm('Delete this vehicle?')) return;
+                              try {
+                                await removeMyVehicle(v.id);
+                                const res = await getMyProfile();
+                                setVehicles(res.data.vehicles || []);
+                              } catch (err: any) {
+                                setError(err?.response?.data?.message || 'Failed to delete vehicle.');
+                              }
+                            }} className="text-xs font-bold text-danger hover:underline">Delete</button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   ))
@@ -308,6 +360,41 @@ const CustomerProfile: React.FC = () => {
             <button type="button" onClick={() => setIsAddVehicleOpen(false)} className="btn-secondary flex-1">Cancel</button>
             <button type="submit" disabled={vehicleLoading} className="btn-primary flex-[2]">
               {vehicleLoading ? 'Adding...' : 'Add Vehicle'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      <Modal isOpen={isEditVehicleOpen} onClose={() => { setIsEditVehicleOpen(false); setEditingVehicleId(null); }} title="Edit Vehicle">
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          if (!editingVehicleId) return;
+          setVehicleLoading(true);
+          try {
+            const payload = {
+              make: vehicleForm.make,
+              model: vehicleForm.model,
+              year: vehicleForm.year ? parseInt(vehicleForm.year) : 0,
+              vehicleNumber: vehicleForm.vehicleNumber
+            };
+            await updateMyVehicle(editingVehicleId, payload);
+            const res = await getMyProfile();
+            setVehicles(res.data.vehicles || []);
+            setIsEditVehicleOpen(false);
+            setEditingVehicleId(null);
+          } catch (err: any) {
+            setError(err?.response?.data?.message || 'Failed to update vehicle.');
+          } finally {
+            setVehicleLoading(false);
+          }
+        }} className="space-y-4">
+          <Input label="Make (Brand)" required value={vehicleForm.make} onChange={e => setVehicleForm({...vehicleForm, make: e.target.value})} placeholder="e.g. Toyota" />
+          <Input label="Model" required value={vehicleForm.model} onChange={e => setVehicleForm({...vehicleForm, model: e.target.value})} placeholder="e.g. Camry" />
+          <Input label="Year" type="number" required value={vehicleForm.year} onChange={e => setVehicleForm({...vehicleForm, year: e.target.value})} placeholder="e.g. 2022" />
+          <Input label="Vehicle Number" required value={vehicleForm.vehicleNumber} onChange={e => setVehicleForm({...vehicleForm, vehicleNumber: e.target.value})} placeholder="e.g. ABC-1234" />
+          <div className="flex gap-3 pt-4 border-t border-border mt-6">
+            <button type="button" onClick={() => { setIsEditVehicleOpen(false); setEditingVehicleId(null); }} className="btn-secondary flex-1">Cancel</button>
+            <button type="submit" disabled={vehicleLoading} className="btn-primary flex-[2]">
+              {vehicleLoading ? 'Updating...' : 'Update Vehicle'}
             </button>
           </div>
         </form>

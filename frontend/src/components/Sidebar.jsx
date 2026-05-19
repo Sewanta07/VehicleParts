@@ -19,9 +19,11 @@ import {
   Calendar,
   Star,
   Settings,
-  HelpCircle,
   PieChart,
-  Zap
+  Zap,
+  ClipboardList,
+  MessageSquare,
+  CreditCard
 } from 'lucide-react'
 
 const Sidebar = ({ isOpen, setIsOpen }) => {
@@ -40,6 +42,12 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         { label: 'Vendors', path: '/admin/vendors', icon: Truck },
         { label: 'Generate Invoice', path: '/admin/purchase-invoices', icon: FileText },
       ]},
+      { label: 'Operations', items: [
+        { label: 'Appointments', path: '/admin/appointments', icon: Calendar },
+        { label: 'Part Requests', path: '/admin/part-requests', icon: ClipboardList },
+        { label: 'Reviews', path: '/admin/reviews', icon: MessageSquare },
+        { label: 'Credits', path: '/admin/credits', icon: CreditCard },
+      ]},
       { label: 'System', items: [
         { label: 'Staff Management', path: '/admin/staff', icon: Users },
         { label: 'Notifications', path: '/admin/notifications', icon: Bell },
@@ -51,6 +59,8 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         { label: 'All Customers', path: '/staff/customers', icon: Users },
         { label: 'New Invoice', path: '/staff/create-invoice', icon: FileText },
         { label: 'Register Customer', path: '/staff/customers/new', icon: Users },
+        { label: 'Appointments', path: '/staff/appointments', icon: Calendar },
+        { label: 'Part Requests', path: '/staff/part-requests', icon: ClipboardList },
       ]},
       { label: 'Records', items: [
         { label: 'Sales History', path: '/staff/invoices', icon: History },
@@ -80,11 +90,11 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
     mobileClosed: { x: -300 }
   }
   return (
-    <aside className={`h-full ${isOpen ? 'w-64' : 'w-20'} shrink-0 transition-all duration-300 bg-slate-950 text-slate-400 border-r border-slate-800 flex flex-col`}>
+    <aside className={`h-full ${isOpen ? 'w-64' : 'w-20'} shrink-0 transition-all duration-300 text-slate-400 border-r border-slate-800 flex flex-col`} style={{ background: 'linear-gradient(180deg, #071129, #061025)' }}>
       {/* Brand / Logo Area */}
       <div className="h-20 flex items-center justify-between px-6 border-b border-slate-800">
         <Link to={user?.role ? `/${user.role.toLowerCase()}/dashboard` : '/'} className="flex items-center gap-3">
-          <div className="min-w-[42px] h-[42px] rounded-md bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/30">
+          <div className="min-w-[42px] h-[42px] rounded-xl flex items-center justify-center text-white" style={{ background: '#FF5A1F', boxShadow: '0 4px 14px rgba(255,90,31,0.35)' }}>
             <Car size={24} strokeWidth={2.5} />
           </div>
           <AnimatePresence>
@@ -109,7 +119,9 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         {/* Toggle Button */}
         <button 
           onClick={() => setIsOpen(!isOpen)}
-          className="text-slate-400 hover:text-white transition-colors"
+          className="text-slate-400 hover:text-white transition-colors ui-transition p-2 rounded-md"
+          aria-label="Toggle sidebar"
+          title="Toggle sidebar"
         >
           {isOpen ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
         </button>
@@ -130,12 +142,13 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                     <Link
                       to={item.path}
                       className={`
-                        flex items-center gap-3 px-3 py-2.5 rounded-md font-bold text-sm transition-all relative overflow-hidden group
+                        flex items-center gap-3 px-3 py-2.5 rounded-md font-bold text-sm transition-all relative overflow-hidden group ui-transition
                         ${isActive 
                           ? 'text-white bg-primary' 
                           : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                         }
                       `}
+                      aria-current={isActive ? 'page' : undefined}
                     >
                       {isActive && (
                         <motion.div 
@@ -159,7 +172,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
       </div>
 
       {/* User Section */}
-      <div className="p-4 bg-slate-900 border-t border-slate-800">
+      <div className="p-4 border-t border-slate-800" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.02), transparent)' }}>
         <div className={`flex items-center gap-3 p-2 ${!isOpen && 'justify-center'}`}>
           <Link to={`/${user?.role?.toLowerCase() || 'customer'}/profile`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
             <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-primary shrink-0">

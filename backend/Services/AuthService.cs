@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Hosting;
 using VehicleParts.DTOs.Auth;
 using VehicleParts.Helpers;
 using VehicleParts.Models;
 using VehicleParts.Repositories;
+using VehicleParts.Services.Interfaces;
 
 namespace VehicleParts.Services
 {
@@ -14,14 +17,18 @@ namespace VehicleParts.Services
         private readonly IUserRepository _userRepository;
         private readonly ICustomerRepository _customerRepository;
         private readonly JwtHelper _jwtHelper;
+        private readonly IEmailService _emailService;
         private readonly VehicleParts.Data.AppDbContext _db;
+        private readonly IWebHostEnvironment _environment;
 
-        public AuthService(IUserRepository userRepository, ICustomerRepository customerRepository, JwtHelper jwtHelper, VehicleParts.Data.AppDbContext db)
+        public AuthService(IUserRepository userRepository, ICustomerRepository customerRepository, JwtHelper jwtHelper, IEmailService emailService, VehicleParts.Data.AppDbContext db, IWebHostEnvironment environment)
         {
             _userRepository = userRepository;
             _customerRepository = customerRepository;
             _jwtHelper = jwtHelper;
+            _emailService = emailService;
             _db = db;
+            _environment = environment;
         }
 
         public async Task<AuthResponseDto> RegisterAsync(RegisterDto dto)
@@ -37,8 +44,10 @@ namespace VehicleParts.Services
             {
                 FullName = normalizedFullName,
                 Email = normalizedEmail,
+                ImageUrl = string.Empty,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
                 Role = role,
+                EmailVerified = role != UserRole.Customer,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
@@ -78,6 +87,12 @@ namespace VehicleParts.Services
             }
 
             var token = _jwtHelper.GenerateToken(user, customerId);
+
+            if (role == UserRole.Customer)
+            {
+                await SendVerificationEmailInternalAsync(user);
+            }
+
             return new AuthResponseDto
             {
                 Token = token,
@@ -93,6 +108,12 @@ namespace VehicleParts.Services
             var user = await _userRepository.GetByEmailAsync(normalizedEmail);
             if (user == null || !user.IsActive || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
                 throw new Exception("Invalid credentials");
+
+            if (user.Role == UserRole.Customer && !user.EmailVerified)
+            {
+                await SendVerificationEmailInternalAsync(user);
+                throw new Exception("Email not verified. We sent a new verification link to your inbox.");
+            }
             
             int? customerId = null;
             if (user.Role == UserRole.Customer)
@@ -110,6 +131,70 @@ namespace VehicleParts.Services
                 FullName = user.FullName,
                 Email = user.Email
             };
+        }
+
+        public async Task SendPasswordResetAsync(string email)
+        {
+            var normalizedEmail = email.Trim().ToLowerInvariant();
+            var user = await _userRepository.GetByEmailAsync(normalizedEmail);
+            if (user == null || !user.IsActive)
+            {
+                return;
+            }
+
+            var resetToken = _jwtHelper.GenerateActionToken("password-reset", user.Id, user.Email, TimeSpan.FromHours(2));
+            var resetUrl = $"https://localhost:5007/reset-password?token={Uri.EscapeDataString(resetToken)}";
+            await _emailService.SendPasswordResetEmailAsync(user.Email, user.FullName, resetUrl);
+        }
+
+        public async Task SendVerificationEmailAsync(string email)
+        {
+            var normalizedEmail = email.Trim().ToLowerInvariant();
+            var user = await _userRepository.GetByEmailAsync(normalizedEmail);
+            if (user == null || !user.IsActive)
+            {
+                return;
+            }
+
+            await SendVerificationEmailInternalAsync(user);
+        }
+
+        public async Task ResetPasswordAsync(string token, string newPassword)
+        {
+            var principal = _jwtHelper.ValidateToken(token) ?? throw new Exception("Invalid or expired reset token");
+            var purpose = principal.FindFirstValue("purpose") ?? principal.FindFirstValue("action") ?? string.Empty;
+            if (!purpose.Equals("password-reset", StringComparison.OrdinalIgnoreCase))
+                throw new Exception("Invalid reset token");
+
+            var userIdClaim = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0";
+            if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
+                throw new Exception("Invalid reset token");
+
+            var user = await _userRepository.GetByIdAsync(userId);
+            if (user == null || !user.IsActive)
+                throw new Exception("Account not found");
+
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            await _userRepository.UpdateAsync(user);
+        }
+
+        public async Task VerifyEmailAsync(string token)
+        {
+            var principal = _jwtHelper.ValidateToken(token) ?? throw new Exception("Invalid or expired verification token");
+            var purpose = principal.FindFirstValue("purpose") ?? principal.FindFirstValue("action") ?? string.Empty;
+            if (!purpose.Equals("email-verify", StringComparison.OrdinalIgnoreCase))
+                throw new Exception("Invalid verification token");
+
+            var userIdClaim = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0";
+            if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
+                throw new Exception("Invalid verification token");
+
+            var user = await _userRepository.GetByIdAsync(userId);
+            if (user == null)
+                throw new Exception("Account not found");
+
+            user.EmailVerified = true;
+            await _userRepository.UpdateAsync(user);
         }
 
         public async Task<IEnumerable<User>> GetAllStaffAsync()
@@ -130,8 +215,10 @@ namespace VehicleParts.Services
             {
                 FullName = normalizedFullName,
                 Email = normalizedEmail,
+                ImageUrl = string.Empty,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
                 Role = dto.Role == default ? UserRole.Staff : dto.Role,
+                EmailVerified = true,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
@@ -180,6 +267,7 @@ namespace VehicleParts.Services
                 Id = user.Id,
                 FullName = user.FullName,
                 Email = user.Email,
+                ImageUrl = user.ImageUrl,
                 Role = user.Role.ToString(),
                 IsActive = user.IsActive,
                 CreatedAt = user.CreatedAt
@@ -207,6 +295,12 @@ namespace VehicleParts.Services
 
             user.FullName = normalizedFullName;
             user.Email = normalizedEmail;
+
+            if (dto.ProfileImage != null && dto.ProfileImage.Length > 0)
+            {
+                user.ImageUrl = await SaveProfileImageAsync(dto.ProfileImage);
+            }
+
             await _userRepository.UpdateAsync(user);
 
             return new UserProfileDto
@@ -214,10 +308,42 @@ namespace VehicleParts.Services
                 Id = user.Id,
                 FullName = user.FullName,
                 Email = user.Email,
+                ImageUrl = user.ImageUrl,
                 Role = user.Role.ToString(),
                 IsActive = user.IsActive,
                 CreatedAt = user.CreatedAt
             };
+        }
+
+        private async Task SendVerificationEmailInternalAsync(User user)
+        {
+            var verificationToken = _jwtHelper.GenerateActionToken("email-verify", user.Id, user.Email, TimeSpan.FromDays(2));
+            var verificationUrl = $"https://localhost:5007/verify-email?token={Uri.EscapeDataString(verificationToken)}";
+            await _emailService.SendEmailVerificationAsync(user.Email, user.FullName, verificationUrl);
+        }
+
+        private async Task<string> SaveProfileImageAsync(Microsoft.AspNetCore.Http.IFormFile file)
+        {
+            var webRootPath = string.IsNullOrWhiteSpace(_environment.WebRootPath)
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot")
+                : _environment.WebRootPath;
+
+            var uploadsDirectory = Path.Combine(webRootPath, "uploads", "profile-images");
+            Directory.CreateDirectory(uploadsDirectory);
+
+            var fileExtension = Path.GetExtension(file.FileName);
+            if (string.IsNullOrWhiteSpace(fileExtension))
+            {
+                fileExtension = ".png";
+            }
+
+            var fileName = $"{Guid.NewGuid():N}{fileExtension}";
+            var filePath = Path.Combine(uploadsDirectory, fileName);
+
+            await using var stream = File.Create(filePath);
+            await file.CopyToAsync(stream);
+
+            return $"/uploads/profile-images/{fileName}";
         }
     }
 }

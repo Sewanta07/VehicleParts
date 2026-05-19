@@ -9,5 +9,8 @@ namespace VehicleParts.Models
         public bool IsRead { get; set; } = false;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public string TargetRole { get; set; } = "Admin";
+        
+        public int? UserId { get; set; }
+        public User? User { get; set; }
     }
 }

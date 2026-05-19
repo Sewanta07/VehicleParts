@@ -54,10 +54,10 @@ const SalesInvoices = () => {
   )
 
   const stats = [
-    { label: 'Total Revenue', value: `Rs ${invoices.reduce((s, i) => s + i.finalAmount, 0).toLocaleString()}`, icon: TrendingUp, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-    { label: 'Pending Collections', value: `Rs ${invoices.filter(i => !i.isPaid).reduce((s, i) => s + i.finalAmount, 0).toLocaleString()}`, icon: Clock, color: 'text-amber-500', bg: 'bg-amber-500/10' },
-    { label: 'Total Invoices', value: invoices.length, icon: FileText, color: 'text-blue-500', bg: 'bg-blue-500/10' },
-    { label: 'Discounted', value: invoices.filter(i => i.discountApplied).length, icon: DollarSign, color: 'text-rose-500', bg: 'bg-rose-500/10' }
+    { label: 'Total Revenue', value: `Rs ${invoices.reduce((s, i) => s + i.finalAmount, 0).toLocaleString()}`, icon: TrendingUp, color: 'text-success', bg: 'bg-success/10' },
+    { label: 'Pending Collections', value: `Rs ${invoices.filter(i => !i.isPaid).reduce((s, i) => s + i.finalAmount, 0).toLocaleString()}`, icon: Clock, color: 'text-warning', bg: 'bg-warning/10' },
+    { label: 'Total Invoices', value: invoices.length, icon: FileText, color: 'text-info', bg: 'bg-info/10' },
+    { label: 'Discounted', value: invoices.filter(i => i.discountApplied).length, icon: DollarSign, color: 'text-danger', bg: 'bg-danger/10' }
   ]
 
   const tableColumns = [
@@ -65,10 +65,10 @@ const SalesInvoices = () => {
       header: 'Invoice ID', 
       accessor: (row) => (
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500">
+          <div className="p-2 rounded-lg bg-muted text-muted-foreground">
             <FileText size={16} />
           </div>
-          <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">#{row.id}</span>
+          <span className="font-mono text-xs font-bold text-foreground">#{row.id}</span>
         </div>
       ) 
     },
@@ -76,15 +76,15 @@ const SalesInvoices = () => {
       header: 'Customer', 
       accessor: (row) => (
         <div className="flex items-center gap-2">
-          <User size={14} className="text-orange-500" />
-          <span className="font-bold text-slate-900 dark:text-white">{row.customerName || row.customer?.fullName || 'Walk-in'}</span>
+          <User size={14} className="text-primary" />
+          <span className="font-bold text-foreground">{row.customerName || row.customer?.fullName || 'Walk-in'}</span>
         </div>
       ) 
     },
     { 
       header: 'Date', 
       accessor: (row) => (
-        <div className="flex items-center gap-2 text-slate-500 text-xs">
+        <div className="flex items-center gap-2 text-muted-foreground text-xs">
           <CalendarIcon size={14} />
           {new Date(row.date || row.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
         </div>
@@ -94,9 +94,9 @@ const SalesInvoices = () => {
       header: 'Total Amount', 
       accessor: (row) => (
         <div className="flex flex-col">
-          <span className="font-black text-slate-900 dark:text-white">Rs {row.finalAmount?.toLocaleString()}</span>
+          <span className="font-black text-foreground">Rs {row.finalAmount?.toLocaleString()}</span>
           {row.discountApplied && (
-            <span className="text-[10px] text-emerald-500 font-bold uppercase tracking-tighter">
+            <span className="text-[10px] text-success font-bold uppercase tracking-tighter">
               Save Rs {row.discountAmount?.toLocaleString()}
             </span>
           )}
@@ -140,8 +140,8 @@ const SalesInvoices = () => {
                 <stat.icon size={22} />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">{stat.label}</p>
-                <p className="text-xl font-black text-slate-900 dark:text-white leading-tight">{stat.value}</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-tight">{stat.label}</p>
+                <p className="text-xl font-black text-foreground leading-tight">{stat.value}</p>
               </div>
             </Card>
           ))}
@@ -150,12 +150,12 @@ const SalesInvoices = () => {
         {/* Toolbar */}
         <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
           <div className="relative w-full sm:w-96 group">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-orange-500 transition-colors" size={18} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" size={18} />
             <input 
               value={search} 
               onChange={(e) => setSearch(e.target.value)} 
               placeholder="Search by ID or customer name..." 
-              className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:outline-none focus:border-orange-500 transition-all shadow-sm"
+              className="w-full pl-10 pr-4 py-2.5 bg-background border border-border rounded-xl text-sm focus:outline-none focus:border-primary transition-all shadow-sm text-foreground"
             />
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -165,7 +165,7 @@ const SalesInvoices = () => {
         </div>
 
         {error && (
-          <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-100 dark:border-rose-500/20 text-rose-500 flex items-center gap-3">
+          <div className="p-4 rounded-2xl bg-danger/10 border border-danger/20 text-danger flex items-center gap-3">
             <AlertCircle size={20} />
             <p className="text-sm font-bold">{error}</p>
           </div>
@@ -179,10 +179,10 @@ const SalesInvoices = () => {
           />
           {!loading && filtered.length === 0 && (
             <div className="text-center py-20">
-              <div className="w-16 h-16 bg-slate-50 dark:bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4 text-muted-foreground">
                 <FileText size={24} />
               </div>
-              <p className="text-sm font-bold text-slate-400 italic">No matching records found.</p>
+              <p className="text-sm font-bold text-muted-foreground italic">No matching records found.</p>
             </div>
           )}
         </Card>

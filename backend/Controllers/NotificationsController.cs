@@ -28,7 +28,10 @@ public class NotificationsController : ControllerBase
         try
         {
             var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Customer";
-            var notifications = await _notificationService.GetNotificationsByRoleAsync(role);
+            int? targetId = role == "Customer" 
+                ? (int.TryParse(User.FindFirst("customerId")?.Value, out var cid) ? cid : null)
+                : (int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var uid) ? uid : null);
+            var notifications = await _notificationService.GetNotificationsByRoleAsync(role, targetId);
             return Ok(notifications);
         }
         catch (Exception ex)
@@ -44,7 +47,10 @@ public class NotificationsController : ControllerBase
         try
         {
             var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Customer";
-            var count = await _notificationService.GetUnreadCountByRoleAsync(role);
+            int? targetId = role == "Customer" 
+                ? (int.TryParse(User.FindFirst("customerId")?.Value, out var cid) ? cid : null)
+                : (int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var uid) ? uid : null);
+            var count = await _notificationService.GetUnreadCountByRoleAsync(role, targetId);
             return Ok(new { count });
         }
         catch (Exception ex)
@@ -76,7 +82,10 @@ public class NotificationsController : ControllerBase
         try
         {
             var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Customer";
-            var marked = await _notificationService.MarkAllAsReadByRoleAsync(role);
+            int? targetId = role == "Customer" 
+                ? (int.TryParse(User.FindFirst("customerId")?.Value, out var cid) ? cid : null)
+                : (int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var uid) ? uid : null);
+            var marked = await _notificationService.MarkAllAsReadByRoleAsync(role, targetId);
             return Ok(new { marked });
         }
         catch (Exception ex)

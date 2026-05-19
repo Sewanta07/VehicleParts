@@ -47,6 +47,66 @@ namespace VehicleParts.Controllers
             }
         }
 
+        /// <summary>Requests a password reset email for the provided address.</summary>
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+        {
+            try
+            {
+                await _authService.SendPasswordResetAsync(dto.Email);
+                return Ok(new { message = "If the email exists, a reset link has been sent." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Resends the verification email for an existing account.</summary>
+        [HttpPost("resend-verification")]
+        public async Task<IActionResult> ResendVerification([FromBody] ForgotPasswordDto dto)
+        {
+            try
+            {
+                await _authService.SendVerificationEmailAsync(dto.Email);
+                return Ok(new { message = "If the account exists, a verification link has been sent." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Resets a password using a signed recovery token.</summary>
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+        {
+            try
+            {
+                await _authService.ResetPasswordAsync(dto.Token, dto.NewPassword);
+                return Ok(new { message = "Password updated successfully." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Verifies a customer email address using a signed token.</summary>
+        [HttpGet("verify-email")]
+        public async Task<IActionResult> VerifyEmail([FromQuery] string token)
+        {
+            try
+            {
+                await _authService.VerifyEmailAsync(token);
+                return Ok(new { message = "Email verified successfully." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
         /// <summary>Returns all staff users for admin management.</summary>
         [HttpGet("staff")]
         [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
@@ -147,6 +207,7 @@ namespace VehicleParts.Controllers
                 }
 
                 var profile = await _authService.GetMyProfileAsync(userId);
+                NormalizeProfileImageUrl(profile);
                 return profile == null ? NotFound() : Ok(profile);
             }
             catch (Exception ex)
@@ -158,7 +219,7 @@ namespace VehicleParts.Controllers
         /// <summary>Updates current admin/staff profile.</summary>
         [HttpPut("me")]
         [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Staff")]
-        public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateProfileDto dto)
+        public async Task<IActionResult> UpdateMyProfile([FromForm] UpdateProfileDto dto)
         {
             try
             {
@@ -169,12 +230,23 @@ namespace VehicleParts.Controllers
                 }
 
                 var profile = await _authService.UpdateMyProfileAsync(userId, dto);
+                NormalizeProfileImageUrl(profile);
                 return profile == null ? NotFound() : Ok(profile);
             }
             catch (Exception ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
+        }
+
+        private void NormalizeProfileImageUrl(UserProfileDto? profile)
+        {
+            if (profile == null || string.IsNullOrWhiteSpace(profile.ImageUrl) || profile.ImageUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            profile.ImageUrl = $"{Request.Scheme}://{Request.Host}{profile.ImageUrl}";
         }
     }
 }

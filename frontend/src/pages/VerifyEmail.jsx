@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ShieldCheck, CheckCircle2, AlertCircle, ArrowRight, Mail, Loader2 } from 'lucide-react'
 import Button from '../components/ui/Button'
+import { verifyEmail } from '../services/api'
 
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams()
@@ -10,12 +11,23 @@ export default function VerifyEmail() {
   const email = searchParams.get('email') || 'your email'
 
   useEffect(() => {
-    // Mock verification logic
-    const timer = setTimeout(() => {
-      setStatus('success')
-    }, 2500)
-    return () => clearTimeout(timer)
-  }, [])
+    const token = searchParams.get('token')
+    if (!token) {
+      setStatus('error')
+      return
+    }
+
+    const runVerification = async () => {
+      try {
+        await verifyEmail(token)
+        setStatus('success')
+      } catch {
+        setStatus('error')
+      }
+    }
+
+    runVerification()
+  }, [searchParams])
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 relative overflow-hidden">

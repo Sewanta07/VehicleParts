@@ -135,7 +135,7 @@ export default function RegisterCustomer() {
             )}
           </AnimatePresence>
 
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <form onSubmit={handleSubmit} autoComplete="off" className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Customer Information */}
             <motion.div variants={item}>
               <Card 
@@ -161,6 +161,7 @@ export default function RegisterCustomer() {
                     value={form.email} 
                     onChange={handleChange} 
                     icon={Mail}
+                    autoComplete="off"
                     required 
                   />
                   <Input 
@@ -172,6 +173,7 @@ export default function RegisterCustomer() {
                     onChange={handleChange} 
                     icon={Lock}
                     minLength={6}
+                    autoComplete="new-password"
                     required 
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -256,24 +258,26 @@ export default function RegisterCustomer() {
                 </div>
               </Card>
 
-              {/* Submit Button Card */}
-              <motion.div variants={item}>
-                <Button 
-                  type="submit" 
-                  size="lg"
-                  className="w-full h-16 text-lg shadow-2xl shadow-orange-500/20" 
-                  disabled={loading}
-                  loading={loading}
-                  icon={UserPlus}
-                >
-                  Register Customer
-                </Button>
-                <p className="text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-4">
-                  By registering, the customer agrees to the service terms
-                </p>
-              </motion.div>
             </motion.div>
           </form>
+
+          {/* Submit Button Section - Moved outside grid for visibility */}
+          <motion.div variants={item} className="max-w-md mx-auto pt-4 pb-12">
+            <Button 
+              type="submit" 
+              size="lg"
+              onClick={handleSubmit}
+              className="w-full h-16 text-lg shadow-2xl shadow-orange-500/20" 
+              disabled={loading}
+              loading={loading}
+              icon={UserPlus}
+            >
+              Register Customer
+            </Button>
+            <p className="text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-4">
+              By registering, the customer agrees to the service terms
+            </p>
+          </motion.div>
         </motion.div>
       </div>
     </Layout>

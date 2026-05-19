@@ -9,6 +9,10 @@ namespace VehicleParts.Services
     {
         Task<AuthResponseDto> RegisterAsync(RegisterDto dto);
         Task<AuthResponseDto> LoginAsync(LoginDto dto);
+        Task SendPasswordResetAsync(string email);
+        Task SendVerificationEmailAsync(string email);
+        Task ResetPasswordAsync(string token, string newPassword);
+        Task VerifyEmailAsync(string token);
         Task<IEnumerable<User>> GetAllStaffAsync();
         Task<User?> CreateStaffAsync(RegisterDto dto);
         Task<User?> UpdateStaffRoleAsync(int id, UserRole role);

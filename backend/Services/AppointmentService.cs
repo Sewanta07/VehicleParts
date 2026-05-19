@@ -11,10 +11,12 @@ namespace VehicleParts.Services
     public class AppointmentService : IAppointmentService
     {
         private readonly IAppointmentRepository _appointmentRepository;
+        private readonly INotificationService _notificationService;
 
-        public AppointmentService(IAppointmentRepository appointmentRepository)
+        public AppointmentService(IAppointmentRepository appointmentRepository, INotificationService notificationService)
         {
             _appointmentRepository = appointmentRepository;
+            _notificationService = notificationService;
         }
 
         public async Task<List<Appointment>> GetAllAsync()
@@ -49,6 +51,10 @@ namespace VehicleParts.Services
 
             await _appointmentRepository.AddAsync(appointment);
             await _appointmentRepository.SaveChangesAsync();
+            
+            await _notificationService.CreateNotificationAsync("Appointment", $"New appointment booked for {appointment.AppointmentDate:d}.", "Admin");
+            await _notificationService.CreateNotificationAsync("Appointment", $"New appointment booked for {appointment.AppointmentDate:d}.", "Staff");
+            
             return appointment;
         }
 
@@ -68,6 +74,10 @@ namespace VehicleParts.Services
 
             appointment.Status = "Cancelled";
             await _appointmentRepository.SaveChangesAsync();
+            
+            await _notificationService.CreateNotificationAsync("Appointment", $"An appointment was cancelled by the customer.", "Admin");
+            await _notificationService.CreateNotificationAsync("Appointment", $"An appointment was cancelled by the customer.", "Staff");
+
             return appointment;
         }
 
@@ -82,6 +92,9 @@ namespace VehicleParts.Services
 
             appointment.Status = status;
             await _appointmentRepository.SaveChangesAsync();
+            
+            await _notificationService.CreateNotificationAsync("Appointment", $"Your appointment status has been updated to {status}.", "Customer", appointment.CustomerId);
+            
             return appointment;
         }
 
@@ -92,6 +105,13 @@ namespace VehicleParts.Services
 
             appointment.Remarks = remarks?.Trim() ?? string.Empty;
             await _appointmentRepository.SaveChangesAsync();
+
+            await _notificationService.CreateNotificationAsync(
+                "Appointment",
+                "Your appointment details were updated. Please check the latest remarks.",
+                "Customer",
+                appointment.CustomerId);
+
             return appointment;
         }
     }

@@ -40,6 +40,14 @@ api.interceptors.response.use(
 export const loginUser = (payload) => api.post('/auth/login', payload)
 /** Registers a new customer account. */
 export const registerCustomerUser = (payload) => api.post('/auth/register', payload)
+/** Requests a password reset link. */
+export const requestPasswordReset = (payload) => api.post('/auth/forgot-password', payload)
+/** Resets password using recovery token. */
+export const resetPassword = (payload) => api.post('/auth/reset-password', payload)
+/** Verifies customer email using signed token. */
+export const verifyEmail = (token) => api.get('/auth/verify-email', { params: { token } })
+/** Resends the verification email for an existing account. */
+export const resendVerificationEmail = (payload) => api.post('/auth/resend-verification', payload)
 /** Fetches all staff users for admin management. */
 export const getStaffUsers = () => api.get('/auth/staff')
 /** Creates a new staff user account. */
@@ -52,8 +60,10 @@ export const deactivateStaffUser = (id) => api.delete(`/auth/staff/${id}`)
 export const activateStaffUser = (id) => api.patch(`/auth/staff/${id}/activate`)
 /** Gets current admin/staff profile. */
 export const getMyUserProfile = () => api.get('/auth/me')
-/** Updates current admin/staff profile. */
+/** Updates current admin/staff profile (JSON payload). */
 export const updateMyUserProfile = (payload) => api.put('/auth/me', payload)
+/** Updates current admin/staff profile (multipart form with image). */
+export const updateMyUserProfileForm = (formData) => api.put('/auth/me', formData)
 
 // ===== Parts =====
 /** Fetches all parts from the API. */
@@ -76,6 +86,8 @@ export const createVendor = (payload) => api.post('/vendors', payload)
 export const updateVendor = (id, payload) => api.put(`/vendors/${id}`, payload)
 /** Deletes a vendor. */
 export const deleteVendor = (id) => api.delete(`/vendors/${id}`)
+/** Gets a single vendor by id. */
+export const getVendorById = (id) => api.get(`/vendors/${id}`)
 
 // ===== Reports =====
 /** Fetches financial reports by period. */
@@ -114,10 +126,14 @@ export const getCustomers = () => api.get('/customers')
 export const getMyProfile = () => api.get('/customers/me')
 /** Updates logged in customer profile. */
 export const updateMyProfile = (payload) => api.put('/customers/me', payload)
+/** Updates logged in customer profile image. */
+export const updateMyProfileImage = (formData) => api.put('/customers/me/profile-image', formData)
 /** Adds vehicle for logged-in customer. */
 export const addMyVehicle = (payload) => api.post('/customers/me/vehicles', payload)
 /** Removes logged-in customer's vehicle. */
 export const removeMyVehicle = (vehicleId) => api.delete(`/customers/me/vehicles/${vehicleId}`)
+/** Updates a logged-in customer's vehicle. */
+export const updateMyVehicle = (vehicleId, payload) => api.put(`/customers/me/vehicles/${vehicleId}`, payload)
 /** Gets logged-in customer appointment history. */
 export const getMyAppointmentsHistory = () => api.get('/customers/me/appointments')
 /** Gets logged-in customer purchase history with items. */
@@ -130,6 +146,8 @@ export const createInvoice = (payload) => api.post('/invoices', payload)
 export const getInvoices = () => api.get('/invoices')
 /** Fetches a single invoice by id. */
 export const getInvoiceById = (id) => api.get(`/invoices/${id}`)
+/** Downloads a PDF copy of an invoice. */
+export const downloadInvoicePdf = (id) => api.get(`/invoices/${id}/pdf`, { responseType: 'blob' })
 /** Fetches invoices for a single customer. */
 export const getInvoicesByCustomer = (customerId) => api.get(`/invoices/customer/${customerId}`)
 /** Sends invoice email to customer (F11). */

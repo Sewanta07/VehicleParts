@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, ArrowLeft, Send, CheckCircle2, AlertCircle } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
+import { requestPasswordReset } from '../services/api'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -16,11 +17,10 @@ export default function ForgotPassword() {
     setLoading(true)
     setError('')
     try {
-      // Mock API call
-      await new Promise(resolve => setTimeout(resolve, 1500))
+      await requestPasswordReset({ email })
       setSubmitted(true)
     } catch (err) {
-      setError('The recovery transmission failed. Please re-initiate.')
+      setError(err?.response?.data?.message || 'The recovery transmission failed. Please re-initiate.')
     } finally {
       setLoading(false)
     }

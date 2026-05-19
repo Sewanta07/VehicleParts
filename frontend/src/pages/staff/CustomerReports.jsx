@@ -8,6 +8,7 @@ import { getCustomerReports } from '../../services/api';
 import Table from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
 import { Link } from 'react-router-dom';
+import { downloadCsv } from '../../utils/csv';
 
 const CustomerReports = () => {
   const [activeTab, setActiveTab] = useState('regulars');
@@ -39,29 +40,29 @@ const CustomerReports = () => {
   const handleExportCSV = () => {
     if (!data || data.length === 0) return;
 
-    let headers = ['Full Name', 'Phone'];
-    if (activeTab === 'regulars') headers.push('Total Visits', 'Last Visit');
-    else if (activeTab === 'highSpenders') headers.push('Total Spent', 'Invoices');
-    else if (activeTab === 'pendingCredits') headers.push('Email', 'Outstanding', 'Days Overdue');
-
-    const csvRows = [headers.join(',')];
-    data.forEach(row => {
-      let values = [row.fullName, row.phone];
-      if (activeTab === 'regulars') values.push(row.totalVisits, new Date(row.lastVisit).toLocaleDateString());
-      else if (activeTab === 'highSpenders') values.push(row.totalSpent, row.totalInvoices);
-      else if (activeTab === 'pendingCredits') values.push(row.email, row.creditBalance, row.daysOverdue);
-      csvRows.push(values.map(v => `"${v}"`).join(','));
+    const headers = ['Full Name', 'Phone'];
+    const rows = data.map(row => {
+      const base = [row.fullName, row.phone];
+      if (activeTab === 'regulars') base.push(row.totalVisits, new Date(row.lastVisit).toLocaleDateString());
+      else if (activeTab === 'highSpenders') base.push(row.totalSpent, row.totalInvoices);
+      else if (activeTab === 'pendingCredits') base.push(row.email, row.creditBalance, row.daysOverdue);
+      return base;
     });
 
-    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Customer_Report_${activeTab}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadCsv({
+      filename: `Customer_Report_${activeTab}.csv`,
+      title: `Customer Report - ${tabs.find(t => t.id === activeTab)?.label || activeTab}`,
+      metadata: [
+        ['Generated At', new Date().toLocaleString()],
+        ['Segment', tabs.find(t => t.id === activeTab)?.desc || '']
+      ],
+      headers: activeTab === 'regulars'
+        ? [...headers, 'Total Visits', 'Last Visit']
+        : activeTab === 'highSpenders'
+          ? [...headers, 'Total Spent', 'Invoices']
+          : [...headers, 'Email', 'Outstanding', 'Days Overdue'],
+      rows
+    });
   };
 
   const getColumns = () => {
@@ -104,7 +105,7 @@ const CustomerReports = () => {
         { 
           header: 'Total Spent', 
           accessorKey: 'totalSpent',
-          cell: (row) => `Rs ${row.totalSpent.toLocaleString()}`
+          cell: (row) => `Rs ${(row.totalSpent || 0).toLocaleString()}`
         },
         { header: 'Orders', accessorKey: 'totalInvoices' },
         {
@@ -123,7 +124,7 @@ const CustomerReports = () => {
       { 
         header: 'Outstanding', 
         accessorKey: 'creditBalance',
-        cell: (row) => <span className="text-danger font-bold">Rs {row.creditBalance.toLocaleString()}</span>
+        cell: (row) => <span className="text-danger font-bold">Rs ${(row.creditBalance || 0).toLocaleString()}</span>
       },
       { 
         header: 'Overdue', 

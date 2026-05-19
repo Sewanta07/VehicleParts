@@ -9,6 +9,10 @@ export interface ApiResponse<T = any> {
 // Auth
 export function loginUser(payload: any): Promise<AxiosResponse<any>>;
 export function registerCustomerUser(payload: any): Promise<AxiosResponse<any>>;
+export function requestPasswordReset(payload: any): Promise<AxiosResponse<any>>;
+export function resetPassword(payload: any): Promise<AxiosResponse<any>>;
+export function verifyEmail(token: string): Promise<AxiosResponse<any>>;
+export function resendVerificationEmail(payload: any): Promise<AxiosResponse<any>>;
 export function getStaffUsers(): Promise<AxiosResponse<any[]>>;
 export function createStaffUser(payload: any): Promise<AxiosResponse<any>>;
 export function updateStaffRole(id: number | string, role: string): Promise<AxiosResponse<any>>;
@@ -16,6 +20,7 @@ export function deactivateStaffUser(id: number | string): Promise<AxiosResponse<
 export function activateStaffUser(id: number | string): Promise<AxiosResponse<any>>;
 export function getMyUserProfile(): Promise<AxiosResponse<any>>;
 export function updateMyUserProfile(payload: any): Promise<AxiosResponse<any>>;
+export function updateMyUserProfileForm(formData: FormData): Promise<AxiosResponse<any>>;
 
 // Parts
 export function getParts(): Promise<AxiosResponse<any[]>>;
@@ -45,8 +50,10 @@ export function getMyHistory(): Promise<AxiosResponse<any>>;
 export function getCustomers(): Promise<AxiosResponse<any[]>>;
 export function getMyProfile(): Promise<AxiosResponse<any>>;
 export function updateMyProfile(payload: any): Promise<AxiosResponse<any>>;
+export function updateMyProfileImage(formData: FormData): Promise<AxiosResponse<any>>;
 export function addMyVehicle(payload: any): Promise<AxiosResponse<any>>;
 export function removeMyVehicle(vehicleId: number | string): Promise<AxiosResponse<any>>;
+export function updateMyVehicle(vehicleId: number | string, payload: any): Promise<AxiosResponse<any>>;
 export function getMyAppointmentsHistory(): Promise<AxiosResponse<any>>;
 export function getMyPurchaseHistory(): Promise<AxiosResponse<any>>;
 
@@ -54,6 +61,7 @@ export function getMyPurchaseHistory(): Promise<AxiosResponse<any>>;
 export function createInvoice(payload: any): Promise<AxiosResponse<any>>;
 export function getInvoices(): Promise<AxiosResponse<any[]>>;
 export function getInvoiceById(id: number | string): Promise<AxiosResponse<any>>;
+export function downloadInvoicePdf(id: number | string): Promise<AxiosResponse<Blob>>;
 export function getInvoicesByCustomer(customerId: number | string): Promise<AxiosResponse<any[]>>;
 export function sendInvoiceEmail(id: number | string): Promise<AxiosResponse<any>>;
 export function markInvoicePaid(id: number | string): Promise<AxiosResponse<any>>;

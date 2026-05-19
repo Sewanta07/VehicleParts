@@ -28,6 +28,7 @@ builder.Services.AddControllers(options =>
 }).AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
 });
 
 // FluentValidation
@@ -124,6 +125,8 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 
 // Background Service for Credit Reminders (F15)
 builder.Services.AddHostedService<CreditReminderBackgroundService>();
+// Background Service for Low Stock monitoring
+builder.Services.AddHostedService<VehicleParts.Services.Hosted.LowStockMonitorBackgroundService>();
 
 // CORS
 builder.Services.AddCors(options =>
@@ -137,6 +140,9 @@ builder.Services.AddCors(options =>
             "http://localhost:4173",
             "http://localhost:5004",
             "https://localhost:5005",
+            "http://localhost:5006",
+            "http://localhost:5007",
+            "https://localhost:5007",
             "http://localhost:5002",
             "https://localhost:5002"
         ).AllowAnyHeader().AllowAnyMethod().AllowCredentials());
@@ -172,6 +178,10 @@ using (var scope = app.Services.CreateScope())
         throw new InvalidOperationException("Could not connect to PostgreSQL. Verify host/port/credentials in backend/appsettings.json.");
     }
 
+    // Repair older databases that may have migration history recorded without the actual column.
+    db.Database.ExecuteSqlRaw("ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"EmailVerified\" boolean NOT NULL DEFAULT true;");
+    db.Database.ExecuteSqlRaw("ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"ImageUrl\" text NOT NULL DEFAULT '';");
+
     // Upsert Admin user with known dev credentials.
     var adminUser = db.Users.FirstOrDefault(u => u.Email == "admin@vehicleparts.com");
     if (adminUser == null)
@@ -180,6 +190,7 @@ using (var scope = app.Services.CreateScope())
         {
             FullName = "Admin User",
             Email = "admin@vehicleparts.com",
+            ImageUrl = string.Empty,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin@123"),
             Role = VehicleParts.Models.UserRole.Admin,
             CreatedAt = DateTime.UtcNow,
@@ -202,6 +213,7 @@ using (var scope = app.Services.CreateScope())
         {
             FullName = "Staff User",
             Email = "staff@vehicleparts.com",
+            ImageUrl = string.Empty,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("Staff@123"),
             Role = VehicleParts.Models.UserRole.Staff,
             CreatedAt = DateTime.UtcNow,
@@ -224,6 +236,7 @@ using (var scope = app.Services.CreateScope())
         {
             FullName = "Staff One",
             Email = "staff1@vehicleparts.com",
+            ImageUrl = string.Empty,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("Staff@123"),
             Role = VehicleParts.Models.UserRole.Staff,
             CreatedAt = DateTime.UtcNow,
@@ -245,6 +258,7 @@ using (var scope = app.Services.CreateScope())
         {
             FullName = "Staff Two",
             Email = "staff2@vehicleparts.com",
+            ImageUrl = string.Empty,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("Staff@123"),
             Role = VehicleParts.Models.UserRole.Staff,
             CreatedAt = DateTime.UtcNow,
@@ -316,6 +330,9 @@ if (app.Environment.IsDevelopment())
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Serve files saved under backend/wwwroot, including uploaded profile images.
+app.UseStaticFiles();
 
 // Serve React frontend from ../frontend/dist
 var frontendPath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "dist"));

@@ -124,11 +124,16 @@ public class InvoiceService : IInvoiceService {
         var customer = await _customerRepository.GetByIdAsync(dto.CustomerId);
         if (customer != null && !string.IsNullOrEmpty(customer.Email)) {
           await _emailService.SendInvoiceEmailAsync(customer.Email, customer.FullName, invoiceDto);
+          await _notificationService.CreateNotificationAsync("Email", $"Invoice INV-{invoiceDto.Id} has been successfully emailed to you.", "Customer", dto.CustomerId);
         }
       } catch (Exception ex) {
         // Log but don't fail the transaction if email fails
         System.Console.WriteLine($"Failed to send invoice email: {ex.Message}");
       }
+      
+      await _notificationService.CreateNotificationAsync("Invoice", $"New invoice INV-{invoiceDto.Id} generated for customer {dto.CustomerId}.", "Admin");
+      await _notificationService.CreateNotificationAsync("Invoice", $"New invoice INV-{invoiceDto.Id} generated for customer {dto.CustomerId}.", "Staff");
+      await _notificationService.CreateNotificationAsync("Invoice", $"A new invoice INV-{invoiceDto.Id} has been generated for your recent purchase.", "Customer", dto.CustomerId);
 
       return invoiceDto;
     } catch {
@@ -143,6 +148,11 @@ public class InvoiceService : IInvoiceService {
     invoice.IsPaid = true;
     await _invoiceRepository.UpdateAsync(invoice);
     await _db.SaveChangesAsync();
+    
+    await _notificationService.CreateNotificationAsync("Payment", $"Payment received for invoice INV-{invoice.Id}.", "Admin");
+    await _notificationService.CreateNotificationAsync("Payment", $"Payment received for invoice INV-{invoice.Id}.", "Staff");
+    await _notificationService.CreateNotificationAsync("Payment", $"Your payment for invoice INV-{invoice.Id} has been successfully recorded.", "Customer", invoice.CustomerId);
+    
     return true;
   }
 }

@@ -43,12 +43,18 @@ export default function StaffManagement() {
     e.preventDefault();
     try {
       setLoading(true);
-      await createStaffUser(form);
+      await createStaffUser({
+        fullName: form.fullName,
+        email: form.email,
+        password: form.password,
+        phone: '',
+        address: ''
+      });
       setForm({ fullName: '', email: '', password: 'Staff@123' });
       setShowCreate(false);
       await load();
     } catch (err) {
-      setError('Could not create staff account.');
+      setError(err?.response?.data?.message || 'Could not create staff account.');
       setLoading(false);
     }
   };

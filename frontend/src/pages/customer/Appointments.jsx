@@ -49,7 +49,7 @@ export default function CustomerAppointments() {
     setCancellingId(pendingCancelId);
     setFeedback({ message: '', type: '' });
     try {
-      await cancelAppointment(appointmentId);
+      await cancelAppointment(pendingCancelId);
       setFeedback({ message: 'Appointment successfully revoked.', type: 'success' });
       await load();
     } catch (err) {

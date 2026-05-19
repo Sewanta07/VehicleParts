@@ -19,6 +19,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import Layout from '../../components/Layout'
 import { getInvoiceById, markInvoicePaid, sendInvoiceEmail } from '../../services/api'
+import { downloadInvoicePdf } from '../../services/api'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Table from '../../components/ui/Table'
@@ -55,6 +56,23 @@ const InvoiceDetail = () => {
     }
   }
 
+  const downloadPdf = async () => {
+    try {
+      const response = await downloadInvoicePdf(id)
+      const blob = new Blob([response.data], { type: 'application/pdf' })
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `Invoice_${invoice.id}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    } catch (e) {
+      setFeedback({ message: 'PDF download failed: ' + (e.response?.data?.message || 'Server error'), type: 'error' })
+    }
+  }
+
   const handleMarkPaid = async () => {
     setMarkingPaid(true)
     setFeedback({ message: '', type: '' })
@@ -69,12 +87,12 @@ const InvoiceDetail = () => {
     }
   }
 
-  if (loading) return <Layout><div className="flex items-center justify-center min-h-[400px]"><Clock className="animate-spin text-orange-500" /></div></Layout>
+  if (loading) return <Layout><div className="flex items-center justify-center min-h-[400px]"><Clock className="animate-spin text-primary" /></div></Layout>
   
   if (!invoice) return (
     <Layout>
       <div className="text-center py-20">
-        <AlertCircle size={48} className="mx-auto text-rose-500 mb-4" />
+        <AlertCircle size={48} className="mx-auto text-danger mb-4" />
         <h2 className="text-2xl font-black text-foreground">Invoice Not Found</h2>
         <Button variant="ghost" className="mt-4" onClick={() => navigate(-1)}>Go Back</Button>
       </div>
@@ -105,7 +123,7 @@ const InvoiceDetail = () => {
     >
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Action Toolbar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-2">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-2 print:hidden">
           <Button variant="ghost" icon={ArrowLeft} onClick={() => navigate(-1)}>Back to Ledger</Button>
           <div className="flex items-center gap-2">
             {!invoice.isPaid && (
@@ -126,6 +144,7 @@ const InvoiceDetail = () => {
             >
               {invoice.emailSent ? 'Resend Copy' : 'Dispatch Email'}
             </Button>
+            <Button variant="outline" icon={Download} onClick={downloadPdf}>Download PDF</Button>
             <Button variant="outline" icon={Printer} onClick={() => window.print()}>Print</Button>
           </div>
         </div>
@@ -136,7 +155,7 @@ const InvoiceDetail = () => {
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className={`p-4 rounded-2xl flex items-center gap-3 text-sm font-bold shadow-lg ${feedback.type === 'success' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'}`}
+              className={`p-4 rounded-2xl flex items-center gap-3 text-sm font-bold shadow-lg ${feedback.type === 'success' ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}
             >
               {feedback.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
               {feedback.message}
@@ -144,15 +163,15 @@ const InvoiceDetail = () => {
           )}
         </AnimatePresence>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 print:block">
           {/* Invoice Body */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card className="p-0 overflow-hidden border-none shadow-2xl">
+          <div className="lg:col-span-2 space-y-6 print:w-full print:border print:border-slate-200">
+            <Card className="p-0 overflow-hidden border-none shadow-2xl print:shadow-none">
               {/* Invoice Header Branding */}
-              <div className="p-8 border-b border-border bg-gradient-to-r from-orange-500/5 to-transparent flex flex-col md:flex-row justify-between gap-6">
+              <div className="p-8 border-b border-border bg-gradient-to-r from-primary/5 to-transparent flex flex-col md:flex-row justify-between gap-6">
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
-                    <div className="w-10 h-10 bg-orange-500 rounded-xl flex items-center justify-center text-white font-black text-xl shadow-lg shadow-orange-500/20">
+                    <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-primary-foreground font-black text-xl shadow-lg shadow-primary/20 print:border print:border-black print:text-black print:bg-white print:shadow-none">
                       A
                     </div>
                     <div>
@@ -164,7 +183,7 @@ const InvoiceDetail = () => {
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Billing To</p>
                     <h3 className="text-lg font-black text-foreground">{invoice.customerName || invoice.customer?.fullName || 'N/A'}</h3>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Mail size={14} className="text-orange-500" /> {invoice.customerEmail || invoice.customer?.email}
+                      <Mail size={14} className="text-primary print:hidden" /> {invoice.customerEmail || invoice.customer?.email}
                     </div>
                   </div>
                 </div>
@@ -177,7 +196,7 @@ const InvoiceDetail = () => {
                   <div className="space-y-1">
                     <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Date Issued</p>
                     <div className="flex items-center md:justify-end gap-2 text-sm font-bold text-foreground">
-                      <Calendar size={14} className="text-orange-500" />
+                      <Calendar size={14} className="text-primary print:hidden" />
                       {new Date(invoice.date || invoice.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })}
                     </div>
                   </div>
@@ -194,21 +213,21 @@ const InvoiceDetail = () => {
               </div>
 
               {/* Total Calculation Area */}
-              <div className="p-8 bg-muted border-t border-border flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+              <div className="p-8 bg-muted border-t border-border flex flex-col md:flex-row justify-between items-start md:items-end gap-6 print:bg-white print:border-t print:border-black">
                 <div className="space-y-3">
-                  <div className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border shadow-sm">
-                    <div className={`p-2 rounded-lg ${invoice.isPaid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'}`}>
+                  <div className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border shadow-sm print:shadow-none print:border-none print:p-0">
+                    <div className={`p-2 rounded-lg ${invoice.isPaid ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'} print:hidden`}>
                       <CreditCard size={16} />
                     </div>
                     <div>
                       <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-none mb-1">Status</p>
-                      <p className={`text-xs font-black uppercase ${invoice.isPaid ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      <p className={`text-xs font-black uppercase ${invoice.isPaid ? 'text-success' : 'text-danger'}`}>
                         {invoice.isPaid ? 'Payment Finalized' : 'Payment Awaiting'}
                       </p>
                     </div>
                   </div>
                   {invoice.emailSent && (
-                    <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-600 uppercase tracking-widest px-1">
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-success uppercase tracking-widest px-1 print:hidden">
                       <CheckCircle2 size={12} /> Digital copy dispatched
                     </div>
                   )}
@@ -221,11 +240,11 @@ const InvoiceDetail = () => {
                   </div>
                   {invoice.discountApplied && (
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-emerald-500 font-medium">Discount (10%)</span>
-                      <span className="font-bold text-emerald-500">- Rs {invoice.discountAmount?.toLocaleString()}</span>
+                      <span className="text-success font-medium">Discount (10%)</span>
+                      <span className="font-bold text-success">- Rs {invoice.discountAmount?.toLocaleString()}</span>
                     </div>
                   )}
-                  <div className="h-px bg-border my-1" />
+                  <div className="h-px bg-border my-1 print:bg-black" />
                   <div className="flex justify-between items-end">
                     <span className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-1">Total</span>
                     <span className="text-3xl font-black text-foreground leading-none">Rs {invoice.finalAmount?.toLocaleString()}</span>
@@ -236,7 +255,7 @@ const InvoiceDetail = () => {
           </div>
 
           {/* Sidebar: Meta Info */}
-          <div className="space-y-6">
+          <div className="space-y-6 print:hidden">
             <Card title="Management Info" subtitle="Staff and audit trail">
               <div className="space-y-6 mt-6">
                 <div className="flex items-center gap-4">
@@ -253,19 +272,19 @@ const InvoiceDetail = () => {
                 <div className="pt-6 border-t border-border space-y-4">
                   <h4 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Compliance</h4>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
-                    <ShieldCheck size={14} className="text-emerald-500" /> Tax compliant document
+                    <ShieldCheck size={14} className="text-success" /> Tax compliant document
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
-                    <ShieldCheck size={14} className="text-emerald-500" /> Digital signature valid
+                    <ShieldCheck size={14} className="text-success" /> Digital signature valid
                   </div>
                 </div>
               </div>
             </Card>
 
-            <Card className="bg-orange-500/5 border-orange-500/20 p-6">
+            <Card className="bg-primary/5 border-primary/20 p-6">
               <div className="flex items-center gap-3 mb-3">
-                <Download className="text-orange-500" size={20} />
-                <h4 className="text-sm font-black text-orange-600 uppercase tracking-widest">Storage</h4>
+                <Download className="text-primary" size={20} />
+                <h4 className="text-sm font-black text-primary uppercase tracking-widest">Storage</h4>
               </div>
               <p className="text-xs text-muted-foreground font-medium mb-4">
                 This document is securely archived in the cloud ledger. You can download a PDF copy for physical filing.

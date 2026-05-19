@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, Check, CheckCircle2, AlertCircle, Info, Clock, CheckAll } from 'lucide-react';
+import { Bell, Check, CheckCircle2, AlertCircle, Info, Clock, CheckCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import AdminLayout from '../../components/AdminLayout';
 import StaffLayout from '../../components/StaffLayout';
 import CustomerLayout from '../../components/CustomerLayout';
 import api from '../../services/api';
-import Card from '../../components/ui/Card';
 
 export default function Notifications() {
   const { user } = useAuth();
@@ -47,54 +46,56 @@ export default function Notifications() {
   };
 
   const Layout = user?.role === 'Admin' ? AdminLayout : user?.role === 'Staff' ? StaffLayout : CustomerLayout;
+  const themeColor = user?.role === 'Admin' ? '#FF5A1F' : user?.role === 'Staff' ? '#3B82F6' : '#10B981';
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   const getIcon = (type) => {
     switch(type?.toLowerCase()) {
-      case 'success': return <CheckCircle2 className="text-success" size={24} />;
-      case 'warning': return <AlertCircle className="text-warning" size={24} />;
-      case 'error': return <AlertCircle className="text-danger" size={24} />;
-      default: return <Info className="text-primary" size={24} />;
+      case 'success': return <CheckCircle2 className="text-emerald-500" size={24} />;
+      case 'warning': return <AlertCircle className="text-amber-500" size={24} />;
+      case 'error': return <AlertCircle className="text-red-500" size={24} />;
+      default: return <Info style={{ color: themeColor }} size={24} />;
     }
   };
 
-  const getBg = (type) => {
+  const getBgStyle = (type, isRead) => {
+    if (isRead) return {};
     switch(type?.toLowerCase()) {
-      case 'success': return 'bg-success/10 border-success/20';
-      case 'warning': return 'bg-warning/10 border-warning/20';
-      case 'error': return 'bg-danger/10 border-danger/20';
-      default: return 'bg-primary/10 border-primary/20';
+      case 'success': return { background: 'rgba(16, 185, 129, 0.1)', borderColor: 'rgba(16, 185, 129, 0.2)' };
+      case 'warning': return { background: 'rgba(245, 158, 11, 0.1)', borderColor: 'rgba(245, 158, 11, 0.2)' };
+      case 'error': return { background: 'rgba(239, 68, 68, 0.1)', borderColor: 'rgba(239, 68, 68, 0.2)' };
+      default: return { background: `${themeColor}15`, borderColor: `${themeColor}30` };
     }
   };
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="max-w-4xl mx-auto space-y-6 mt-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Notifications</h1>
-            <p className="text-sm text-muted-foreground mt-1">
+            <h1 className="text-3xl font-bold text-foreground tracking-tight">Notifications</h1>
+            <p className="text-muted-foreground mt-1">
               You have {unreadCount} unread notification{unreadCount !== 1 ? 's' : ''}.
             </p>
           </div>
           {unreadCount > 0 && (
             <button 
               onClick={markAllAsRead}
-              className="flex items-center gap-2 bg-muted hover:bg-card border border-border px-4 py-2 rounded-lg text-sm font-bold transition-colors"
+              className="flex items-center gap-2 bg-card hover:bg-muted border border-border px-4 py-2 rounded-xl text-sm font-bold transition-all shadow-sm"
             >
-              <CheckAll size={16} /> Mark all as read
+              <CheckCheck size={16} style={{ color: themeColor }} /> Mark all as read
             </button>
           )}
         </div>
 
         {loading ? (
           <div className="flex justify-center py-20">
-            <Clock className="animate-spin text-primary" size={32} />
+            <Clock className="animate-spin" size={32} style={{ color: themeColor }} />
           </div>
         ) : notifications.length === 0 ? (
-          <div className="text-center py-20 bg-muted rounded-2xl border border-dashed border-border">
-            <div className="w-16 h-16 bg-card rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="text-center py-20 bg-card rounded-2xl border border-dashed border-border shadow-sm">
+            <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
               <Bell className="text-muted-foreground" size={24} />
             </div>
             <h3 className="text-lg font-bold text-foreground">All caught up!</h3>
@@ -109,7 +110,8 @@ export default function Notifications() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className={`flex gap-4 p-4 rounded-xl border ${n.isRead ? 'bg-card border-border opacity-70' : `${getBg(n.type)}`}`}
+                  className={`flex gap-4 p-5 rounded-2xl border transition-all ${n.isRead ? 'bg-card border-border opacity-60 hover:opacity-100' : 'shadow-sm'}`}
+                  style={getBgStyle(n.type, n.isRead)}
                 >
                   <div className="shrink-0 mt-1">
                     {getIcon(n.type)}
@@ -128,7 +130,8 @@ export default function Notifications() {
                     <div className="shrink-0">
                       <button 
                         onClick={() => markAsRead(n.id)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center bg-background border border-border text-muted-foreground hover:text-primary hover:border-primary transition-all shadow-sm"
+                        className="w-8 h-8 rounded-full flex items-center justify-center bg-card border border-border text-muted-foreground hover:bg-muted transition-all shadow-sm"
+                        style={{ color: themeColor, borderColor: themeColor }}
                         title="Mark as read"
                       >
                         <Check size={14} />

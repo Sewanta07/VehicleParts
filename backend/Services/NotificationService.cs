@@ -16,9 +16,9 @@ namespace VehicleParts.Services
             _notificationRepository = notificationRepository;
         }
 
-        public async Task<List<NotificationDto>> GetNotificationsByRoleAsync(string role)
+        public async Task<List<NotificationDto>> GetNotificationsByRoleAsync(string role, int? userId = null)
         {
-            var notifications = await _notificationRepository.GetByRoleAsync(role);
+            var notifications = await _notificationRepository.GetByRoleAsync(role, userId);
             return notifications.Select(n => new NotificationDto
             {
                 Id = n.Id,
@@ -30,9 +30,9 @@ namespace VehicleParts.Services
             }).ToList();
         }
 
-        public async Task<int> GetUnreadCountByRoleAsync(string role)
+        public async Task<int> GetUnreadCountByRoleAsync(string role, int? userId = null)
         {
-            return await _notificationRepository.GetUnreadCountByRoleAsync(role);
+            return await _notificationRepository.GetUnreadCountByRoleAsync(role, userId);
         }
 
         public async Task<NotificationDto?> MarkAsReadAsync(int id)
@@ -54,15 +54,15 @@ namespace VehicleParts.Services
             };
         }
 
-        public async Task<int> MarkAllAsReadByRoleAsync(string role)
+        public async Task<int> MarkAllAsReadByRoleAsync(string role, int? userId = null)
         {
-            var unread = await _notificationRepository.GetUnreadByRoleAsync(role);
+            var unread = await _notificationRepository.GetUnreadByRoleAsync(role, userId);
             unread.ForEach(n => n.IsRead = true);
             await _notificationRepository.SaveChangesAsync();
             return unread.Count;
         }
 
-        public async Task CreateNotificationAsync(string type, string message, string targetRole)
+        public async Task CreateNotificationAsync(string type, string message, string targetRole, int? userId = null)
         {
             var notification = new VehicleParts.Models.Notification
             {
@@ -70,7 +70,27 @@ namespace VehicleParts.Services
                 Message = message,
                 TargetRole = targetRole,
                 IsRead = false,
-                CreatedAt = System.DateTime.UtcNow
+                CreatedAt = System.DateTime.UtcNow,
+                UserId = userId
+            };
+            await _notificationRepository.AddAsync(notification);
+            await _notificationRepository.SaveChangesAsync();
+        }
+
+        public async Task CreateNotificationIfNotExistsAsync(string type, string message, string targetRole, int? userId = null, int withinMinutes = 60)
+        {
+            var shortMessage = message.Length > 200 ? message.Substring(0, 200) : message;
+            var exists = await _notificationRepository.ExistsRecentAsync(type, shortMessage, withinMinutes);
+            if (exists) return;
+
+            var notification = new VehicleParts.Models.Notification
+            {
+                Type = type,
+                Message = message,
+                TargetRole = targetRole,
+                IsRead = false,
+                CreatedAt = System.DateTime.UtcNow,
+                UserId = userId
             };
             await _notificationRepository.AddAsync(notification);
             await _notificationRepository.SaveChangesAsync();

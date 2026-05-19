@@ -2,6 +2,7 @@ using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using VehicleParts.DTOs.Invoices;
 using VehicleParts.Services;
@@ -71,6 +72,40 @@ namespace VehicleParts.Controllers
                 }
 
                 return Ok(invoice);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Returns a printable PDF copy of an invoice.</summary>
+        [HttpGet("{id}/pdf")]
+        [Authorize(Roles = "Admin,Staff,Customer")]
+        public async Task<IActionResult> DownloadInvoicePdf(int id)
+        {
+            try
+            {
+                var invoice = await _invoiceService.GetInvoiceByIdAsync(id);
+                if (invoice == null) return NotFound(new { message = "Invoice not found" });
+
+                var role = User.FindFirst(ClaimTypes.Role)?.Value;
+                if (role == "Customer")
+                {
+                    var customerIdString = User.FindFirst("CustomerId")?.Value;
+                    if (string.IsNullOrEmpty(customerIdString) || !int.TryParse(customerIdString, out int customerId))
+                        return BadRequest(new { message = "Invalid customer token" });
+
+                    if (invoice.CustomerId != customerId)
+                        return Forbid();
+                }
+
+                var customer = await _customerService.GetCustomerById(invoice.CustomerId);
+                if (customer == null)
+                    return BadRequest(new { message = "Customer has no profile record" });
+
+                var pdf = _emailService.GenerateInvoicePdf(customer.FullName, invoice);
+                return File(pdf, "application/pdf", $"Invoice_{invoice.Id}.pdf");
             }
             catch (Exception ex)
             {

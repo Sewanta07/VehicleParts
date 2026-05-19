@@ -51,12 +51,12 @@ const AllCustomers: React.FC = () => {
       header: 'Customer Information', 
       accessor: (row: any) => (
         <div className="flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center font-black text-xs border border-orange-500/20 shadow-sm shadow-orange-500/5">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs border border-primary/20 shadow-sm shadow-primary/5">
             {(row.fullName || 'UN').split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
           </div>
           <div>
-            <p className="font-black text-slate-900 dark:text-white tracking-tight">{row.fullName || 'Unnamed Customer'}</p>
-            <div className="flex items-center gap-2 text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
+            <p className="font-black text-foreground tracking-tight">{row.fullName || 'Unnamed Customer'}</p>
+            <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">
               <Mail size={10} /> {row.email || 'No email registered'}
             </div>
           </div>
@@ -66,8 +66,8 @@ const AllCustomers: React.FC = () => {
     { 
       header: 'Contact', 
       accessor: (row: any) => (
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-400">
-          <Phone size={14} className="text-orange-500" />
+        <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+          <Phone size={14} className="text-primary" />
           {row.phone || 'N/A'}
         </div>
       ) 
@@ -86,11 +86,11 @@ const AllCustomers: React.FC = () => {
       header: 'Sales Volume', 
       accessor: (row: any) => (
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-black text-slate-900 dark:text-white">
+          <span className="text-xs font-black text-foreground">
             {row.invoices?.length || 0} Transactions
           </span>
-          <div className="w-16 bg-slate-100 dark:bg-slate-800 h-1 rounded-full overflow-hidden">
-            <div className="bg-emerald-500 h-full" style={{ width: `${Math.min((row.invoices?.length || 0) * 10, 100)}%` }} />
+          <div className="w-16 bg-muted h-1 rounded-full overflow-hidden">
+            <div className="bg-success h-full" style={{ width: `${Math.min((row.invoices?.length || 0) * 10, 100)}%` }} />
           </div>
         </div>
       )
@@ -104,14 +104,14 @@ const AllCustomers: React.FC = () => {
             size="sm" 
             onClick={() => navigate(`/staff/customers/${row.id}`)}
             icon={Eye}
-            className="hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-600"
+            className="hover:bg-primary/10 hover:text-primary"
           />
           <Button 
             variant="ghost" 
             size="sm" 
             onClick={() => navigate(`/staff/sales-invoices/new?customerId=${row.id}`)}
             icon={FileText}
-            className="hover:bg-emerald-50 dark:hover:bg-emerald-500/10 hover:text-emerald-600"
+            className="hover:bg-success/10 hover:text-success"
           />
         </div>
       )
@@ -126,9 +126,9 @@ const AllCustomers: React.FC = () => {
       <div className="space-y-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="relative group flex-1 max-w-xl">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-orange-500 transition-colors" size={20} />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" size={20} />
             <input
-              className="w-full pl-12 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500/30 transition-all text-sm font-medium shadow-sm"
+              className="w-full pl-12 pr-4 py-3 bg-background border border-border rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary/30 transition-all text-sm font-medium shadow-sm text-foreground"
               placeholder="Search by identity, communication, or phone records..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -138,8 +138,8 @@ const AllCustomers: React.FC = () => {
             <Button variant="secondary" icon={Filter} className="hidden sm:flex">Refine List</Button>
             <Button 
               icon={UserPlus} 
-              onClick={() => navigate('/staff/register-customer')}
-              className="shadow-lg shadow-orange-500/20"
+              onClick={() => navigate('/staff/customers/new')}
+              className="shadow-lg shadow-primary/20"
             >
               Onboard Customer
             </Button>
@@ -156,12 +156,12 @@ const AllCustomers: React.FC = () => {
         
         {!loading && filteredCustomers.length === 0 && (
           <div className="py-24 text-center space-y-4">
-            <div className="w-20 h-20 bg-slate-50 dark:bg-slate-900 rounded-3xl flex items-center justify-center mx-auto text-slate-300">
+            <div className="w-20 h-20 bg-muted rounded-3xl flex items-center justify-center mx-auto text-muted-foreground">
               <Users size={40} />
             </div>
             <div>
-              <h3 className="text-xl font-black text-slate-900 dark:text-white">No matches found</h3>
-              <p className="text-sm text-slate-500 font-medium max-w-xs mx-auto mt-2">We couldn't find any customers matching your current search parameters.</p>
+              <h3 className="text-xl font-black text-foreground">No matches found</h3>
+              <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto mt-2">We couldn't find any customers matching your current search parameters.</p>
             </div>
             <Button variant="outline" onClick={() => setSearchTerm('')} size="sm">Clear Filters</Button>
           </div>

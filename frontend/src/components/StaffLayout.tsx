@@ -1,17 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Bell, 
-  Search, 
-  Menu,
-  X,
-  ChevronDown,
-  User,
-  Settings,
-  LogOut,
-  HelpCircle
-} from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import Sidebar from './Sidebar';
 import AvatarCircle from './ui/AvatarCircle';
 import NotificationBell from './ui/NotificationBell';
@@ -20,7 +10,6 @@ const StaffLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   return (
     <div className="flex h-screen bg-background text-foreground overflow-hidden">
@@ -54,64 +43,15 @@ const StaffLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
             <div className="w-[1px] h-8 bg-border mx-1" />
 
-            {/* User Profile Dropdown */}
-            <div className="relative">
-              <button 
-                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="flex items-center gap-3 p-1 pr-3 rounded-full hover:bg-muted transition-all group"
-              >
-                <div className="relative">
-                  <AvatarCircle name={user?.fullName || 'Staff'} size="sm" className="ring-2 ring-primary/20 group-hover:ring-primary/40 transition-all" />
-                  <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-background rounded-full" />
-                </div>
-                <div className="hidden sm:block text-left">
-                  <p className="text-xs font-bold leading-none truncate max-w-[120px]">{user?.fullName || 'Staff Member'}</p>
-                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">{user?.role || 'Staff'}</p>
-                </div>
-                <ChevronDown size={14} className={`text-muted-foreground transition-transform duration-300 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
-              </button>
-
-              <AnimatePresence>
-                {isUserMenuOpen && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setIsUserMenuOpen(false)} />
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      className="absolute right-0 mt-3 w-64 bg-card text-card-foreground border border-border shadow-elevated rounded-lg p-2 z-[100]"
-                    >
-                      <div className="p-3 border-b border-border mb-2">
-                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Operational ID</p>
-                        <p className="text-[11px] text-muted-foreground font-medium truncate">{user?.email}</p>
-                      </div>
-                      <div className="space-y-1">
-                        {[
-                          { label: 'My Profile', icon: User, path: '/staff/profile' },
-                          { label: 'Settings', icon: Settings, path: '/staff/settings' }
-                        ].map((item, i) => (
-                          <button 
-                            key={i} 
-                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-bold transition-all hover:bg-muted text-foreground"
-                          >
-                            <item.icon size={18} />
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="mt-2 pt-2 border-t border-border">
-                        <button 
-                          onClick={logout}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-bold text-destructive hover:bg-destructive/10 transition-all"
-                        >
-                          <LogOut size={18} />
-                          Terminate Session
-                        </button>
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
+            <div className="flex items-center gap-3 p-1 pr-3 rounded-full">
+              <div className="relative">
+                <AvatarCircle name={user?.fullName || 'Staff'} size="sm" className="ring-2 ring-primary/20 transition-all" />
+                <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-background rounded-full" />
+              </div>
+              <div className="hidden sm:block text-left">
+                <p className="text-xs font-bold leading-none truncate max-w-[120px]">{user?.fullName || 'Staff Member'}</p>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">{user?.role || 'Staff'}</p>
+              </div>
             </div>
           </div>
         </header>

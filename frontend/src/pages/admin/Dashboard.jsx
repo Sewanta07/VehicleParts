@@ -52,7 +52,6 @@ export default function AdminDashboard() {
       value: summary.totalSales || 0, 
       prefix: 'Rs ',
       icon: TrendingUp, 
-      trend: { value: 12.5, isUp: true },
       color: 'success',
       description: 'Total earnings from all processed invoices.'
     },
@@ -60,7 +59,6 @@ export default function AdminDashboard() {
       title: 'Active Operatives', 
       value: summary.totalCustomers || 0, 
       icon: Users, 
-      trend: { value: 8.2, isUp: true },
       color: 'primary',
       description: 'Unique customers registered in the system.'
     },
@@ -68,7 +66,6 @@ export default function AdminDashboard() {
       title: 'Stock Criticality', 
       value: summary.lowStockCount || 0, 
       icon: ShieldAlert, 
-      trend: { value: 2.1, isUp: false },
       color: 'destructive',
       description: 'Items currently below safety threshold.'
     },
@@ -163,12 +160,12 @@ export default function AdminDashboard() {
               Protocol active for <span className="text-foreground font-bold">{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
             </p>
           </div>
-          <div className="flex gap-3">
-            <button className="vps-button-secondary h-11 px-6">
+          <div className="flex flex-wrap items-stretch gap-3">
+            <button className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-radius-md border border-border bg-card text-foreground font-bold shadow-sm hover:border-primary/40 hover:bg-muted/60 transition-all whitespace-nowrap">
               <Download size={18} className="mr-2" />
               Export Report
             </button>
-            <Link to="/admin/parts" className="vps-button-primary h-11 px-6">
+            <Link to="/admin/parts" className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-radius-md bg-primary text-primary-foreground font-bold shadow-[0_10px_20px_rgba(255,90,31,0.18)] hover:bg-primary/90 transition-all whitespace-nowrap">
               <Package size={18} className="mr-2" />
               Inventory Control
             </Link>
@@ -203,8 +200,9 @@ export default function AdminDashboard() {
                 <AreaChart data={revenueData}>
                   <defs>
                     <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="var(--primary)" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#FF5A1F" stopOpacity={0.38}/>
+                      <stop offset="55%" stopColor="#F97316" stopOpacity={0.18}/>
+                      <stop offset="95%" stopColor="#FDBA74" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" opacity={0.5} />
@@ -229,12 +227,12 @@ export default function AdminDashboard() {
                       fontSize: '12px',
                       fontWeight: 'bold'
                     }}
-                    cursor={{ stroke: 'var(--primary)', strokeWidth: 1 }}
+                    cursor={{ stroke: '#FF5A1F', strokeWidth: 1 }}
                   />
                   <Area 
                     type="monotone" 
                     dataKey="amount" 
-                    stroke="var(--primary)" 
+                    stroke="#FF5A1F" 
                     strokeWidth={4}
                     fillOpacity={1} 
                     fill="url(#colorRevenue)" 

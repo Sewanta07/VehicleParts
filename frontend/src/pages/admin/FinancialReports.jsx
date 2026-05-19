@@ -13,6 +13,7 @@ import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import DataTable from '../../components/ui/DataTable';
 import StatCard from '../../components/ui/StatCard';
+import { downloadCsv } from '../../utils/csv';
 
 export default function FinancialReports() {
   const [type, setType] = useState('daily');
@@ -51,34 +52,32 @@ export default function FinancialReports() {
   const handleExportCSV = () => {
     if (!report) return;
 
-    const csvContent = [
-      ['Financial Report', report.period || ''],
-      [''],
-      ['Summary'],
-      ['Total Revenue', report.totalRevenue || 0],
-      ['Total Profit', report.totalProfit || 0],
-      ['Total Purchases', report.totalPurchases || 0],
-      ['Total Invoices', report.totalInvoices || 0],
-      ['Total Discounts Given', report.totalDiscountsGiven || 0],
-      [''],
-      ['Top Selling Parts'],
-      ['Part Name', 'Quantity Sold', 'Revenue'],
-      ...(report.topSellingParts || []).map(p => [p.partName, p.quantitySold, p.revenue]),
-      [''],
-      ['Revenue Breakdown'],
-      ['Label', 'Value'],
-      ...(report.revenueBreakdown || []).map(b => [b.label, b.amount || b.revenue || 0])
-    ].map(e => e.join(",")).join("\n");
+    const topSellingRows = (report.topSellingParts || []).map(p => [p.partName, p.quantitySold, p.revenue]);
+    const breakdownRows = (report.revenueBreakdown || []).map(b => [b.label, b.amount || b.revenue || 0]);
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Financial_Report_${(report.period || 'report').replace(/ /g, '_')}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadCsv({
+      filename: `Financial_Report_${(report.period || 'report').replace(/ /g, '_')}.csv`,
+      title: `Financial Report - ${report.period || 'Report'}`,
+      metadata: [
+        ['Generated At', new Date().toLocaleString()],
+        ['Report Type', type],
+        ['Date', date],
+        ['Month', month],
+        ['Year', year]
+      ],
+      headers: ['Section', 'Metric', 'Value'],
+      rows: [
+        ['Summary', 'Total Revenue', report.totalRevenue || 0],
+        ['Summary', 'Total Profit', report.totalProfit || 0],
+        ['Summary', 'Total Purchases', report.totalPurchases || 0],
+        ['Summary', 'Total Invoices', report.totalInvoices || 0],
+        ['Summary', 'Total Discounts Given', report.totalDiscountsGiven || 0],
+        ['', '', ''],
+        ...topSellingRows.map(row => ['Top Selling Parts', row[0], `${row[1]} / Rs ${row[2]}`]),
+        ['', '', ''],
+        ...breakdownRows.map(row => ['Revenue Breakdown', row[0], row[1]])
+      ]
+    });
   };
 
   // Transform breakdown data for Recharts
@@ -277,9 +276,16 @@ export default function FinancialReports() {
                   <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} />
                   <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} />
                   <RechartsTooltip 
-                    contentStyle={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
+                    contentStyle={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)', borderRadius: '12px', boxShadow: '0 12px 30px rgba(0,0,0,0.14)' }}
                   />
-                  <Bar dataKey="amount" fill="var(--primary)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="amount" radius={[4, 4, 0, 0]}>
+                    {chartData.map((entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={index % 2 === 0 ? '#FF5A1F' : '#F97316'}
+                      />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>

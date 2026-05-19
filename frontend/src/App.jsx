@@ -8,6 +8,7 @@ import Login from './pages/Login'
 import Landing from './pages/Landing'
 import ForgotPassword from './pages/ForgotPassword'
 import VerifyEmail from './pages/VerifyEmail'
+import ResetPassword from './pages/ResetPassword'
 
 import AdminDashboard from './pages/admin/Dashboard'
 import FinancialReports from './pages/admin/FinancialReports'
@@ -15,6 +16,8 @@ import StaffManagement from './pages/admin/StaffManagement'
 import PartsManagement from './pages/admin/Parts'
 import VendorManagement from './pages/admin/Vendors'
 import PurchaseInvoices from './pages/admin/PurchaseInvoices'
+import PurchaseInvoiceDetail from './pages/admin/PurchaseInvoiceDetail'
+import VendorDetail from './pages/admin/VendorDetail'
 import AdminAppointments from './pages/admin/AppointmentManagement'
 import AdminPartRequests from './pages/admin/PartRequestManagement'
 import AdminReviews from './pages/admin/ReviewManagement'
@@ -89,6 +92,7 @@ const App = () => (
           <Route path="/register" element={<CustomerRegister />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Admin Routes */}
           <Route path="/admin/dashboard" element={<PrivateRoute allowedRoles={['Admin']}><AdminDashboard /></PrivateRoute>} />
@@ -97,7 +101,9 @@ const App = () => (
           <Route path="/admin/staff" element={<PrivateRoute allowedRoles={['Admin']}><StaffManagement /></PrivateRoute>} />
           <Route path="/admin/parts" element={<PrivateRoute allowedRoles={['Admin']}><PartsManagement /></PrivateRoute>} />
           <Route path="/admin/vendors" element={<PrivateRoute allowedRoles={['Admin']}><VendorManagement /></PrivateRoute>} />
+          <Route path="/admin/vendors/:id" element={<PrivateRoute allowedRoles={['Admin']}><VendorDetail /></PrivateRoute>} />
           <Route path="/admin/purchase-invoices" element={<PrivateRoute allowedRoles={['Admin']}><PurchaseInvoices /></PrivateRoute>} />
+          <Route path="/admin/purchase-invoices/:id" element={<PrivateRoute allowedRoles={['Admin']}><PurchaseInvoiceDetail /></PrivateRoute>} />
           <Route path="/admin/notifications" element={<PrivateRoute allowedRoles={['Admin']}><Notifications /></PrivateRoute>} />
           <Route path="/admin/profile" element={<PrivateRoute allowedRoles={['Admin']}><UserProfile /></PrivateRoute>} />
           <Route path="/admin/appointments" element={<PrivateRoute allowedRoles={['Admin']}><AdminAppointments /></PrivateRoute>} />

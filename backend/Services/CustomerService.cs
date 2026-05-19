@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using VehicleParts.Data;
@@ -15,11 +18,13 @@ namespace VehicleParts.Services
     {
         private readonly ICustomerRepository _customerRepository;
         private readonly IServiceProvider _serviceProvider;
+        private readonly IWebHostEnvironment _environment;
 
-        public CustomerService(ICustomerRepository customerRepository, IServiceProvider serviceProvider)
+        public CustomerService(ICustomerRepository customerRepository, IServiceProvider serviceProvider, IWebHostEnvironment environment)
         {
             _customerRepository = customerRepository;
             _serviceProvider = serviceProvider;
+            _environment = environment;
         }
         
         private AppDbContext GetDb() => _serviceProvider.GetRequiredService<AppDbContext>();
@@ -207,7 +212,8 @@ namespace VehicleParts.Services
             }
             else if (!string.IsNullOrWhiteSpace(phone))
             {
-                customersQuery = customersQuery.Where(c => c.Phone == phone);
+                var loweredPhone = phone.ToLower();
+                customersQuery = customersQuery.Where(c => (c.Phone ?? string.Empty).ToLower().Contains(loweredPhone));
             }
             else if (customerId.HasValue)
             {
@@ -349,6 +355,38 @@ namespace VehicleParts.Services
             return true;
         }
 
+        public async Task<VehicleDto?> UpdateVehicle(int customerId, int vehicleId, CreateVehicleDto dto)
+        {
+            var db = GetDb();
+            var vehicle = await db.Vehicles.FirstOrDefaultAsync(v => v.Id == vehicleId && v.CustomerId == customerId);
+            if (vehicle == null) return null;
+
+            // If vehicle number changes, ensure no duplicate
+            if (!string.Equals(vehicle.VehicleNumber, dto.VehicleNumber, System.StringComparison.OrdinalIgnoreCase))
+            {
+                var exists = await db.Vehicles.AnyAsync(v => v.VehicleNumber.ToLower() == dto.VehicleNumber.ToLower() && v.Id != vehicleId);
+                if (exists) throw new Exception("Vehicle number already exists.");
+            }
+
+            vehicle.Make = dto.Make;
+            vehicle.Model = dto.Model;
+            vehicle.Year = dto.Year;
+            vehicle.VehicleNumber = dto.VehicleNumber;
+
+            await db.SaveChangesAsync();
+
+            return new VehicleDto
+            {
+                Id = vehicle.Id,
+                CustomerId = vehicle.CustomerId,
+                Make = vehicle.Make,
+                Model = vehicle.Model,
+                Year = vehicle.Year,
+                VehicleNumber = vehicle.VehicleNumber,
+                CreatedAt = vehicle.CreatedAt
+            };
+        }
+
         public async Task<object> GetPurchaseHistory(int customerId)
         {
             var db = GetDb();
@@ -396,9 +434,35 @@ namespace VehicleParts.Services
             return appointments;
         }
 
+        public async Task<CustomerWithVehicleDto?> UpdateCustomerProfileImage(int customerId, IFormFile file)
+        {
+            var db = GetDb();
+            var customer = await _customerRepository.GetByIdAsync(customerId);
+            if (customer == null)
+            {
+                return null;
+            }
+
+            var user = await db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == customer.Email.ToLower());
+            if (user == null)
+            {
+                throw new Exception("Linked user account not found for customer.");
+            }
+
+            user.ImageUrl = await SaveProfileImageAsync(file);
+            await db.SaveChangesAsync();
+
+            return await BuildCustomerWithVehicle(customer);
+        }
+
         private async Task<CustomerWithVehicleDto> BuildCustomerWithVehicle(Models.Customer customer)
         {
             var db = GetDb();
+            var userImageUrl = await db.Users
+                .Where(u => u.Email.ToLower() == customer.Email.ToLower())
+                .Select(u => u.ImageUrl)
+                .FirstOrDefaultAsync() ?? string.Empty;
+
             return new CustomerWithVehicleDto
             {
                 Id = customer.Id,
@@ -406,6 +470,7 @@ namespace VehicleParts.Services
                 Phone = customer.Phone,
                 Email = customer.Email,
                 Address = customer.Address,
+                ImageUrl = userImageUrl,
                 CreditBalance = customer.CreditBalance,
                 CreatedAt = customer.CreatedAt,
                 RegisteredByStaffId = customer.RegisteredByStaffId,
@@ -420,6 +485,30 @@ namespace VehicleParts.Services
                     CreatedAt = v.CreatedAt
                 }).ToListAsync()
             };
+        }
+
+        private async Task<string> SaveProfileImageAsync(IFormFile file)
+        {
+            var webRootPath = string.IsNullOrWhiteSpace(_environment.WebRootPath)
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot")
+                : _environment.WebRootPath;
+
+            var uploadsDirectory = Path.Combine(webRootPath, "uploads", "profile-images");
+            Directory.CreateDirectory(uploadsDirectory);
+
+            var fileExtension = Path.GetExtension(file.FileName);
+            if (string.IsNullOrWhiteSpace(fileExtension))
+            {
+                fileExtension = ".png";
+            }
+
+            var fileName = $"{Guid.NewGuid():N}{fileExtension}";
+            var filePath = Path.Combine(uploadsDirectory, fileName);
+
+            await using var stream = File.Create(filePath);
+            await file.CopyToAsync(stream);
+
+            return $"/uploads/profile-images/{fileName}";
         }
     }
 }

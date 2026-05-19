@@ -146,6 +146,9 @@ namespace VehicleParts.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("EmailVerified")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasColumnType("text");
@@ -271,7 +274,12 @@ namespace VehicleParts.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Notifications");
                 });
@@ -318,6 +326,10 @@ namespace VehicleParts.Migrations
                     b.Property<int>("VendorId")
                         .HasColumnType("integer");
 
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
                     b.HasKey("Id");
 
                     b.HasIndex("VendorId");
@@ -733,6 +745,15 @@ namespace VehicleParts.Migrations
                     b.Navigation("Invoice");
 
                     b.Navigation("Part");
+                });
+
+            modelBuilder.Entity("VehicleParts.Models.Notification", b =>
+                {
+                    b.HasOne("VehicleParts.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("VehicleParts.Models.Part", b =>

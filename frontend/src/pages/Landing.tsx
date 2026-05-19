@@ -48,12 +48,12 @@ const Landing: React.FC = () => {
       <nav className="fixed top-0 w-full z-50 glass border-b border-border">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-radius-md bg-primary flex items-center justify-center shadow-lg shadow-primary/30 transition-transform group-hover:scale-110">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style={{ background: '#FF5A1F', boxShadow: '0 4px 16px rgba(255,90,31,0.35)' }}>
               <Car className="text-white" size={24} strokeWidth={2.5} />
             </div>
             <div className="flex flex-col">
               <span className="text-xl font-bold tracking-tight leading-none">
-                VEHICLE<span className="text-primary">PARTS</span>
+                VEHICLE<span style={{ color: '#FF5A1F' }}>PARTS</span>
               </span>
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Management</span>
             </div>
@@ -129,7 +129,7 @@ const Landing: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-[13px] font-bold mb-8 border border-primary/20"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-bold mb-8" style={{ background: 'rgba(255,90,31,0.10)', color: '#FF5A1F', border: '1px solid rgba(255,90,31,0.20)' }}
             >
               <Zap size={16} className="animate-pulse" />
               <span className="uppercase tracking-wider">Next-Gen Inventory Solutions</span>
@@ -210,11 +210,11 @@ const Landing: React.FC = () => {
             className="relative"
           >
             <div className="absolute inset-0 bg-primary/20 rounded-radius-xl blur-3xl -z-10 translate-x-10 translate-y-10 opacity-30" />
-            <div className="relative rounded-radius-xl overflow-hidden shadow-elevated border border-white/20 p-2 bg-white/10 backdrop-blur-sm">
+            <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/20 p-2 bg-white/10 backdrop-blur-sm">
               <img 
-                src="/automotive_dashboard_hero_1778863978213.png" 
+                src="/automotive_dashboard_hero_1778863978213.png"
                 alt="Dashboard Preview" 
-                className="rounded-radius-lg w-full h-auto shadow-2xl transition-transform duration-700 hover:scale-[1.02]"
+                className="rounded-xl w-full h-auto shadow-2xl transition-transform duration-700 hover:scale-[1.02]"
               />
               
               {/* Floating Element 1 */}
@@ -311,39 +311,48 @@ const Landing: React.FC = () => {
       {/* Solutions Section */}
       <section id="solutions" className="py-32 bg-slate-950 text-white relative overflow-hidden">
         {/* Background Decor */}
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/10 rounded-full blur-[150px] -z-0 translate-x-1/2 -translate-y-1/2" />
+        <div className="absolute top-0 right-0 w-[800px] h-[800px] rounded-full blur-[150px] -z-0 translate-x-1/2 -translate-y-1/2" style={{ background: 'rgba(255,90,31,0.08)' }} />
         
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           <div className="grid lg:grid-cols-2 gap-20 items-center">
             <motion.div {...(fadeIn as any)}>
               <h2 className="text-4xl lg:text-5xl font-bold mb-8 tracking-tight leading-tight">
-                A System Built for <br/> <span className="text-primary italic">Every Workflow.</span>
+                A System Built for <br/> <span style={{ color: '#FF5A1F' }} className="italic">Every Workflow.</span>
               </h2>
               
-              <div className="space-y-6">
+              <div className="space-y-5">
                 {[
-                  { role: 'Administrators', desc: 'Full control over finances, staff performance, and global inventory strategy.', icon: ShieldCheck },
-                  { role: 'Service Staff', desc: 'Fast-track workflows for point-of-sale, stock entry, and customer intake.', icon: Zap },
-                  { role: 'Customers', desc: 'Self-service portal for history tracking, appointments, and requests.', icon: UserCircle }
+                  { role: 'Administrators', desc: 'Full control over finances, staff performance, and global inventory strategy.', icon: ShieldCheck, features: ['Financial Reports', 'Staff Management', 'Vendor Control'], color: '#FF5A1F', glow: 'rgba(255,90,31,0.15)', badge: 'Admin' },
+                  { role: 'Service Staff', desc: 'Fast-track workflows for point-of-sale, stock entry, and customer intake.', icon: Zap, features: ['Quick Invoicing', 'Customer Lookup', 'Sales History'], color: '#3B82F6', glow: 'rgba(59,130,246,0.15)', badge: 'Staff' },
+                  { role: 'Customers', desc: 'Self-service portal for history tracking, appointments, and requests.', icon: UserCircle, features: ['Order History', 'Book Appointments', 'Part Requests'], color: '#10B981', glow: 'rgba(16,185,129,0.15)', badge: 'Customer' }
                 ].map((item, i) => (
-                  <div key={i} className="flex gap-5 p-6 rounded-radius-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-all duration-300 group">
-                    <div className="w-14 h-14 rounded-radius-md bg-primary/20 text-primary flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                      <item.icon size={26} />
+                  <div key={i} className="flex gap-5 p-6 rounded-2xl bg-white/5 hover:bg-white/10 transition-all duration-300 group border border-white/5" style={{ borderLeft: `3px solid ${item.color}` }}>
+                    <div className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform" style={{ background: item.glow }}>
+                      <item.icon size={26} style={{ color: item.color }} />
                     </div>
-                    <div>
-                      <h4 className="text-xl font-bold mb-1">{item.role}</h4>
-                      <p className="text-white/60 font-medium leading-relaxed">{item.desc}</p>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h4 className="text-xl font-bold">{item.role}</h4>
+                        <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full" style={{ background: item.glow, color: item.color }}>{item.badge}</span>
+                      </div>
+                      <p className="text-white/60 font-medium leading-relaxed mb-3">{item.desc}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {item.features.map(f => (
+                          <span key={f} className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/5 border border-white/10" style={{ color: item.color }}>{f}</span>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
             </motion.div>
 
+            {/* Role Dashboard Previews */}
             <motion.div 
               initial={{ opacity: 0, scale: 0.9 }}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
-              className="relative rounded-radius-xl overflow-hidden shadow-2xl border border-white/10 bg-white/5 backdrop-blur-md p-2"
+              className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-white/5 backdrop-blur-md p-2"
             >
               <div className="bg-black/40 p-4 flex items-center justify-between">
                 <div className="flex gap-1.5">
@@ -351,16 +360,50 @@ const Landing: React.FC = () => {
                   <div className="w-3 h-3 rounded-full bg-yellow-500/50" />
                   <div className="w-3 h-3 rounded-full bg-green-500/50" />
                 </div>
-                <span className="text-[10px] font-bold text-white/30 uppercase tracking-[0.2em]">Management Interface</span>
+                <span className="text-[10px] font-bold text-white/30 uppercase tracking-[0.2em]">Role Dashboards</span>
               </div>
-              <div className="aspect-[16/10] bg-slate-900 p-8 flex flex-col gap-6">
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="h-32 rounded-radius-md bg-white/5 border border-white/5 animate-pulse" />
-                  <div className="h-32 rounded-radius-md bg-white/5 border border-white/5 animate-pulse" />
+              <div className="bg-slate-900 p-6 flex flex-col gap-4">
+                {/* Admin */}
+                <div className="rounded-xl p-4" style={{ background: 'rgba(255,90,31,0.07)', border: '1px solid rgba(255,90,31,0.2)' }}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: 'rgba(255,90,31,0.25)' }}>
+                      <ShieldCheck size={14} style={{ color: '#FF5A1F' }} />
+                    </div>
+                    <span className="text-xs font-bold" style={{ color: '#FF5A1F' }}>Admin Portal</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['Revenue', 'Stock', 'Staff'].map(l => (
+                      <div key={l} className="h-9 rounded-lg flex items-center justify-center text-[10px] font-bold text-white/40" style={{ background: 'rgba(255,90,31,0.10)' }}>{l}</div>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex-1 rounded-radius-md bg-white/5 border border-white/5 p-6 flex flex-col gap-4 animate-pulse">
-                  <div className="h-4 w-1/3 rounded-full bg-white/10" />
-                  <div className="h-full w-full rounded-radius-sm bg-white/5" />
+                {/* Staff */}
+                <div className="rounded-xl p-4" style={{ background: 'rgba(59,130,246,0.07)', border: '1px solid rgba(59,130,246,0.2)' }}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: 'rgba(59,130,246,0.25)' }}>
+                      <Zap size={14} style={{ color: '#3B82F6' }} />
+                    </div>
+                    <span className="text-xs font-bold" style={{ color: '#3B82F6' }}>Staff Portal</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['Invoices', 'Customers', 'Reports'].map(l => (
+                      <div key={l} className="h-9 rounded-lg flex items-center justify-center text-[10px] font-bold text-white/40" style={{ background: 'rgba(59,130,246,0.10)' }}>{l}</div>
+                    ))}
+                  </div>
+                </div>
+                {/* Customer */}
+                <div className="rounded-xl p-4" style={{ background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.2)' }}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: 'rgba(16,185,129,0.25)' }}>
+                      <UserCircle size={14} style={{ color: '#10B981' }} />
+                    </div>
+                    <span className="text-xs font-bold" style={{ color: '#10B981' }}>Customer Portal</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['Orders', 'Bookings', 'Requests'].map(l => (
+                      <div key={l} className="h-9 rounded-lg flex items-center justify-center text-[10px] font-bold text-white/40" style={{ background: 'rgba(16,185,129,0.10)' }}>{l}</div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -447,10 +490,10 @@ const Landing: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-16 mb-20">
             <div className="col-span-2">
               <div className="flex items-center gap-3 mb-8">
-                <div className="w-10 h-10 rounded-radius-md bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: '#FF5A1F', boxShadow: '0 4px 12px rgba(255,90,31,0.25)' }}>
                   <Car className="text-white" size={24} />
                 </div>
-                <span className="text-2xl font-bold tracking-tight">VEHICLE<span className="text-primary">PARTS</span></span>
+                <span className="text-2xl font-bold tracking-tight">VEHICLE<span style={{ color: '#FF5A1F' }}>PARTS</span></span>
               </div>
               <p className="text-muted-foreground font-medium leading-relaxed max-w-sm mb-10 text-lg">
                 The global standard in high-performance automotive inventory and operational management systems.

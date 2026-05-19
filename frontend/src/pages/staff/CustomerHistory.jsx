@@ -76,13 +76,13 @@ export default function CustomerHistory() {
             <AlertCircle size={40} />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">{error || 'Customer Not Found'}</h2>
-          <button className="vps-button-secondary mt-4" onClick={() => navigate(-1)}>Go Back</button>
+          <button className="btn-secondary mt-4" onClick={() => navigate(-1)}>Go Back</button>
         </div>
       </StaffLayout>
     );
   }
 
-  const { customer, vehicles = [], invoices = [] } = data;
+  const { customer, vehicles = [], invoices = [], appointments = [], creditBalance = 0 } = data;
   const totalSpent = invoices.reduce((s, i) => s + i.finalAmount, 0);
 
   const tableColumns = [
@@ -172,6 +172,12 @@ export default function CustomerHistory() {
                     <Phone size={12} className="text-primary" /> {customer.phone}
                   </span>
                 </div>
+                {creditBalance > 0 && (
+                  <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-danger/10 text-danger border border-danger/20">
+                    <AlertCircle size={14} />
+                    <span className="text-xs font-bold uppercase tracking-widest">Outstanding Credit: Rs {creditBalance.toLocaleString()}</span>
+                  </div>
+                )}
               </div>
             </div>
           </Card>
@@ -248,17 +254,48 @@ export default function CustomerHistory() {
               </div>
             </div>
 
+            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <h3 className="text-lg font-bold text-foreground">Appointments</h3>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Scheduled visits</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {appointments.map((a, i) => (
+                  <div key={i} className="flex items-center gap-3 bg-muted p-3 rounded-xl border border-border">
+                    <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                      <Clock size={18} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-foreground truncate">{new Date(a.appointmentDate).toLocaleDateString()}</p>
+                      <p className="text-[10px] font-bold text-muted-foreground">{a.reason || 'Service'}</p>
+                    </div>
+                    <Badge variant={a.status === 'Completed' ? 'success' : a.status === 'Cancelled' ? 'danger' : 'warning'} className="font-mono text-[10px] uppercase">
+                      {a.status}
+                    </Badge>
+                  </div>
+                ))}
+                {appointments.length === 0 && (
+                  <div className="text-center py-4 bg-muted rounded-xl border border-border">
+                    <p className="text-xs text-muted-foreground italic">No appointments logged.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
             <div className="bg-primary/5 border border-primary/20 p-6 rounded-2xl">
               <h4 className="text-[10px] font-bold text-primary uppercase tracking-widest mb-4">Quick Actions</h4>
               <div className="space-y-3">
                 <button 
-                  className="vps-button-primary w-full justify-center flex items-center gap-2"
+                  className="btn-primary w-full justify-center flex items-center gap-2"
                   onClick={() => navigate('/staff/create-invoice')}
                 >
                   <Receipt size={16} /> Create Invoice
                 </button>
                 <button 
-                  className="vps-button-secondary w-full justify-center flex items-center gap-2"
+                  className="btn-secondary w-full justify-center flex items-center gap-2"
                 >
                   <Mail size={16} /> Contact Client
                 </button>

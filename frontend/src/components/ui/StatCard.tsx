@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, animate } from 'framer-motion';
-import { LucideIcon, TrendingUp, TrendingDown } from 'lucide-react';
+import { LucideIcon } from 'lucide-react';
 
 interface StatCardProps {
   title: string;
@@ -8,11 +8,6 @@ interface StatCardProps {
   icon: LucideIcon;
   prefix?: string;
   suffix?: string;
-  trend?: {
-    value: number | string;
-    isUp?: boolean;
-    isPositive?: boolean;
-  };
   color?: 'primary' | 'destructive' | 'success' | 'info';
   description?: string;
 }
@@ -23,7 +18,6 @@ const StatCard: React.FC<StatCardProps> = ({
   icon: Icon, 
   prefix = '', 
   suffix = '', 
-  trend,
   color = 'primary',
   description
 }) => {
@@ -93,17 +87,6 @@ const StatCard: React.FC<StatCardProps> = ({
             {displayValue.toLocaleString()}
             <span className="text-muted-foreground text-sm font-medium ml-1">{suffix}</span>
           </h3>
-          
-          {trend && (
-            <div className={`flex items-center gap-1 mb-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-              (trend.isUp !== undefined ? trend.isUp : trend.isPositive) 
-              ? 'text-success bg-success/10' 
-              : 'text-destructive bg-destructive/10'
-            }`}>
-              {(trend.isUp !== undefined ? trend.isUp : trend.isPositive) ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
-              {trend.value}{typeof trend.value === 'number' ? '%' : ''}
-            </div>
-          )}
         </div>
       </div>
 

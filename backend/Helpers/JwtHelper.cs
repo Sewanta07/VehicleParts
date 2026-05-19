@@ -13,10 +13,15 @@ namespace VehicleParts.Helpers
         private readonly IConfiguration _config;
         public JwtHelper(IConfiguration config) => _config = config;
 
+        private static string BuildSigningKey(IConfigurationSection jwtSettings)
+        {
+            return jwtSettings["SecretKey"] ?? jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
+        }
+
         public string GenerateToken(VehicleParts.Models.User user, int? customerId = null)
         {
             var jwtSettings = _config.GetSection("JwtSettings");
-            var signingKey = jwtSettings["SecretKey"] ?? jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
+            var signingKey = BuildSigningKey(jwtSettings);
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
             var expiresInMinutes = double.Parse(jwtSettings["ExpiryMinutes"] ?? jwtSettings["ExpiresInMinutes"] ?? "1440");
@@ -47,10 +52,36 @@ namespace VehicleParts.Helpers
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
+        public string GenerateActionToken(string purpose, int userId, string email, TimeSpan? lifetime = null)
+        {
+            var jwtSettings = _config.GetSection("JwtSettings");
+            var signingKey = BuildSigningKey(jwtSettings);
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(ClaimTypes.Email, email),
+                new Claim("purpose", purpose),
+                new Claim("action", purpose)
+            };
+
+            var token = new JwtSecurityToken(
+                issuer: jwtSettings["Issuer"],
+                audience: jwtSettings["Audience"],
+                claims: claims,
+                expires: DateTime.UtcNow.Add(lifetime ?? TimeSpan.FromHours(2)),
+                signingCredentials: creds
+            );
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
         public ClaimsPrincipal? ValidateToken(string token)
         {
             var jwtSettings = _config.GetSection("JwtSettings");
-            var signingKey = jwtSettings["Secret"] ?? jwtSettings["Key"] ?? string.Empty;
+            var signingKey = BuildSigningKey(jwtSettings);
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
             var tokenHandler = new JwtSecurityTokenHandler();
             try

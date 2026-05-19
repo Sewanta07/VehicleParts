@@ -35,7 +35,8 @@ namespace VehicleParts.Services
 
         public async Task<List<HighSpenderDto>> GetHighSpendersAsync()
         {
-            return await _db.Customers
+            var customers = await _db.Customers.Include(c => c.Invoices).ToListAsync();
+            return customers
                 .OrderByDescending(c => c.Invoices.Sum(i => i.FinalAmount))
                 .Take(20)
                 .Select(c => new HighSpenderDto
@@ -45,15 +46,16 @@ namespace VehicleParts.Services
                     Phone = c.Phone,
                     TotalSpent = c.Invoices.Sum(i => i.FinalAmount),
                     TotalInvoices = c.Invoices.Count
-                }).ToListAsync();
+                }).ToList();
         }
 
         public async Task<List<PendingCreditDto>> GetPendingCreditsAsync()
         {
             var oneMonthAgo = DateTime.UtcNow.AddMonths(-1);
-            return await _db.Customers
-                .Where(c => c.CreditBalance > 0 &&
-                    c.Invoices.Any(i => i.IsCredit && !i.IsPaid && i.Date < oneMonthAgo))
+            var customers = await _db.Customers.Include(c => c.Invoices).Where(c => c.CreditBalance > 0).ToListAsync();
+            
+            return customers
+                .Where(c => c.Invoices.Any(i => i.IsCredit && !i.IsPaid && i.Date < oneMonthAgo))
                 .Select(c => new PendingCreditDto
                 {
                     CustomerId = c.Id,
@@ -61,11 +63,9 @@ namespace VehicleParts.Services
                     Phone = c.Phone,
                     Email = c.Email,
                     CreditBalance = c.CreditBalance,
-                    OldestUnpaidInvoiceDate = c.Invoices
-                        .Where(i => i.IsCredit && !i.IsPaid).Min(i => i.Date),
-                    DaysOverdue = (int)(DateTime.UtcNow -
-                        c.Invoices.Where(i => i.IsCredit && !i.IsPaid).Min(i => i.Date)).TotalDays
-                }).ToListAsync();
+                    OldestUnpaidInvoiceDate = c.Invoices.Where(i => i.IsCredit && !i.IsPaid).Min(i => i.Date),
+                    DaysOverdue = (int)(DateTime.UtcNow - c.Invoices.Where(i => i.IsCredit && !i.IsPaid).Min(i => i.Date)).TotalDays
+                }).ToList();
         }
     }
 }

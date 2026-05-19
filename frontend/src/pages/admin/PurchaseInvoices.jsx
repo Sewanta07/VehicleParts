@@ -5,6 +5,7 @@ import {
   AlertCircle, Search, TrendingDown, ShoppingBag, Calendar, X, PlusCircle, ShieldCheck, ChevronRight 
 } from 'lucide-react';
 import AdminLayout from '../../components/AdminLayout';
+import { useNavigate } from 'react-router-dom';
 import { createPurchaseInvoice, getParts, getPurchaseInvoices, getVendors } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import Card from '../../components/ui/Card';
@@ -17,6 +18,7 @@ const emptyItem = { partId: '', quantity: 1, unitPrice: 0 };
 
 export default function PurchaseInvoices() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [invoices, setInvoices] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [parts, setParts] = useState([]);
@@ -116,10 +118,10 @@ export default function PurchaseInvoices() {
       accessorKey: 'id',
       cell: (row) => (
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-surface-2 flex items-center justify-center text-text-muted">
+          <div className="w-8 h-8 rounded bg-muted flex items-center justify-center text-muted-foreground">
             <ShoppingBag size={14} />
           </div>
-          <span className="font-mono text-sm font-bold text-white">PUR-{row.id}</span>
+          <span className="font-mono text-sm font-bold text-foreground">PUR-{row.id}</span>
         </div>
       ) 
     },
@@ -128,8 +130,8 @@ export default function PurchaseInvoices() {
       accessorKey: 'vendorName',
       cell: (row) => (
         <div className="flex flex-col">
-          <span className="font-bold text-white">{row.vendor?.name || row.vendorName || 'Unspecified'}</span>
-          <span className="text-[10px] text-text-muted font-bold uppercase tracking-widest flex items-center gap-1 mt-0.5">
+          <span className="font-bold text-foreground">{row.vendor?.name || row.vendorName || 'Unspecified'}</span>
+          <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest flex items-center gap-1 mt-0.5">
             <Truck size={10} /> Supplier
           </span>
         </div>
@@ -139,7 +141,7 @@ export default function PurchaseInvoices() {
       header: 'Purchase Date', 
       accessorKey: 'date',
       cell: (row) => (
-        <div className="flex items-center gap-2 text-sm text-text-muted">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Calendar size={14} />
           {new Date(row.purchaseDate || row.date || row.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
         </div>
@@ -154,7 +156,7 @@ export default function PurchaseInvoices() {
       header: 'Total Cost', 
       accessorKey: 'totalAmount',
       cell: (row) => (
-        <span className="font-mono text-white font-bold">
+        <span className="font-mono text-foreground font-bold">
           Rs {Number(row.totalAmount || 0).toLocaleString()}
         </span>
       ) 
@@ -166,8 +168,13 @@ export default function PurchaseInvoices() {
     }
   ];
 
+  const parseSafe = (val) => {
+    const p = parseFloat(val);
+    return isNaN(p) ? 0 : p;
+  };
+
   const stats = [
-    { title: 'Total Procurement', value: invoices.reduce((s, i) => s + (i.totalAmount || 0), 0).toLocaleString(), prefix: 'Rs ', icon: TrendingDown },
+    { title: 'Total Procurement', value: invoices.reduce((s, i) => s + parseSafe(i.totalAmount ?? i.total ?? i.amount), 0), prefix: 'Rs ', icon: TrendingDown },
     { title: 'Stock Invoices', value: invoices.length, icon: FileText },
     { title: 'Active Suppliers', value: vendors.length, icon: Truck },
     { title: 'SKU Varieties', value: parts.length, icon: Package }
@@ -179,12 +186,13 @@ export default function PurchaseInvoices() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-display font-bold text-white tracking-tight">Purchase Invoices</h1>
-            <p className="text-text-muted mt-1">Manage vendor procurements and inbound stock.</p>
+            <h1 className="text-3xl font-bold text-foreground tracking-tight">Purchase Invoices</h1>
+            <p className="text-muted-foreground mt-1">Manage vendor procurements and inbound stock.</p>
           </div>
           <button 
             onClick={() => setShowCreate(true)}
-            className="vps-button-primary flex items-center gap-2 w-full sm:w-auto justify-center"
+            className="flex items-center gap-2 w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl font-semibold text-white transition-all"
+            style={{ background: '#FF5A1F' }}
           >
             <Plus size={18} /> Authorize Purchase
           </button>
@@ -205,9 +213,9 @@ export default function PurchaseInvoices() {
         </div>
 
         {/* Table Section */}
-        <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+        <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+            <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
               Procurement History <Badge>{invoices.length}</Badge>
             </h3>
             <div className="relative w-64">
@@ -217,7 +225,7 @@ export default function PurchaseInvoices() {
                 placeholder="Search history..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 py-2 text-sm bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                className="w-full pl-9 py-2 text-sm bg-muted border border-border rounded-xl focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all outline-none text-foreground"
               />
             </div>
           </div>
@@ -226,6 +234,7 @@ export default function PurchaseInvoices() {
             data={filteredInvoices} 
             columns={tableColumns} 
             isLoading={loading}
+            onRowClick={(row) => navigate(`/admin/purchase-invoices/${row.id}`)}
           />
         </div>
       </div>
@@ -241,9 +250,9 @@ export default function PurchaseInvoices() {
           <div>
             <p className="text-sm text-text-muted">Record incoming stock from a supplier.</p>
           </div>
-          <div className="text-right bg-surface-2 px-4 py-2 rounded-xl border border-border">
-            <p className="text-[10px] font-black text-text-muted uppercase tracking-widest mb-1">Total Valuation</p>
-            <p className="text-2xl font-mono font-bold text-brand leading-none">Rs {total.toLocaleString()}</p>
+          <div className="text-right bg-muted px-4 py-2 rounded-xl border border-border">
+            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">Total Valuation</p>
+            <p className="text-2xl font-mono font-bold leading-none" style={{ color: '#FF5A1F' }}>Rs {total.toLocaleString()}</p>
           </div>
         </div>
 
@@ -257,7 +266,7 @@ export default function PurchaseInvoices() {
                   value={form.vendorId} 
                   onChange={(e) => setForm((prev) => ({ ...prev, vendorId: e.target.value }))} 
                   required
-                  className="w-full pl-10 py-2.5 text-sm bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none appearance-none"
+                  className="w-full pl-10 py-2.5 text-sm bg-card border border-border rounded-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none appearance-none"
                 >
                   <option value="">Select global vendor...</option>
                   {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
@@ -274,7 +283,7 @@ export default function PurchaseInvoices() {
                   value={form.notes}
                   onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
                   placeholder="e.g. Bulk order, fragile handling..."
-                  className="w-full pl-10 py-2.5 text-sm bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                  className="w-full pl-10 py-2.5 text-sm bg-card border border-border rounded-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                 />
               </div>
             </div>
@@ -288,19 +297,16 @@ export default function PurchaseInvoices() {
 
             <div className="space-y-3 max-h-[40vh] overflow-y-auto pr-2">
               {form.items.map((item, idx) => (
-                <div 
-                  key={idx}
-                  className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-surface-2 p-4 rounded-xl border border-border group"
-                >
+                <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-card border border-border p-4 rounded-xl group">
                   <div className="md:col-span-5">
-                    <label className="block text-[10px] font-bold text-text-muted uppercase tracking-widest mb-1.5">SKU Selection</label>
+                    <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">SKU Selection</label>
                     <div className="relative">
                       <Package className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" size={14} />
                       <select 
                         value={item.partId} 
                         onChange={(e) => onPartChange(idx, e.target.value)} 
                         required
-                        className="w-full pl-9 py-2 text-xs bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none appearance-none"
+                        className="w-full pl-9 py-2 text-xs bg-card border border-border rounded-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none appearance-none"
                       >
                         <option value="">Select SKU...</option>
                         {parts.map((p) => (
@@ -312,18 +318,18 @@ export default function PurchaseInvoices() {
                     </div>
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-[10px] font-bold text-text-muted uppercase tracking-widest mb-1.5">Qty</label>
+                    <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Qty</label>
                     <input 
                       type="number" 
                       min={1} 
                       value={item.quantity} 
                       onChange={(e) => updateItem(idx, { quantity: Number(e.target.value) })} 
                       required
-                      className="w-full py-2 text-xs font-mono text-center bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                      className="w-full py-2 text-xs font-mono text-center bg-card border border-border rounded-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                     />
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-[10px] font-bold text-text-muted uppercase tracking-widest mb-1.5">Unit Cost</label>
+                    <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Unit Cost</label>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs">Rs</span>
                       <input 
@@ -333,13 +339,13 @@ export default function PurchaseInvoices() {
                         value={item.unitPrice} 
                         onChange={(e) => updateItem(idx, { unitPrice: Number(e.target.value) })} 
                         required
-                        className="w-full pl-8 py-2 text-xs font-mono bg-card border border-border rounded-radius-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                        className="w-full pl-8 py-2 text-xs font-mono bg-card border border-border rounded-md focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                       />
                     </div>
                   </div>
                   <div className="md:col-span-2 pb-2">
-                    <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-1">Extended</p>
-                    <p className="text-sm font-mono font-bold text-white leading-none">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Extended</p>
+                    <p className="text-sm font-mono font-bold text-foreground leading-none">
                       Rs {lineSubtotals[idx].toLocaleString()}
                     </p>
                   </div>
@@ -360,7 +366,7 @@ export default function PurchaseInvoices() {
             <button 
               type="button" 
               onClick={addItem}
-              className="w-full py-3 border-2 border-dashed border-border rounded-xl text-sm font-bold text-text-muted hover:text-brand hover:border-brand/50 hover:bg-brand/5 transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3 border-2 border-dashed border-border rounded-xl text-sm font-bold text-muted-foreground hover:text-orange-500 hover:border-orange-500/50 hover:bg-orange-500/5 transition-colors flex items-center justify-center gap-2"
             >
               <PlusCircle size={18} /> Append Line Item
             </button>
@@ -374,14 +380,15 @@ export default function PurchaseInvoices() {
               <button 
                 type="button" 
                 onClick={() => setShowCreate(false)}
-                className="px-4 py-2 border border-border rounded-radius-md text-foreground hover:bg-muted font-medium transition-all flex-1 sm:flex-none"
+                className="px-4 py-2 border border-border rounded-md text-foreground hover:bg-muted font-medium transition-all flex-1 sm:flex-none"
               >
                 Abort
               </button>
               <button 
                 type="submit" 
                 disabled={saving || !form.vendorId || form.items.length === 0 || vendors.length === 0}
-                className="bg-primary text-primary-foreground px-4 py-2 rounded-radius-md hover:bg-primary/90 font-medium transition-all flex-1 sm:flex-none flex items-center justify-center gap-2"
+                className="px-4 py-2 rounded-xl font-medium transition-all flex-1 sm:flex-none flex items-center justify-center gap-2 text-white disabled:opacity-50"
+                style={{ background: '#FF5A1F' }}
               >
                 {saving ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

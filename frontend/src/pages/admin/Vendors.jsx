@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Truck, UserPlus, Search, Mail, Phone, MapPin, User, Edit3, Trash2, 
@@ -17,6 +18,7 @@ import Input from '../../components/ui/Input';
 
 export default function Vendors() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [vendors, setVendors] = useState([]);
   const [search, setSearch] = useState('');
   
@@ -154,14 +156,14 @@ export default function Vendors() {
       cell: (row) => (
         <div className="flex items-center gap-2">
           <button 
-            onClick={() => startEdit(row)}
+            onClick={(e) => { e.stopPropagation(); startEdit(row); }}
             className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             title="Update Details"
           >
             <Edit3 size={16} />
           </button>
           <button 
-            onClick={() => confirmDelete(row.id)}
+            onClick={(e) => { e.stopPropagation(); confirmDelete(row.id); }}
             className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
             title="Terminate Relationship"
           >
@@ -233,6 +235,7 @@ export default function Vendors() {
               columns={tableColumns} 
               data={filtered} 
               isLoading={loading}
+              onRowClick={(row) => navigate(`/admin/vendors/${row.id}`)}
             />
           </div>
         </div>
@@ -295,14 +298,14 @@ export default function Vendors() {
             <button 
               type="button" 
               onClick={() => setShowModal(false)}
-              className="px-4 py-2 border border-border rounded-radius-md text-foreground hover:bg-muted font-medium transition-all flex-1"
+              className="px-4 py-2 border border-border rounded-md text-foreground hover:bg-muted font-medium transition-all flex-1"
             >
               Cancel
             </button>
             <button 
               type="submit" 
               disabled={loading}
-              className="bg-primary text-primary-foreground px-4 py-2 rounded-radius-md hover:bg-primary/90 font-medium transition-all flex-[2] flex items-center justify-center gap-2"
+              className="bg-primary text-primary-foreground px-4 py-2 rounded-md hover:bg-primary/90 font-medium transition-all flex-[2] flex items-center justify-center gap-2"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

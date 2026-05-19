@@ -57,36 +57,7 @@ export default function StaffDashboard() {
     load();
   }, []);
 
-  const quickActions = [
-    { 
-      label: 'Register Customer', 
-      desc: 'Add a new client to the system', 
-      path: '/staff/customers/new', 
-      icon: UserPlus,
-      color: 'primary'
-    },
-    { 
-      label: 'Create Invoice', 
-      desc: 'Process new sales transactions', 
-      path: '/staff/sales-invoices/new', 
-      icon: FileText,
-      color: 'success'
-    },
-    { 
-      label: 'Search Records', 
-      desc: 'Access global customer data', 
-      path: '/staff/customers/search', 
-      icon: Search,
-      color: 'info'
-    },
-    { 
-      label: 'Manage Bookings', 
-      desc: 'Oversee service appointments', 
-      path: '/staff/appointments', 
-      icon: Calendar,
-      color: 'primary'
-    }
-  ];
+  const quickActions = [];
 
   return (
     <StaffLayout>

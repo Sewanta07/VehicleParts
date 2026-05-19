@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import DataTable from '../../components/ui/DataTable';
+import { downloadCsv } from '../../utils/csv';
 
 export default function PurchaseHistory() {
   const { user } = useAuth();
@@ -64,50 +65,58 @@ export default function PurchaseHistory() {
   const handleExportCSV = () => {
     const dataToExport = activeTab === 'purchases' ? filteredInvoices : filteredAppointments;
     if (!dataToExport || dataToExport.length === 0) return;
-    
-    let csvRows = [];
+
     if (activeTab === 'purchases') {
-      csvRows.push(['Invoice ID', 'Date', 'Items', 'Total Amount', 'Status'].join(','));
-      dataToExport.forEach(row => {
-        const id = row.id;
-        const date = new Date(row.date || row.createdAt).toLocaleDateString();
-        const items = (row.items || []).map((item) => item.part?.name || item.partName || 'Component').join('; ');
-        const amount = row.finalAmount || 0;
-        const status = row.isPaid ? 'Paid' : 'Pending';
-        csvRows.push([id, `"${date}"`, `"${items}"`, amount, status].join(','));
+      downloadCsv({
+        filename: `${activeTab}-history.csv`,
+        title: 'Customer Purchase History',
+        metadata: [
+          ['Generated At', new Date().toLocaleString()],
+          ['Customer', user?.fullName || '']
+        ],
+        headers: ['Invoice ID', 'Date', 'Items', 'Total Amount', 'Status'],
+        rows: dataToExport.map(row => [
+          `INV-${row.id}`,
+          new Date(row.date || row.createdAt).toLocaleDateString(),
+          (row.items || []).map((item) => item.part?.name || item.partName || 'Component').join('; '),
+          row.finalAmount || 0,
+          row.isPaid ? 'Paid' : 'Pending'
+        ])
       });
-    } else if (activeTab === 'services') {
-      csvRows.push(['Appt ID', 'Date', 'Service Type', 'Status', 'Remarks'].join(','));
-      dataToExport.forEach(row => {
-        const id = row.id;
-        const date = new Date(row.appointmentDate).toLocaleDateString();
-        const service = row.serviceType;
-        const status = row.status;
-        const remarks = row.remarks || '';
-        csvRows.push([id, `"${date}"`, `"${service}"`, status, `"${remarks}"`].join(','));
-      });
-    } else {
-      csvRows.push(['Req ID', 'Date', 'Part Name', 'Quantity', 'Status', 'Remarks'].join(','));
-      dataToExport.forEach(row => {
-        const id = row.id;
-        const date = new Date(row.requestDate || row.createdAt).toLocaleDateString();
-        const partName = row.partName;
-        const qty = row.quantity;
-        const status = row.status;
-        const remarks = row.customerRemarks || '';
-        csvRows.push([id, `"${date}"`, `"${partName}"`, qty, status, `"${remarks}"`].join(','));
-      });
+      return;
     }
-    
-    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${activeTab}-history.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
+
+    if (activeTab === 'services') {
+      downloadCsv({
+        filename: `${activeTab}-history.csv`,
+        title: 'Customer Service History',
+        metadata: [['Generated At', new Date().toLocaleString()]],
+        headers: ['Appt ID', 'Date', 'Service Type', 'Status', 'Remarks'],
+        rows: dataToExport.map(row => [
+          `APT-${row.id}`,
+          new Date(row.appointmentDate).toLocaleDateString(),
+          row.serviceType,
+          row.status,
+          row.remarks || ''
+        ])
+      });
+      return;
+    }
+
+    downloadCsv({
+      filename: `${activeTab}-history.csv`,
+      title: 'Customer Part Request History',
+      metadata: [['Generated At', new Date().toLocaleString()]],
+      headers: ['Req ID', 'Date', 'Part Name', 'Quantity', 'Status', 'Remarks'],
+      rows: dataToExport.map(row => [
+        `REQ-${row.id}`,
+        new Date(row.requestDate || row.createdAt).toLocaleDateString(),
+        row.partName,
+        row.quantity,
+        row.status,
+        row.customerRemarks || ''
+      ])
+    });
   };
 
   const stats = [

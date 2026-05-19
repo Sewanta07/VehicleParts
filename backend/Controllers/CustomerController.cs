@@ -166,6 +166,7 @@ namespace VehicleParts.Controllers
                 }
 
                 var profile = await _customerService.GetCustomerById(customerId);
+                NormalizeProfileImageUrl(profile);
                 return profile == null ? NotFound() : Ok(profile);
             }
             catch (Exception ex)
@@ -188,6 +189,34 @@ namespace VehicleParts.Controllers
                 }
 
                 var updated = await _customerService.UpdateCustomer(customerId, dto);
+                return updated == null ? NotFound() : Ok(updated);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>Updates logged-in customer's profile image.</summary>
+        [HttpPut("me/profile-image")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> UpdateMyProfileImage([FromForm] UpdateCustomerImageDto dto)
+        {
+            try
+            {
+                if (dto.ProfileImage == null || dto.ProfileImage.Length == 0)
+                {
+                    return BadRequest(new { message = "ProfileImage file is required." });
+                }
+
+                var claimValue = User.FindFirstValue("customerId");
+                if (!int.TryParse(claimValue, out var customerId))
+                {
+                    return Unauthorized(new { message = "Invalid customer claim." });
+                }
+
+                var updated = await _customerService.UpdateCustomerProfileImage(customerId, dto.ProfileImage);
+                NormalizeProfileImageUrl(updated);
                 return updated == null ? NotFound() : Ok(updated);
             }
             catch (Exception ex)
@@ -280,6 +309,30 @@ namespace VehicleParts.Controllers
         }
 
         /// <summary>
+        /// Updates a logged in customer's vehicle.
+        /// </summary>
+        [HttpPut("me/vehicles/{vehicleId}")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> UpdateMyVehicle(int vehicleId, [FromBody] CreateVehicleDto dto)
+        {
+            try
+            {
+                var claimValue = User.FindFirstValue("customerId");
+                if (!int.TryParse(claimValue, out var customerId))
+                {
+                    return Unauthorized(new { message = "Invalid customer claim." });
+                }
+
+                var updated = await _customerService.UpdateVehicle(customerId, vehicleId, dto);
+                return updated == null ? NotFound() : Ok(updated);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
         /// Returns logged in customer purchase history with item details.
         /// </summary>
         [HttpGet("me/purchase-history")]
@@ -323,6 +376,16 @@ namespace VehicleParts.Controllers
             {
                 return StatusCode(500, new { message = ex.Message });
             }
+        }
+
+        private void NormalizeProfileImageUrl(CustomerWithVehicleDto? profile)
+        {
+            if (profile == null || string.IsNullOrWhiteSpace(profile.ImageUrl) || profile.ImageUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            profile.ImageUrl = $"{Request.Scheme}://{Request.Host}{profile.ImageUrl}";
         }
     }
 }
