@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import AdminLayout from '../../components/AdminLayout';
-import { getInvoices, getSummaryReport, getAllAppointments } from '../../services/api';
+import { getInvoices, getSummaryReport, getAllAppointments, getFinancialReport } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import StatCard from '../../components/ui/StatCard';
 import Badge from '../../components/ui/Badge';
@@ -21,8 +21,15 @@ export default function AdminDashboard() {
   const [summary, setSummary] = useState({ totalCustomers: 0, totalSales: 0, lowStockItems: [], lowStockCount: 0 });
   const [recentSales, setRecentSales] = useState([]);
   const [recentAppointments, setRecentAppointments] = useState([]);
+  const [graphType, setGraphType] = useState('daily');
+  const [graphDate, setGraphDate] = useState(new Date().toISOString().slice(0, 10));
+  const [graphMonth, setGraphMonth] = useState(new Date().getMonth() + 1);
+  const [graphYear, setGraphYear] = useState(new Date().getFullYear());
+  const [graphReport, setGraphReport] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [graphLoading, setGraphLoading] = useState(false);
   const [error, setError] = useState('');
+  const [graphError, setGraphError] = useState('');
 
   useEffect(() => {
     const load = async () => {
@@ -45,6 +52,27 @@ export default function AdminDashboard() {
     };
     load();
   }, []);
+
+  useEffect(() => {
+    const loadGraph = async () => {
+      try {
+        setGraphLoading(true);
+        setGraphError('');
+        const params = graphType === 'daily'
+          ? { type: 'daily', date: graphDate }
+          : { type: 'monthly', year: Number(graphYear), month: Number(graphMonth) };
+        const res = await getFinancialReport(params);
+        setGraphReport(res.data || null);
+      } catch {
+        setGraphReport(null);
+        setGraphError('Failed to load graph data.');
+      } finally {
+        setGraphLoading(false);
+      }
+    };
+
+    loadGraph();
+  }, [graphType, graphDate, graphMonth, graphYear]);
 
   const stats = [
     { 
@@ -71,25 +99,32 @@ export default function AdminDashboard() {
     },
     { 
       title: 'Daily Invoices', 
-      value: recentSales.length, 
+      value: graphReport?.totalInvoices ?? recentSales.length, 
       icon: FileText, 
       color: 'info',
-      description: 'New invoices generated in this cycle.'
+      description: graphType === 'daily' ? 'Invoices generated in the selected day.' : 'Invoices generated in the selected month.'
     }
   ];
 
-  const revenueData = recentSales.length > 0 
-    ? recentSales.map(sale => ({ 
-        date: new Date(sale.date || sale.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-        amount: Number(sale.finalAmount || 0)
-      })).reverse()
-    : [
-        { date: 'Jan', amount: 4000 },
-        { date: 'Feb', amount: 3000 },
-        { date: 'Mar', amount: 5000 },
-        { date: 'Apr', amount: 4500 },
-        { date: 'May', amount: 6000 },
-      ];
+  const revenueData = graphReport?.revenueBreakdown?.length
+    ? graphReport.revenueBreakdown.map((entry) => ({
+        date: entry.label,
+        amount: Number(entry.revenue || 0)
+      }))
+    : graphType === 'monthly'
+      ? [
+          { date: 'Week 1', amount: 4000 },
+          { date: 'Week 2', amount: 3000 },
+          { date: 'Week 3', amount: 5000 },
+          { date: 'Week 4', amount: 4500 },
+        ]
+      : [
+          { date: '08:00', amount: 1200 },
+          { date: '10:00', amount: 2500 },
+          { date: '12:00', amount: 1800 },
+          { date: '14:00', amount: 3200 },
+          { date: '16:00', amount: 2100 },
+        ];
 
   const salesColumns = [
     { 
@@ -189,15 +224,59 @@ export default function AdminDashboard() {
                 <h3 className="text-lg font-bold">Financial Performance</h3>
                 <p className="text-xs text-muted-foreground font-medium">Revenue trajectory over active cycles</p>
               </div>
-              <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-radius-md">
-                <button className="px-3 py-1 text-[10px] font-black uppercase tracking-widest bg-card rounded shadow-sm">Daily</button>
-                <button className="px-3 py-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors">Monthly</button>
+              <div className="flex flex-col items-end gap-3">
+                <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-radius-md">
+                  <button
+                    onClick={() => setGraphType('daily')}
+                    className={`px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded shadow-sm transition-all ${graphType === 'daily' ? 'bg-card text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    Daily
+                  </button>
+                  <button
+                    onClick={() => setGraphType('monthly')}
+                    className={`px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded shadow-sm transition-all ${graphType === 'monthly' ? 'bg-card text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    Monthly
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {graphType === 'daily' && (
+                    <input
+                      type="date"
+                      value={graphDate}
+                      onChange={(e) => setGraphDate(e.target.value)}
+                      className="bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary"
+                    />
+                  )}
+                  {graphType === 'monthly' && (
+                    <>
+                      <select
+                        value={graphMonth}
+                        onChange={(e) => setGraphMonth(Number(e.target.value))}
+                        className="bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary"
+                      >
+                        {Array.from({ length: 12 }, (_, i) => (
+                          <option key={i + 1} value={i + 1}>{new Date(2000, i).toLocaleString('default', { month: 'long' })}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        value={graphYear}
+                        onChange={(e) => setGraphYear(Number(e.target.value))}
+                        className="bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary w-24"
+                      />
+                    </>
+                  )}
+                </div>
               </div>
             </div>
             
             <div className="h-[350px] w-full">
+              {graphError ? (
+                <div className="h-full flex items-center justify-center text-sm text-danger font-medium">{graphError}</div>
+              ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueData}>
+                <AreaChart data={graphLoading ? [] : revenueData}>
                   <defs>
                     <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#FF5A1F" stopOpacity={0.38}/>
@@ -240,6 +319,7 @@ export default function AdminDashboard() {
                   />
                 </AreaChart>
               </ResponsiveContainer>
+              )}
             </div>
           </Card>
 
