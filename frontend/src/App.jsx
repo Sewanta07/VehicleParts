@@ -83,6 +83,7 @@ const App = () => (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* Public routes available without authentication */}
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
@@ -94,7 +95,7 @@ const App = () => (
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 
-          {/* Admin Routes */}
+          {/* Admin Routes - only users with Admin role can access these pages */}
           <Route path="/admin/dashboard" element={<PrivateRoute allowedRoles={['Admin']}><AdminDashboard /></PrivateRoute>} />
           <Route path="/admin/reports" element={<PrivateRoute allowedRoles={['Admin']}><FinancialReports /></PrivateRoute>} />
           <Route path="/admin/reports/financial" element={<PrivateRoute allowedRoles={['Admin']}><FinancialReports /></PrivateRoute>} />
