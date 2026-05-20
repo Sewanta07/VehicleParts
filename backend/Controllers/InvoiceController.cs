@@ -25,7 +25,7 @@ namespace VehicleParts.Controllers
             _customerService = customerService;
         }
 
-        /// <summary>Returns all invoices based on user role.</summary>
+        /// <summary>Returns all invoices based on users role.</summary>
         [HttpGet]
         [Authorize(Roles = "Admin,Staff,Customer")]
         public async Task<IActionResult> GetAllInvoices()
@@ -50,7 +50,7 @@ namespace VehicleParts.Controllers
             }
         }
 
-        /// <summary>Returns a specific invoice by id.</summary>
+        /// <summary>Returns a specific invoice by the id.</summary>
         [HttpGet("{id}")]
         [Authorize(Roles = "Admin,Staff,Customer")]
         public async Task<IActionResult> GetInvoice(int id)

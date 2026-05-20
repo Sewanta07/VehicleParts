@@ -25,7 +25,7 @@ namespace VehicleParts.Controllers
         }
 
         /// <summary>
-        /// Returns AI-generated vehicle condition predictions for all vehicles belonging to the logged-in customer.
+        /// Returns AI-generated vehicles condition predictions for all vehicles belonging to the logged-in customer.
         /// </summary>
         [HttpGet("predictions")]
         public async Task<IActionResult> GetPredictions()

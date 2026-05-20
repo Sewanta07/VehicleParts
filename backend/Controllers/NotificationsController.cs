@@ -8,7 +8,7 @@ using System.Security.Claims;
 
 namespace VehicleParts.Controllers;
 
-/// <summary>Manages system notifications for users.</summary>
+/// <summary>Manages system notifications for the users.</summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin,Staff,Customer")]

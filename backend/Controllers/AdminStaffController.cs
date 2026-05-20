@@ -7,7 +7,7 @@ using VehicleParts.Services;
 namespace VehicleParts.Controllers
 {
     /// <summary>
-    /// Admin endpoints for staff registration and management.
+    /// Admin endpoints for staff registration and management for the project.
     /// </summary>
     [ApiController]
     [Route("api/admin/staff")]
@@ -22,7 +22,7 @@ namespace VehicleParts.Controllers
         }
 
         /// <summary>
-        /// Registers a new staff member.
+        /// Registers a new staff members.
         /// </summary>
         [HttpPost]
         public async Task<IActionResult> RegisterStaff([FromBody] RegisterDto dto)

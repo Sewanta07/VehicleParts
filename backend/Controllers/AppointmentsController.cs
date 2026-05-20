@@ -11,7 +11,7 @@ using VehicleParts.Services.Interfaces;
 
 namespace VehicleParts.Controllers;
 
-/// <summary>Manages service appointments for customers.</summary>
+/// <summary>Manages service appointments for the customers.</summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]

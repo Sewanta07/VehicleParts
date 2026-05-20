@@ -18,7 +18,7 @@ namespace VehicleParts.Controllers
             _customerService = customerService;
         }
 
-        /// <summary>Returns all customers for staff and admin users.</summary>
+        /// <summary>Returns all customers for staff and admin for users.</summary>
         [HttpGet]
         [Authorize(Roles = "Admin,Staff")]
         public async Task<IActionResult> GetAll()
